@@ -1,5 +1,6 @@
 "use client";
 // Fiche incident (agent et mairie) : photo, type, gravité, explication, organisme, histoire du lieu, actions.
+import { toast } from "sonner";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Camera, CheckCircle2, Hand, Pencil, Send, AlertTriangle, Clock } from "lucide-react";
 import { appeler } from "@/client/api";
@@ -37,9 +38,9 @@ const libellesEvenement: Record<string, string> = {
   rejete: "Rejeté",
   nouveau: "Rouvert",
   alerte_astreinte: "Alerte astreinte (simulée)",
-  passage_oui: "Passage : toujours là",
-  passage_non: "Passage : plus là",
-  passage_pas_vu: "Passage : pas vu",
+  passage_oui: "Passage : toujours là",
+  passage_non: "Passage : plus là",
+  passage_pas_vu: "Passage : pas vu",
   type_corrige: "Type corrigé par l'habitant",
 };
 
@@ -64,13 +65,26 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
     charger();
   }, [charger]);
 
+  const confirmations: Record<string, string> = {
+    prendre: "Pris en charge.",
+    repare: "Marqué réparé : l'incident rejoint l'historique.",
+    corriger: "Correction enregistrée.",
+    transmettre: "Transmis à l'organisme (simulé).",
+    confirmer_capteur: "Confirmé sur place.",
+    rejeter: "Incident écarté.",
+    rouvrir: "Incident rouvert.",
+  };
+
   async function agir(corps: Record<string, unknown>) {
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await envoyerOuGarder(`/api/incidents/${id}`, "PATCH", corps, `${String(corps.action)} sur « ${d?.incident.description ?? "incident"} »`);
-      if (r.etat === "en_attente") setErreur("Pas de réseau : action gardée sur ce téléphone, elle partira toute seule au retour du réseau.");
-      else charger();
+      const r = await envoyerOuGarder(`/api/incidents/${id}`, "PATCH", corps, `${String(corps.action)} sur « ${d?.incident.description ?? "incident"} »`);
+      if (r.etat === "en_attente") setErreur("Pas de réseau : action gardée sur ce téléphone, elle partira toute seule au retour du réseau.");
+      else {
+        charger();
+        toast.success(corps.action === "repare" && !corps.photoId ? "Noté « peut-être réparé » : à confirmer au prochain passage." : confirmations[String(corps.action)] ?? "Enregistré.");
+      }
       onChange?.();
     } catch (e) {
       setErreur((e as Error).message);
@@ -114,7 +128,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
       </header>
 
       <div className="flex flex-wrap gap-2">
-        {i.origine !== "terrain" && <span className="etiquette bg-[#fbf6ea] text-[#6b5216]">Origine : {i.origine === "synthetique" ? "synthétique (démo)" : i.origine}</span>}
+        {i.origine !== "terrain" && <span className="etiquette bg-[#fbf6ea] text-[#6b5216]">Origine : {i.origine === "synthetique" ? "synthétique (démo)" : i.origine}</span>}
         {i.analyseSimulee && i.origine === "terrain" && <span className="etiquette bg-fond-2 text-texte-2">Analyse simulée</span>}
         {i.aReverifier && <span className="etiquette bg-[#fdf3ea] text-[#7a3f06]"><Clock aria-hidden size={12} /> À revérifier</span>}
         <span className="etiquette bg-fond-2 text-texte-2">{i.fraicheur}</span>
@@ -122,7 +136,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
 
       {d.photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={d.photo} alt={`Photo : ${i.description}`} className="max-h-56 w-full rounded-[10px] bg-fond-2 object-contain" />
+        <img src={d.photo} alt={`Photo : ${i.description}`} className="max-h-56 w-full rounded-[10px] bg-fond-2 object-contain" />
       )}
       {d.photoReparation && (
         <figure>
@@ -145,23 +159,23 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
         </div>
       </dl>
       <p className="rounded-[10px] border-l-4 border-marine bg-marine-pale p-3">{i.explication}</p>
-      {i.raisonGravite && <p className="text-sm text-texte-2">Gravité : {i.raisonGravite}</p>}
+      {i.raisonGravite && <p className="text-sm text-texte-2">Gravité : {i.raisonGravite}</p>}
       {i.gravite >= 5 && ouvert && (
-        <p className="flex items-center gap-2 rounded-[10px] bg-danger p-3 font-semibold text-white"><AlertTriangle aria-hidden /> Danger immédiat : alerte envoyée à l&apos;astreinte (simulée).</p>
+        <p className="flex items-center gap-2 rounded-[10px] bg-danger p-3 font-semibold text-white"><AlertTriangle aria-hidden /> Danger immédiat : alerte envoyée à l&apos;astreinte (simulée).</p>
       )}
 
       <dl className="space-y-1 text-sm">
-        <div><dt className="inline text-texte-2">Organisme : </dt><dd className="inline font-semibold">{i.organisme ?? "—"}</dd> {i.organismeAConfirmer && <span className="etiquette ml-1 bg-fond-2 text-texte-2">À confirmer</span>}</div>
-        {d.lieuSensible && <div><dt className="inline text-texte-2">Lieu sensible le plus proche : </dt><dd className="inline">{d.lieuSensible.nom}, à {d.lieuSensible.distanceM} m</dd></div>}
-        {d.equipement && <div><dt className="inline text-texte-2">Équipement : </dt><dd className="inline">{d.equipement.nom ?? d.equipement.type}</dd></div>}
-        <div><dt className="inline text-texte-2">Confiance de l&apos;analyse : </dt><dd className="inline">{Math.round(i.confiance * 100)} %</dd></div>
+        <div><dt className="inline text-texte-2">Organisme : </dt><dd className="inline font-semibold">{i.organisme ?? "—"}</dd> {i.organismeAConfirmer && <span className="etiquette ml-1 bg-fond-2 text-texte-2">À confirmer</span>}</div>
+        {d.lieuSensible && <div><dt className="inline text-texte-2">Lieu sensible le plus proche : </dt><dd className="inline">{d.lieuSensible.nom}, à {d.lieuSensible.distanceM} m</dd></div>}
+        {d.equipement && <div><dt className="inline text-texte-2">Équipement : </dt><dd className="inline">{d.equipement.nom ?? d.equipement.type}</dd></div>}
+        <div><dt className="inline text-texte-2">Confiance de l&apos;analyse : </dt><dd className="inline">{Math.round(i.confiance * 100)} %</dd></div>
         {d.analyse && (
           <div>
-            <dt className="inline text-texte-2">Analyse : </dt>
+            <dt className="inline text-texte-2">Analyse : </dt>
             <dd className="inline">
               {d.analyse.simulee ? "simulée (aucune IA n'a regardé la photo)" : `par ${d.analyse.fournisseur === "gemini" ? "Gemini" : "Mistral"}, sur la photo floutée`}
               {d.analyse.erreur && <span className="block text-[#7a3f06]">{d.analyse.erreur}</span>}
-              {d.analyse.categorieConfirmee && d.analyse.categorieIa && d.analyse.categorieConfirmee !== d.analyse.categorieIa && <span className="block text-texte-2">Type corrigé par l&apos;habitant (proposé : {d.analyse.categorieIa}).</span>}
+              {d.analyse.categorieConfirmee && d.analyse.categorieIa && d.analyse.categorieConfirmee !== d.analyse.categorieIa && <span className="block text-texte-2">Type corrigé par l&apos;habitant (proposé : {d.analyse.categorieIa}).</span>}
             </dd>
           </div>
         )}
@@ -179,7 +193,10 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
           {i.statut === "a_verifier" && i.origine === "capteur" && (
             <button className={`bouton-principal col-span-2 ${taille}`} onClick={() => agir({ action: "confirmer_capteur" })} disabled={occupe}><CheckCircle2 aria-hidden size={20} /> Confirmer le nid-de-poule</button>
           )}
-          <button className={`bouton-discret col-span-2 ${taille}`} onClick={() => agir({ action: "repare" })} disabled={occupe || i.statut === "peut_etre_repare"}>Réparé sans photo (« peut-être réparé », à confirmer)</button>
+          <button className={`bouton-discret col-span-2 flex-col gap-0 whitespace-normal ${taille}`} onClick={() => agir({ action: "repare" })} disabled={occupe || i.statut === "peut_etre_repare"}>
+            <span>Réparé sans photo</span>
+            <span className="text-sm font-normal text-texte-2">noté « peut-être réparé », à confirmer</span>
+          </button>
           {i.statut === "a_verifier" && (
             <button className={`bouton-discret col-span-2 ${taille}`} onClick={() => agir({ action: "rejeter", raison: "Écarté après vérification" })} disabled={occupe}>Écarter (rien à faire)</button>
           )}
@@ -206,7 +223,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
 
       {d.sante && (
         <section aria-labelledby="t-sante" className="space-y-1">
-          <h3 id="t-sante" className="text-base">Santé de la rue : {d.sante.sante ?? "non observée"}{d.sante.sante !== null && " / 100"}</h3>
+          <h3 id="t-sante" className="text-base">Santé de la rue : {d.sante.sante ?? "non observée"}{d.sante.sante !== null && " / 100"}</h3>
           <ul className="text-sm text-texte-2">
             {d.sante.detail.map((x, k) => <li key={k}>{x.libelle} : {x.points > 0 ? "+" : ""}{x.points}</li>)}
           </ul>

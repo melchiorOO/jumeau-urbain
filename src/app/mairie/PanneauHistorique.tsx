@@ -15,7 +15,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
   return (
     <div className="space-y-5 p-4">
       <h1 className="text-xl">Historique</h1>
-      <p className="text-sm text-texte-2">Un incident résolu quitte la carte principale et rejoint l&apos;historique : rien n&apos;est supprimé. Les cercles verts sur la carte sont les réparations.</p>
+      <p className="text-sm text-texte-2">Un incident résolu quitte la carte principale et rejoint l&apos;historique : rien n&apos;est supprimé. Les cercles verts sur la carte sont les réparations.</p>
       <section aria-labelledby="t-rep">
         <h2 id="t-rep" className="mb-2 text-base">Pannes répétées</h2>
         {!repetees && <p className="text-texte-2">Chargement…</p>}

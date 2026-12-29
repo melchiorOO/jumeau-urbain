@@ -364,7 +364,7 @@ export function CarteJumeau(p: PropsCarte) {
     <div className="relative h-full w-full" style={{ height: p.hauteur }}>
       <div ref={conteneur} className="h-full w-full" role="application" aria-label="Carte du jumeau numérique" />
       {!prete && <div className="absolute inset-0 flex items-center justify-center bg-fond-2/80 text-texte-2">Chargement de la carte…</div>}
-      {fondSimple && <p className="absolute bottom-8 left-2 rounded bg-white/90 px-2 py-1 text-xs text-texte-2">Fond de carte indisponible : fond simple tiré du fichier ville.</p>}
+      {fondSimple && <p className="absolute bottom-8 left-2 rounded bg-white/90 px-2 py-1 text-xs text-texte-2">Fond de carte indisponible : fond simple tiré du fichier ville.</p>}
     </div>
   );
 }

@@ -37,12 +37,12 @@ export function Suivi({ params }: { params: Promise<{ code: string }> }) {
   return (
     <main className="mx-auto w-full max-w-lg flex-1 space-y-5 px-4 py-6 text-lg">
       <h1 className="text-2xl">Suivi de mon signalement</h1>
-      <p className="text-base text-texte-2">Code : <strong className="tracking-wider text-texte">{code}</strong></p>
+      <p className="text-base text-texte-2">Code : <strong className="tracking-wider text-texte">{code}</strong></p>
       {erreur && <p role="alert" className="text-danger">{erreur}</p>}
       {!d && !erreur && <p className="text-texte-2">Chargement…</p>}
       {d && (
         <>
-          {d.type && <p>Type : {d.type}</p>}
+          {d.type && <p>Type : {d.type}</p>}
           <ol className="space-y-3" aria-label="Étapes">
             {etapes.map((e, i) => {
               const fait = d.etape >= i + 1;
@@ -69,7 +69,7 @@ export function Suivi({ params }: { params: Promise<{ code: string }> }) {
                 ))}
               </ul>
             )}
-            <p className="text-sm text-texte-2">Démonstration : ces messages s&apos;affichent ici, aucun e-mail ni SMS n&apos;est envoyé.</p>
+            <p className="text-sm text-texte-2">Démonstration : ces messages s&apos;affichent ici, aucun e-mail ni SMS n&apos;est envoyé.</p>
           </section>
           <Link href="/signaler" className="bouton-secondaire w-full">Signaler autre chose</Link>
         </>

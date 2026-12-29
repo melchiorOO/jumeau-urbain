@@ -37,7 +37,7 @@ export function usePosition() {
   const activerGps = useCallback(() => {
     arreter();
     if (!("geolocation" in navigator)) {
-      setErreur("Ce navigateur ne donne pas la position. Utilisez « Simuler un trajet ».");
+      setErreur("Ce navigateur ne donne pas la position. Utilisez « Simuler un trajet ».");
       return;
     }
     setErreur(null);
@@ -53,7 +53,7 @@ export function usePosition() {
         setEtat({ position: p, vitesseKmh: v, precisionM: g.coords.accuracy ?? null, simulee: false });
       },
       (e) => {
-        setErreur(e.code === e.PERMISSION_DENIED ? "Position refusée. Autorisez-la dans les réglages du navigateur, ou utilisez « Simuler un trajet »." : "Position introuvable pour l'instant (intérieur ou signal faible).");
+        setErreur(e.code === e.PERMISSION_DENIED ? "Position refusée. Autorisez-la dans les réglages du navigateur, ou utilisez « Simuler un trajet »." : "Position introuvable pour l'instant (intérieur ou signal faible).");
       },
       { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );

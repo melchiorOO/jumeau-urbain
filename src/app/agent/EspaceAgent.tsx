@@ -27,7 +27,7 @@ type Onglet = "tournee" | "autour" | "carte";
 
 export function EspaceAgent() {
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-svh flex-col">
       <EnTete espace="Agent municipal" compact />
       <AccesProtege role="agent">{() => <Agent />}</AccesProtege>
     </div>
@@ -91,26 +91,26 @@ function Agent() {
         ))}
       </nav>
 
-      <div className="flex flex-wrap items-center gap-2 border-b border-bordure bg-fond-2 px-3 py-2 text-sm">
+      <div className="flex flex-wrap items-center gap-2 border-b border-bordure bg-fond-2 px-3 py-3">
         <BadgeDemo />
-        <select className="champ w-auto flex-1 py-1.5 text-sm" value={service} onChange={(e) => changerService(e.target.value)} aria-label="Mon service">
+        <select className="champ min-h-14 w-auto flex-1 py-2 text-base font-semibold" value={service} onChange={(e) => changerService(e.target.value)} aria-label="Mon service">
           <option value="tous">Tous les services</option>
           {categories.map((c) => <option key={c.code} value={c.code}>{c.court}</option>)}
         </select>
         {pos.mode === "arret" ? (
           <>
-            <button className="bouton-secondaire px-3 py-1.5 text-sm" onClick={pos.activerGps}><Navigation aria-hidden size={16} /> Ma position</button>
-            <button className="bouton-secondaire px-3 py-1.5 text-sm" onClick={simuler} disabled={!charge}><Footprints aria-hidden size={16} /> Simuler un trajet</button>
+            <button className="bouton-secondaire min-h-14 flex-1 px-4 py-2" onClick={pos.activerGps}><Navigation aria-hidden size={20} /> Ma position</button>
+            <button className="bouton-secondaire min-h-14 flex-1 px-4 py-2" onClick={simuler} disabled={!charge}><Footprints aria-hidden size={20} /> Simuler un trajet</button>
           </>
         ) : (
-          <button className="bouton-secondaire px-3 py-1.5 text-sm" onClick={pos.arreter}>
+          <button className="bouton-secondaire min-h-14 flex-1 px-4 py-2" onClick={pos.arreter}>
             <Square aria-hidden size={14} /> {pos.mode === "simulation" ? `Arrêter la simulation (${Math.round(pos.progression * 100)} %)` : "Arrêter le suivi"}
           </button>
         )}
       </div>
       <BandeauFileAttente onEnvoye={rafraichir} />
       {pos.erreur && <p role="alert" className="bg-[#fdf3ea] px-3 py-2 text-sm text-[#7a3f06]">{pos.erreur}</p>}
-      {erreur && <p role="alert" className="bg-[#fdf3ea] px-3 py-2 text-sm text-[#7a3f06]">Réseau perdu : {erreur}. Les actions reprendront quand il reviendra.</p>}
+      {erreur && <p role="alert" className="bg-[#fdf3ea] px-3 py-2 text-sm text-[#7a3f06]">Réseau perdu : {erreur}. Les actions reprendront quand il reviendra.</p>}
 
       {!charge ? (
         <p className="p-4 text-texte-2">Chargement…</p>
@@ -119,7 +119,7 @@ function Agent() {
       ) : onglet === "autour" ? (
         <AutourDeMoi incidents={visibles} position={pos.etat?.position ?? null} onIncident={setChoisi} />
       ) : (
-        <div className="relative h-[calc(100dvh-13rem)] min-h-[360px]">
+        <div className="relative h-[calc(100svh-13rem)] min-h-[360px]">
           <CarteJumeau incidents={visibles} sante={{}} couches={{ ...couchesParDefaut, pics: false, sante: false, passages: true }} selection={choisi} nouveaux={nouveaux} trace={trace} arretsTournee={arrets} position={pos.etat?.position} centre={pos.etat?.position} vue3D={false} onIncident={setChoisi} />
         </div>
       )}

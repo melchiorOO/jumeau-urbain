@@ -320,7 +320,7 @@ export async function changerStatut(incidentId: string, vers: Statut, auteur: Au
   const db = await base();
   const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
   if (!inc) throw new ErreurApi(404, "Incident introuvable.");
-  if (!transitionAutorisee(inc.statut as Statut, vers)) throw new ErreurApi(409, `Passage de « ${inc.statut} » à « ${vers} » non autorisé.`);
+  if (!transitionAutorisee(inc.statut as Statut, vers)) throw new ErreurApi(409, `Passage de « ${inc.statut} » à « ${vers} » non autorisé.`);
   const maintenant = new Date().toISOString();
   const maj: Partial<Incident> = { statut: vers, majLe: maintenant };
   if (vers === "resolu") maj.resoluLe = maintenant;

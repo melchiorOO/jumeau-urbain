@@ -51,7 +51,7 @@ export async function propositions(maintenant = new Date()) {
         id: `refection:${g.reparations.map((r) => r.id).sort()[0]}`,
         incidentId: g.reparations[g.reparations.length - 1].id,
         titre: `Étudier une réfection${rue ? ` : ${rue}` : ""}`,
-        raison: `${g.nombre} réparations « ${infoCategorie(g.categorie)?.court ?? g.categorie} » en 6 mois au même endroit. ${c.texte}`,
+        raison: `${g.nombre} réparations « ${infoCategorie(g.categorie)?.court ?? g.categorie} » en 6 mois au même endroit. ${c.texte}`,
         action: "Étudier une réfection plutôt que reboucher",
         estimation: false,
         position: g.position,

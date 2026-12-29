@@ -107,7 +107,7 @@ export function CurseurTemps({ temps }: { temps: ReturnType<typeof useEtatALaDat
           onChange={(e) => { temps.setLecture(false); temps.setDecalage(Number(e.target.value)); }}
           aria-label="Date affichée sur les 6 derniers mois"
         />
-        <div className="flex flex-[1.4] items-center gap-1 rounded-[10px] border border-dashed border-attention px-1 py-0.5" title="Projection : estimation, pas une prévision certaine">
+        <div className="flex flex-[1.4] items-center gap-1 rounded-[10px] border border-dashed border-attention px-1 py-0.5" title="Projection : estimation, pas une prévision certaine">
           {[7, 30].map((j) => (
             <button key={j} className={`flex-1 rounded-[8px] px-1 py-0.5 text-xs font-semibold whitespace-nowrap ${temps.decalage === j ? "bg-attention text-white" : "text-[#7a3f06] hover:bg-[#fdf3ea]"}`} onClick={() => { temps.setLecture(false); temps.setDecalage(j); }}>
               +{j} j
@@ -118,7 +118,7 @@ export function CurseurTemps({ temps }: { temps: ReturnType<typeof useEtatALaDat
       <div className="mt-1 flex justify-between text-xs text-texte-2"><span className="hidden sm:inline">il y a 6 mois</span><span className="hidden sm:inline">aujourd&apos;hui</span><span className="sm:hidden">6 derniers mois</span><span className="font-semibold text-[#7a3f06]">estimation</span></div>
       {temps.projection && (
         <p className="mt-1 rounded bg-[#fdf3ea] p-1.5 text-xs text-[#7a3f06]">
-          Estimation : {temps.projection.aggravations} incident(s) devraient s&apos;aggraver ; environ {temps.projection.arrivees} nouveaux signalements attendus (moyenne des 6 derniers mois). Les nouveaux incidents ne sont pas placés sur la carte.
+          Estimation : {temps.projection.aggravations} incident(s) devraient s&apos;aggraver ; environ {temps.projection.arrivees} nouveaux signalements attendus (moyenne des 6 derniers mois). Les nouveaux incidents ne sont pas placés sur la carte.
         </p>
       )}
     </div>

@@ -39,7 +39,7 @@ export type Vue = (typeof vues)[number]["id"];
 
 export function EspaceMairie() {
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-svh flex-col">
       <EnTete espace="Mairie" compact />
       <AccesProtege role="mairie">{() => <Mairie />}</AccesProtege>
     </div>
@@ -115,11 +115,11 @@ function Mairie() {
 
   return (
     <main className="flex min-h-0 flex-1 flex-col lg:flex-row">
-      <nav aria-label="Sections de l'espace mairie" className="flex shrink-0 gap-1 overflow-x-auto border-b border-bordure bg-white px-2 py-1 lg:w-44 lg:flex-col lg:border-r lg:border-b-0 lg:py-3">
+      <nav aria-label="Sections de l'espace mairie" className="flex shrink-0 gap-1 overflow-x-auto border-b border-bordure bg-white px-2 py-1.5 [scrollbar-width:none] [mask-image:linear-gradient(to_right,#000_82%,transparent)] lg:w-44 lg:[mask-image:none] lg:flex-col lg:border-r lg:border-b-0 lg:py-3">
         {vues.map(({ id, libelle, icone: Icone }) => (
           <button
             key={id}
-            onClick={() => { setIncidentChoisi(null); setTronconChoisi(null); changerVue(id); }}
+            onClick={(e) => { e.currentTarget.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" }); setIncidentChoisi(null); setTronconChoisi(null); changerVue(id); }}
             className={`flex shrink-0 items-center gap-2 rounded-[25px] px-3 py-2 text-sm font-semibold transition-colors ${vue === id ? "bg-marine text-white" : "text-marine hover:bg-marine-pale"}`}
             aria-current={vue === id ? "page" : undefined}
           >
@@ -129,12 +129,12 @@ function Mairie() {
         ))}
         <div className="hidden pt-4 lg:block"><BadgeDemo /></div>
       </nav>
-      <section aria-label="Panneau" className="order-2 max-h-[45dvh] min-h-0 shrink-0 overflow-y-auto border-bordure bg-white lg:order-none lg:max-h-none lg:w-[420px] lg:border-r">
-        {erreur && <p role="alert" className="m-3 rounded-[10px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
+      <section aria-label="Panneau" className="order-2 max-h-[45svh] min-h-0 shrink-0 overflow-y-auto border-bordure bg-white lg:order-none lg:max-h-none lg:w-[420px] lg:border-r">
+        {erreur && <p role="alert" className="m-3 rounded-[10px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
         {!charge && !erreur && <p className="p-4 text-texte-2">Chargement des incidents…</p>}
         {charge && panneau()}
       </section>
-      <div className="relative order-1 min-h-[55dvh] flex-1 lg:order-none lg:min-h-0">
+      <div className="relative order-1 min-h-[55svh] flex-1 lg:order-none lg:min-h-0">
         <CarteJumeau
           incidents={affiches}
           sante={temps.actif ? temps.sante : sante}

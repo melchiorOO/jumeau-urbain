@@ -46,7 +46,7 @@ export function PanneauDecider({ incidents, onIncident, onTrace }: { incidents: 
   }
 
   async function decider(type: string, p: Proposition, choix: "accepte" | "modifie" | "refuse") {
-    const raison = choix === "accepte" ? null : window.prompt(choix === "modifie" ? "Qu'est-ce qui change ?" : "Pourquoi refuser ? (facultatif)") ?? null;
+    const raison = choix === "accepte" ? null : window.prompt(choix === "modifie" ? "Qu'est-ce qui change ?" : "Pourquoi refuser ? (facultatif)") ?? null;
     await appeler("/api/decisions", { method: "POST", json: { objetType: type, objetId: p.id, choix, raison, proposition: p } });
     charger();
   }
@@ -71,7 +71,7 @@ export function PanneauDecider({ incidents, onIncident, onTrace }: { incidents: 
           </button>
         ) : (
           <>
-            <p className="text-sm text-texte-2">Équipe 1, départ 08:00, 4 h disponibles. Dépôt : centre-ville (hypothèse, à remplacer par le centre technique).</p>
+            <p className="text-sm text-texte-2">Équipe 1, départ 08:00, 4 h disponibles. Dépôt : centre-ville (hypothèse, à remplacer par le centre technique).</p>
             <EditeurTournee tournee={tournee} incidents={incidents} onChange={setTournee} onIncident={onIncident} onTrace={onTrace} />
             <button className="bouton-discret w-full" onClick={() => { setTournee(null); onTrace(null); }}>Nouvelle proposition</button>
           </>
@@ -122,7 +122,7 @@ function Colonne({ titre, icone, vide, propositions, type, decider, dejaDecide, 
               <p className="text-sm">{p.raison}</p>
               <p className="text-sm font-semibold text-marine">{p.action}{p.estimation && <span className="etiquette ml-2 bg-[#fdf3ea] text-[#7a3f06]">estimation</span>}</p>
               {fait ? (
-                <p className="text-sm text-texte-2">Décision : {libelleChoix[fait.choix] ?? fait.choix}</p>
+                <p className="text-sm text-texte-2">Décision : {libelleChoix[fait.choix] ?? fait.choix}</p>
               ) : (
                 <div className="flex flex-wrap gap-1">
                   <button className="bouton-principal px-3 py-1.5 text-sm" onClick={() => decider(t, p, "accepte")}><Check aria-hidden size={16} /> Accepter</button>

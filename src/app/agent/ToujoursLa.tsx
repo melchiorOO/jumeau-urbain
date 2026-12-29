@@ -20,10 +20,10 @@ function lireDemandes(): Record<string, string> {
 }
 
 const effets: Record<string, string> = {
-  confirme: "Merci : incident confirmé.",
-  peut_etre_repare: "Merci : noté « peut-être réparé ». Un deuxième « non » le clora.",
-  resolu: "Merci : deuxième passage sans le voir, incident clos.",
-  aucun: "Merci : passage noté.",
+  confirme: "Merci : incident confirmé.",
+  peut_etre_repare: "Merci : noté « peut-être réparé ». Un deuxième « non » le clora.",
+  resolu: "Merci : deuxième passage sans le voir, incident clos.",
+  aucun: "Merci : passage noté.",
 };
 
 export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { incidents: IncidentVueAgent[]; etat: EtatPosition | null; session: string; onPause: (p: boolean) => void; onChange: () => void }) {
@@ -62,8 +62,8 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
     if (!candidat || !etat) return;
     setEnvoi(true);
     try {
-      const r = await envoyerOuGarder<{ effet: string }>("/api/passages", "POST", { incidentId: candidat.i.id, reponse, position: etat.position, vitesseKmh: etat.vitesseKmh, sessionAgent: session }, `« Toujours là ? » : ${reponse}`);
-      setMessage(r.etat === "envoye" ? effets[r.data.effet] ?? "Merci." : "Pas de réseau : réponse gardée, elle partira au retour du réseau.");
+      const r = await envoyerOuGarder<{ effet: string }>("/api/passages", "POST", { incidentId: candidat.i.id, reponse, position: etat.position, vitesseKmh: etat.vitesseKmh, sessionAgent: session }, `« Toujours là ? » : ${reponse}`);
+      setMessage(r.etat === "envoye" ? effets[r.data.effet] ?? "Merci." : "Pas de réseau : réponse gardée, elle partira au retour du réseau.");
       onChange();
     } catch (e) {
       setMessage((e as Error).message);
@@ -79,7 +79,7 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
   return (
     <section role="dialog" aria-labelledby="t-toujours" className="apparait fixed inset-x-3 bottom-4 z-30 space-y-3 rounded-[14px] border-2 border-marine bg-white p-4 shadow-legere">
       <p className="text-sm font-semibold text-texte-2">À {Math.round(candidat.d)} m de vous{etat?.simulee ? " (trajet simulé)" : ""}</p>
-      <h2 id="t-toujours" className="text-2xl">Toujours là ?</h2>
+      <h2 id="t-toujours" className="text-2xl">Toujours là ?</h2>
       <p className="text-lg">{candidat.i.titre ?? candidat.i.description}</p>
       <div className="grid grid-cols-3 gap-2">
         <button className="bouton-principal flex-col py-4 text-lg" onClick={() => repondre("oui")} disabled={envoi}><Check aria-hidden size={28} /> Oui</button>

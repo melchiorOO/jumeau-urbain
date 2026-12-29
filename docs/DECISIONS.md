@@ -24,3 +24,8 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 | 18 | Floutage des visages | MediaPipe Face Detector (Apache-2.0), modèle `blaze_face_short_range` livré dans `public/modeles/`, moteur servi par le site (aucun CDN). Détection sur l'image entière et sur 4 quarts, pixellisation irréversible avec 20 % de marge | L'original ne quitte pas le téléphone. Le modèle « courte portée » rate des visages lointains : d'où les quarts, sans garantie |
 | 19 | Floutage des plaques | Pas de détecteur léger à licence compatible : outil « Masquer une zone » au doigt. `floutageOk` = le détecteur de visages a tourné. **Manque assumé** : une plaque non masquée peut partir vers l'IA externe | À trancher : exiger un masquage manuel avant tout envoi externe ? |
 | 20 | Gemini | Champ `responseJsonSchema` (le champ `responseSchema` est déprécié dans la doc de Google). Nom du modèle dans `.env`, aucun par défaut | Les noms changent souvent |
+
+## 21. Front : shadcn/ui comme socle, branché sur le thème existant
+- Kit hackathon : une seule bibliothèque principale. shadcn/ui (base Nova) est installé ; ses variables pointent sur les couleurs de `globals.css` (marine, bordures, danger), sans second jeu de couleurs ni mode sombre. La police Geist ajoutée par l'installeur est retirée : la DA impose Plus Jakarta Sans.
+- Seuls le bouton et les notifications (sonner) sont gardés. Les bibliothèques du kit (Arc UI, beUI…) s'installent dessus si besoin.
+- Typographie française : espace insécable avant « ? ! : ; » et à l'intérieur des guillemets, appliquée par l'analyseur TypeScript au seul texte affiché.

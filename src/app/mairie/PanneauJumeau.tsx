@@ -153,11 +153,11 @@ function Legende() {
         {ligne(ETAT.correct, "Rue en bon état (santé ≥ 80)")}
         {ligne(ETAT.attention, "Rue à surveiller (50 à 79)")}
         {ligne(ETAT.danger, "Rue dégradée (moins de 50)")}
-        {ligne(ETAT.nonObserve, "Non observée : aucune donnée, ce n'est pas « bon état »", false)}
+        {ligne(ETAT.nonObserve, "Non observée : aucune donnée, ce n'est pas « bon état »", false)}
         <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2 border-white" style={{ background: ETAT.danger }} />Incident gravité 4-5 (le chiffre s&apos;affiche en zoomant)</li>
-        <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2" style={{ borderColor: ETAT.attention }} />Contour orange : à vérifier</li>
+        <li className="flex items-center gap-2"><span className="inline-block h-3 w-3 rounded-full border-2" style={{ borderColor: ETAT.attention }} />Contour orange : à vérifier</li>
       </ul>
-      <p className="mt-2 text-xs text-texte-2">Santé : indice de l&apos;équipe, pas une mesure officielle de la chaussée. Cliquez sur une rue pour voir le calcul.</p>
+      <p className="mt-2 text-xs text-texte-2">Santé : indice de l&apos;équipe, pas une mesure officielle de la chaussée. Cliquez sur une rue pour voir le calcul.</p>
     </section>
   );
 }

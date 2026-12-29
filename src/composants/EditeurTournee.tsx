@@ -101,9 +101,9 @@ export function EditeurTournee({
       </dl>
       {r.arrets.length > 0 && (
         <p className="text-sm text-texte-2">
-          Mêmes interventions en allers-retours séparés depuis le dépôt : {km(r.distanceAllersRetoursM)}
+          Mêmes interventions en allers-retours séparés depuis le dépôt : {km(r.distanceAllersRetoursM)}
           {gain > 0 && <> , soit <strong className="text-texte">{km(gain)} évités</strong></>}.
-          {(r.distanceTotaleM !== p.distanceTotaleM || r.arrets.length !== p.arrets.length) && <> Proposition d&apos;origine : {p.arrets.length} arrêts, {km(p.distanceTotaleM)}, {duree(p.dureeTotaleMin)}.</>}
+          {(r.distanceTotaleM !== p.distanceTotaleM || r.arrets.length !== p.arrets.length) && <> Proposition d&apos;origine : {p.arrets.length} arrêts, {km(p.distanceTotaleM)}, {duree(p.dureeTotaleMin)}.</>}
         </p>
       )}
       {r.distancesApproximatives && (
@@ -111,25 +111,27 @@ export function EditeurTournee({
       )}
       {r.alertesAstreinte.length > 0 && (
         <div className="rounded-[10px] bg-danger p-2 text-sm text-white">
-          <p className="flex items-center gap-1 font-semibold"><AlertTriangle aria-hidden size={16} /> Hors tournée, astreinte alertée (simulée) :</p>
+          <p className="flex items-center gap-1 font-semibold"><AlertTriangle aria-hidden size={16} /> Hors tournée, astreinte alertée (simulée) :</p>
           <ul>{r.alertesAstreinte.map((a) => <li key={a.incidentId}>{parId.get(a.incidentId)?.description ?? a.incidentId}</li>)}</ul>
         </div>
       )}
-      {r.arrets.length === 0 && <p className="rounded-[10px] bg-fond-2 p-3 text-texte-2">Aucun arrêt : rien à traiter pour ces réglages.</p>}
+      {r.arrets.length === 0 && <p className="rounded-[10px] bg-fond-2 p-3 text-texte-2">Aucun arrêt : rien à traiter pour ces réglages.</p>}
       <ol className="space-y-2">
         {r.arrets.map((a, k) => {
           const i = parId.get(a.incidentId);
           return (
-            <li key={a.incidentId} className="carte flex gap-2 p-2">
+            <li key={a.incidentId} className={`carte flex gap-3 ${grand ? "p-3" : "p-2"}`}>
               <span className={`flex shrink-0 items-center justify-center rounded-full bg-marine font-bold text-white ${grand ? "h-12 w-12 text-xl" : "h-8 w-8"}`}>{a.ordre}</span>
               <div className="min-w-0 flex-1">
                 <button className={`text-left font-semibold hover:underline ${grand ? "text-lg" : ""}`} onClick={() => onIncident?.(a.incidentId)}>
                   {i?.description ?? "Incident"}
                 </button>
-                <p className="text-sm text-texte-2">{a.raison}</p>
-                <p className="text-xs text-texte-2">
-                  {a.arriveeEstimee} · {km(a.distanceDepuisPrecedentM)} depuis l&apos;arrêt précédent · {a.dureeInterventionMin} min sur place
-                  {i && <> · priorité <span style={{ color: couleurScore(i.score) }} className="font-bold">{i.score}</span></>}
+                <p className={grand ? "mt-0.5 text-texte" : "text-sm text-texte-2"}>{a.raison}</p>
+                <p className={`mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 chiffres ${grand ? "text-sm text-texte" : "text-xs text-texte-2"}`}>
+                  <span className="font-bold">{a.arriveeEstimee}</span>
+                  <span>{km(a.distanceDepuisPrecedentM)} depuis l&apos;arrêt précédent</span>
+                  <span>{a.dureeInterventionMin}&nbsp;min sur place</span>
+                  {i && <span className="etiquette border border-bordure bg-white text-texte">priorité <span style={{ color: couleurScore(i.score) }} className="font-bold">{i.score}</span></span>}
                 </p>
               </div>
               {modifiable && (
@@ -166,7 +168,7 @@ export function EditeurTournee({
         </div>
       ) : (
         <p className={`rounded-[10px] p-2 text-center font-semibold ${tournee.statut === "validee" ? "bg-[#e8f3ec] text-correct" : "bg-fond-2 text-texte-2"}`}>
-          {tournee.statut === "validee" ? "Tournée validée : elle est sur le téléphone de l'agent." : "Tournée refusée."}
+          {tournee.statut === "validee" ? "Tournée validée : elle est sur le téléphone de l'agent." : "Tournée refusée."}
         </p>
       )}
     </div>

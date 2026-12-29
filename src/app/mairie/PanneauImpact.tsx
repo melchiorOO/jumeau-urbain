@@ -36,9 +36,9 @@ export function PanneauImpact(props: Record<string, unknown>) {
         {e && (
           <>
             <div className="rounded-[10px] bg-fond-2 p-3">
-              <p className="font-semibold">Mode : {noms[e.mode.fournisseur] ?? e.mode.fournisseur}{e.mode.modele ? ` (${e.mode.modele})` : ""}</p>
+              <p className="font-semibold">Mode : {noms[e.mode.fournisseur] ?? e.mode.fournisseur}{e.mode.modele ? ` (${e.mode.modele})` : ""}</p>
               {e.mode.fournisseur === "simulation" ? (
-                <p className="text-sm text-texte-2">Aucune IA ne regarde les photos : les photos d&apos;exemple sont reconnues par leur identifiant, les autres par les mots du texte. Pour brancher Gemini ou Mistral : <code>IA_FOURNISSEUR</code>, la clé et le modèle dans <code>.env</code>.</p>
+                <p className="text-sm text-texte-2">Aucune IA ne regarde les photos : les photos d&apos;exemple sont reconnues par leur identifiant, les autres par les mots du texte. Pour brancher Gemini ou Mistral : <code>IA_FOURNISSEUR</code>, la clé et le modèle dans <code>.env</code>.</p>
               ) : !e.mode.pret ? (
                 <p className="text-sm text-[#7a3f06]">Clé ou nom de modèle manquant dans <code>.env</code> : les signalements sont gardés et classés en simulation, à vérifier.</p>
               ) : (
@@ -48,10 +48,10 @@ export function PanneauImpact(props: Record<string, unknown>) {
             <div className="rounded-[10px] border border-bordure p-3 text-sm">
               <p className="mb-1 flex items-center gap-2 font-semibold"><ShieldCheck aria-hidden size={18} className="text-correct" /> Garde-fous</p>
               <ul className="list-disc space-y-0.5 pl-5">
-                <li>Visages floutés sur le téléphone avant tout envoi ; plaques masquables au doigt (pas de détection automatique).</li>
+                <li>Visages floutés sur le téléphone avant tout envoi ; plaques masquables au doigt (pas de détection automatique).</li>
                 <li>Sans floutage confirmé, la photo ne part vers aucune IA externe ({e.sansEnvoiFauteDeFloutage} cas).</li>
-                <li>Panne ou réponse non conforme : signalement gardé, à vérifier ({e.replisPanne} cas).</li>
-                <li>Écartés : {e.rejetes} photo(s) hors sujet, {e.police} demande(s) relevant de la police.</li>
+                <li>Panne ou réponse non conforme : signalement gardé, à vérifier ({e.replisPanne} cas).</li>
+                <li>Écartés : {e.rejetes} photo(s) hors sujet, {e.police} demande(s) relevant de la police.</li>
               </ul>
             </div>
             <div>
@@ -66,7 +66,7 @@ export function PanneauImpact(props: Record<string, unknown>) {
                   <tr><td className="py-1">Non reconnus</td><td>{e.fiabilite.ia.nonReconnus}</td><td>{e.fiabilite.simulee.nonReconnus}</td></tr>
                 </tbody>
               </table>
-              {e.fiabilite.ia.total === 0 && <p className="mt-2 text-xs text-texte-2">Pas encore de mesure de la vraie IA : elle se fera au test terrain, une fois une clé branchée.</p>}
+              {e.fiabilite.ia.total === 0 && <p className="mt-2 text-xs text-texte-2">Pas encore de mesure de la vraie IA : elle se fera au test terrain, une fois une clé branchée.</p>}
             </div>
           </>
         )}

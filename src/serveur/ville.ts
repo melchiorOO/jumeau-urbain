@@ -37,7 +37,7 @@ export async function lireDossierVille(dossier: string) {
 
 async function charger(slug: string, dossier: string, organismesModifies: unknown): Promise<VilleChargee> {
   const v = await lireDossierVille(dossier);
-  if (!v.ok) throw new Error(`Fichier ville « ${slug} » invalide : ${v.erreurs.join(" ; ")}`);
+  if (!v.ok) throw new Error(`Fichier ville « ${slug} » invalide : ${v.erreurs.join(" ; ")}`);
   const d = v.donnees;
   const graphe = new Graphe(
     d.troncons.features.map((t) => ({

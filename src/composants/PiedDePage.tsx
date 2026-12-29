@@ -9,7 +9,7 @@ export function PiedDePage() {
         <nav aria-label="Informations" className="flex flex-wrap gap-4">
           <Link className="underline-offset-4 hover:underline" href="/sources">Sources et licences</Link>
           <Link className="underline-offset-4 hover:underline" href="/confidentialite">Confidentialité</Link>
-          <Link className="underline-offset-4 hover:underline" href="/et-apres">Et après ?</Link>
+          <Link className="underline-offset-4 hover:underline" href="/et-apres">Et après ?</Link>
           <Link className="underline-offset-4 hover:underline" href="/demo">Démo</Link>
         </nav>
       </div>

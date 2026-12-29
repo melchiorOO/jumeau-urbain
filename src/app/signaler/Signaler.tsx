@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Camera, ImageIcon, MapPin, Send, Check, Pencil, RotateCcw, Search, Sparkles } from "lucide-react";
+import { Camera, ImageIcon, MapPin, Send, Check, Pencil, RotateCcw, Search, Sparkles, UserX, ScanFace, Clock } from "lucide-react";
 import { appeler, ErreurAppel } from "@/client/api";
 import { idNavigateur } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
@@ -88,7 +88,7 @@ export function Signaler() {
 
   function demanderPosition(base: Brouillon) {
     if (!("geolocation" in navigator)) {
-      setPositionInfo("Position non disponible : touchez la carte pour placer le repère, ou cherchez une adresse.");
+      setPositionInfo("Position non disponible : touchez la carte pour placer le repère, ou cherchez une adresse.");
       garder({ ...base, position: base.position ?? CENTRE_PAR_DEFAUT, source: "manuelle" });
       return;
     }
@@ -100,7 +100,7 @@ export function Signaler() {
       },
       () => {
         garder({ ...base, position: base.position ?? CENTRE_PAR_DEFAUT, source: base.position ? base.source : "manuelle" });
-        setPositionInfo(base.position ? "Position lue dans la photo. Déplacez le repère si besoin." : "Position refusée : touchez la carte pour placer le repère, ou cherchez une adresse.");
+        setPositionInfo(base.position ? "Position lue dans la photo. Déplacez le repère si besoin." : "Position refusée : touchez la carte pour placer le repère, ou cherchez une adresse.");
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
     );
@@ -157,7 +157,7 @@ export function Signaler() {
       setReponse(r);
       setEtape(r.etat === "enregistre" && r.signalementId && r.suiviCode ? "confirmation" : "merci");
     } catch (e) {
-      setMessage(e instanceof ErreurAppel && e.status === 0 ? "Pas de réseau. Votre photo et votre texte sont gardés : réessayez dès que possible." : (e as Error).message);
+      setMessage(e instanceof ErreurAppel && e.status === 0 ? "Pas de réseau. Votre photo et votre texte sont gardés : réessayez dès que possible." : (e as Error).message);
     } finally {
       setOccupe(false);
     }
@@ -175,7 +175,7 @@ export function Signaler() {
       {etape === "photo" && (
         <section aria-labelledby="t-photo" className="space-y-4">
           <h1 id="t-photo" className="text-2xl">Signaler un problème</h1>
-          <p className="text-texte-2">Prenez en photo ce qui ne va pas : trou, poubelle, lampadaire, banc…</p>
+          <p className="text-texte-2">Prenez en photo ce qui ne va pas : trou, poubelle, lampadaire, banc…</p>
           <input ref={inputCamera} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => choisirFichier(e.target.files?.[0])} aria-label="Prendre une photo" />
           <input ref={inputGalerie} type="file" accept="image/*" className="sr-only" onChange={(e) => choisirFichier(e.target.files?.[0])} aria-label="Choisir une photo" />
           <button className="bouton-principal w-full py-5 text-xl" onClick={() => inputCamera.current?.click()} disabled={occupe}>
@@ -200,20 +200,25 @@ export function Signaler() {
               ))}
             </ul>
           )}
-          {occupe && <p className="text-texte-2">Préparation de la photo…</p>}
+          {occupe && <p role="status" className="text-texte-2">Préparation de la photo…</p>}
+          <ul className="mt-2 space-y-3 border-t border-bordure pt-5 text-base text-texte-2" aria-label="Bon à savoir">
+            <li className="flex gap-3"><UserX aria-hidden size={22} className="shrink-0 text-marine" /> Sans compte : on ne vous demande pas qui vous êtes.</li>
+            <li className="flex gap-3"><ScanFace aria-hidden size={22} className="shrink-0 text-marine" /> Les visages sont floutés sur votre téléphone, avant l&apos;envoi.</li>
+            <li className="flex gap-3"><Clock aria-hidden size={22} className="shrink-0 text-marine" /> Trois étapes, moins d&apos;une minute.</li>
+          </ul>
         </section>
       )}
 
       {etape === "detail" && (
         <section aria-labelledby="t-detail" className="space-y-4">
-          <h1 id="t-detail" className="text-2xl">Où est-ce ?</h1>
+          <h1 id="t-detail" className="text-2xl">Où est-ce ?</h1>
           {b.apercu && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={b.apercu} alt="Votre photo" className="max-h-48 w-full rounded-[10px] object-cover" />
           )}
           {b.photo && !b.exempleId && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-texte-2">
-              <span>{b.floutageOk ? (b.visages ? `${b.visages} visage(s) flouté(s) sur votre téléphone.` : "Aucun visage repéré.") : "Floutage automatique indisponible : la photo ne sera montrée à aucune IA externe."}</span>
+              <span>{b.floutageOk ? (b.visages ? `${b.visages} visage(s) flouté(s) sur votre téléphone.` : "Aucun visage repéré.") : "Floutage automatique indisponible : la photo ne sera montrée à aucune IA externe."}</span>
               <button className="bouton-discret px-2 py-1 text-sm" onClick={() => setMasquer(true)}>Masquer une zone (plaque, visage)</button>
             </div>
           )}
@@ -260,10 +265,10 @@ export function Signaler() {
 function Progression({ etape }: { etape: Etape }) {
   const n = { photo: 1, detail: 2, confirmation: 3, merci: 3 }[etape];
   return (
-    <p className="mb-4 text-sm font-semibold text-texte-2" aria-live="polite">
+    <p className="mb-5 text-base font-semibold text-texte-2" aria-live="polite">
       Étape {n} sur 3
-      <span className="mt-1 block h-1.5 w-full rounded-full bg-fond-2">
-        <span className="block h-1.5 rounded-full bg-marine transition-all" style={{ width: `${(n / 3) * 100}%` }} />
+      <span className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-marine-pale">
+        <span className="block h-2 w-full origin-left rounded-full bg-marine transition-transform duration-500 ease-out" style={{ transform: `scaleX(${n / 3})` }} />
       </span>
     </p>
   );
@@ -332,8 +337,8 @@ function Confirmation({ reponse, onFini, onDejaSignale }: { reponse: Reponse; on
     <section aria-labelledby="t-conf" className="space-y-4">
       {reponse.categorie && !corriger ? (
         <>
-          <h1 id="t-conf" className="text-2xl">On a compris : {reponse.libelle?.toLowerCase()}. C&apos;est bien ça ?</h1>
-          {reponse.analyseSimulee && <p className="etiquette bg-fond-2 text-texte-2">Analyse simulée : aucune IA n&apos;a regardé la photo</p>}
+          <h1 id="t-conf" className="text-2xl">On a compris : {reponse.libelle?.toLowerCase()}. C&apos;est bien ça ?</h1>
+          {reponse.analyseSimulee && <p className="etiquette bg-fond-2 text-texte-2">Analyse simulée : aucune IA n&apos;a regardé la photo</p>}
           <div className="grid grid-cols-2 gap-3">
             <button className="bouton-principal py-4" onClick={() => choisir(reponse.categorie!)} disabled={occupe}>
               <Check aria-hidden /> Oui
@@ -345,7 +350,7 @@ function Confirmation({ reponse, onFini, onDejaSignale }: { reponse: Reponse; on
         </>
       ) : (
         <>
-          <h1 id="t-conf" className="text-2xl">{reponse.categorie ? "De quoi s'agit-il ?" : "Nous n'avons pas reconnu le problème. De quoi s'agit-il ?"}</h1>
+          <h1 id="t-conf" className="text-2xl">{reponse.categorie ? "De quoi s'agit-il ?" : "Nous n'avons pas reconnu le problème. De quoi s'agit-il ?"}</h1>
           <ul className="grid gap-2">
             {categories.map((c) => (
               <li key={c.code}>
@@ -369,7 +374,7 @@ function Merci({ reponse, onNouveau }: { reponse: Reponse; onNouveau: () => void
     e.preventDefault();
     try {
       await appeler(`/api/suivi/${reponse.suiviCode}`, { method: "POST", json: { contact } });
-      setSuivi("C'est noté. Vous serez prévenu sur la page de suivi (démonstration : aucun message réel n'est envoyé).");
+      setSuivi("C'est noté. Vous serez prévenu sur la page de suivi (démonstration : aucun message réel n'est envoyé).");
     } catch (err) {
       setSuivi((err as Error).message);
     }
@@ -387,8 +392,8 @@ function Merci({ reponse, onNouveau }: { reponse: Reponse; onNouveau: () => void
       <h1 className="text-2xl">Merci, votre signalement est enregistré.</h1>
       {reponse.transmisA && (
         <p className="rounded-[10px] bg-marine-pale p-3">
-          Ce problème ne relève pas directement de la mairie : on a transmis à <strong>{reponse.transmisA}</strong>.
-          <span className="mt-1 block text-base text-texte-2">Démonstration : aucun message réel n&apos;est envoyé.</span>
+          Ce problème ne relève pas directement de la mairie : on a transmis à <strong>{reponse.transmisA}</strong>.
+          <span className="mt-1 block text-base text-texte-2">Démonstration : aucun message réel n&apos;est envoyé.</span>
         </p>
       )}
       <div className="carte space-y-3 p-4">
@@ -398,7 +403,7 @@ function Merci({ reponse, onNouveau }: { reponse: Reponse; onNouveau: () => void
         </Link>
         <form onSubmit={suivre} className="space-y-2">
           <label className="block text-base">
-            <span className="mb-1 block">Être prévenu (facultatif) : e-mail ou téléphone</span>
+            <span className="mb-1 block">Être prévenu (facultatif) : e-mail ou téléphone</span>
             <input className="champ" value={contact} onChange={(e) => setContact(e.target.value)} maxLength={120} autoComplete="email" />
           </label>
           <button className="bouton-discret" disabled={!contact.trim()}>Me prévenir</button>

@@ -14,7 +14,7 @@ export function BandeauFileAttente({ onEnvoye }: { onEnvoye?: () => void }) {
         viderFile().then((r) => {
           setN(nombreEnAttente());
           if (r.envoyes) onEnvoye?.();
-          if (r.envoyes || r.refuses.length) setMessage(`${r.envoyes} action(s) envoyée(s) au retour du réseau.${r.refuses.length ? ` Refusées : ${r.refuses.join(" ; ")}` : ""}`);
+          if (r.envoyes || r.refuses.length) setMessage(`${r.envoyes} action(s) envoyée(s) au retour du réseau.${r.refuses.length ? ` Refusées : ${r.refuses.join(" ; ")}` : ""}`);
         });
     };
     const t = setTimeout(maj, 0);
@@ -28,7 +28,7 @@ export function BandeauFileAttente({ onEnvoye }: { onEnvoye?: () => void }) {
   return (
     <p role="status" className="flex items-center gap-2 bg-[#fdf3ea] px-3 py-2 text-sm font-semibold text-[#7a3f06]">
       <CloudOff aria-hidden size={18} />
-      {n ? `${n} action(s) en attente de réseau : elles partiront toutes seules.` : message}
+      {n ? `${n} action(s) en attente de réseau : elles partiront toutes seules.` : message}
     </p>
   );
 }

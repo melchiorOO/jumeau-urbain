@@ -1,6 +1,9 @@
 /* Thème unique : couleurs, police et formes. Pour changer de direction artistique, modifier ce fichier
    et src/config/produit.ts. Les couleurs d'état (rouge, orange, vert, gris) sont réservées aux incidents. */
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
 
 @theme {
   --color-marine: #25457d;
@@ -22,7 +25,10 @@
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
   --radius-pilule: 25px;
   --radius-carte: 10px;
-  --shadow-legere: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+  /* Ombres teintées de marine, jamais de gris pur. */
+  --shadow-legere: 0 1px 2px rgb(27 52 96 / 0.05), 0 2px 6px rgb(27 52 96 / 0.05);
+  --shadow-moyenne: 0 2px 4px rgb(27 52 96 / 0.06), 0 8px 24px rgb(27 52 96 / 0.08);
+  --shadow-forte: 0 4px 8px rgb(27 52 96 / 0.08), 0 16px 40px rgb(27 52 96 / 0.12);
 }
 
 html {
@@ -52,7 +58,7 @@ h1, h2, h3 {
 }
 
 @utility bouton {
-  @apply inline-flex items-center justify-center gap-2 rounded-[25px] px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[25px] px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility bouton-principal {
   @apply bouton bg-marine text-white hover:bg-marine-fonce;
@@ -84,3 +90,65 @@ h1, h2, h3 {
 .apparait {
   animation: apparition 0.4s ease-out;
 }
+
+/* shadcn/ui : ses variables pointent sur le thème ci-dessus (pas de second jeu de couleurs). */
+@theme inline {
+  --color-background: var(--color-fond);
+  --color-foreground: var(--color-texte);
+  --color-card: var(--color-fond);
+  --color-card-foreground: var(--color-texte);
+  --color-popover: var(--color-fond);
+  --color-popover-foreground: var(--color-texte);
+  --color-primary: var(--color-marine);
+  --color-primary-foreground: #ffffff;
+  --color-secondary: var(--color-marine-pale);
+  --color-secondary-foreground: var(--color-marine);
+  --color-muted: var(--color-fond-2);
+  --color-muted-foreground: var(--color-texte-2);
+  --color-accent: var(--color-marine-pale);
+  --color-accent-foreground: var(--color-marine-fonce);
+  --color-destructive: var(--color-danger);
+  --color-border: var(--color-bordure);
+  --color-input: var(--color-bordure);
+  --color-ring: var(--color-marine);
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  button:not(:disabled), [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+  h1, h2 {
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Chiffres alignés dans les tableaux et indicateurs. */
+  .chiffres, table, dd {
+    font-variant-numeric: tabular-nums slashed-zero;
+  }
+  /* Aucun défilement horizontal, même avec une longue adresse ou un code. */
+  body {
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Texte long des pages d'information. */
+.texte-long h2 { margin: 2rem 0 0.5rem; font-size: 1.25rem; }
+.texte-long p, .texte-long li { line-height: 1.65; }
+.texte-long p + p { margin-top: 0.75rem; }
+.texte-long ul { margin-top: 0.5rem; padding-left: 1.25rem; list-style: disc; }
+.texte-long li + li { margin-top: 0.35rem; }
+.texte-long a { color: var(--color-marine); font-weight: 600; text-underline-offset: 3px; }
+.texte-long a:hover { text-decoration: underline; }

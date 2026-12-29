@@ -13,7 +13,7 @@ const DUREE_S = 60 * 60 * 12;
 
 function secret(): string {
   const s = process.env.SECRET_SESSION;
-  if (!s || s.length < 16) throw new Error("SECRET_SESSION manquant : lancez « npm run v1 », qui le génère dans .env.");
+  if (!s || s.length < 16) throw new Error("SECRET_SESSION manquant : lancez « npm run v1 », qui le génère dans .env.");
   return s;
 }
 

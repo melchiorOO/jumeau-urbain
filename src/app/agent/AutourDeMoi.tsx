@@ -7,7 +7,7 @@ import { couleurScore } from "@/client/couleurs";
 const RAYON_M = 500;
 
 export function AutourDeMoi({ incidents, position, onIncident }: { incidents: IncidentVueAgent[]; position: Position | null; onIncident: (id: string) => void }) {
-  if (!position) return <p className="m-3 rounded-[14px] bg-fond-2 p-4 text-lg">Activez « Ma position » ou « Simuler un trajet » pour voir ce qu&apos;il y a autour de vous.</p>;
+  if (!position) return <p className="m-3 rounded-[14px] bg-fond-2 p-4 text-lg">Activez « Ma position » ou « Simuler un trajet » pour voir ce qu&apos;il y a autour de vous.</p>;
   const proches = incidents
     .filter((i) => i.statut !== "resolu" && i.statut !== "rejete")
     .map((i) => ({ i, d: distanceM(position, i.position) }))

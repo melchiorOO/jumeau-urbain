@@ -45,7 +45,7 @@ export function FicheTroncon({ id, sante, incidents, onFermer, onIncident }: { i
       <div className="rounded-[10px] bg-fond-2 p-4">
         <p className="text-sm text-texte-2">Indice de santé</p>
         <p className="text-3xl font-bold" style={{ color: couleur }}>{sante?.sante ?? "Non observé"}{sante?.sante !== null && sante && <span className="text-lg"> / 100</span>}</p>
-        {!sante && <p className="mt-1 text-sm">Aucune donnée sur cette rue : on ne sait pas si elle est en bon état.</p>}
+        {!sante && <p className="mt-1 text-sm">Aucune donnée sur cette rue : on ne sait pas si elle est en bon état.</p>}
       </div>
       {sante && (
         <section aria-labelledby="t-calcul">
@@ -64,7 +64,7 @@ export function FicheTroncon({ id, sante, incidents, onFermer, onIncident }: { i
               </tr>
             </tbody>
           </table>
-          <p className="mt-2 text-xs text-texte-2">Indice de l&apos;équipe, pas une mesure officielle de la chaussée. Pénalités : gravité 1 = 3, 2 = 7, 3 = 15, 4 = 30, 5 = 60 ; 5 par réparation répétée du même type sur 12 mois (25 au plus).</p>
+          <p className="mt-2 text-xs text-texte-2">Indice de l&apos;équipe, pas une mesure officielle de la chaussée. Pénalités : gravité 1 = 3, 2 = 7, 3 = 15, 4 = 30, 5 = 60 ; 5 par réparation répétée du même type sur 12 mois (25 au plus).</p>
         </section>
       )}
       <section aria-labelledby="t-histoire">

@@ -58,5 +58,5 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
   }, [position]);
 
   if (erreur) return <p className="rounded-[10px] bg-fond-2 p-3 text-texte-2">{erreur}</p>;
-  return <div ref={conteneur} style={{ height: hauteur }} className="w-full overflow-hidden rounded-[10px] border border-bordure" aria-label="Carte : touchez pour placer le repère" role="application" />;
+  return <div ref={conteneur} style={{ height: hauteur }} className="w-full overflow-hidden rounded-[10px] border border-bordure" aria-label="Carte : touchez pour placer le repère" role="application" />;
 }

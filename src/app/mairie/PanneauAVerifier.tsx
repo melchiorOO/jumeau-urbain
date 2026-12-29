@@ -29,7 +29,7 @@ export function PanneauAVerifier({ incidents, onIncident, onChange }: { incident
         </ul>
       </section>
       <section>
-        <h2 className="mb-2 text-base">Rejetés : photos hors sujet et demandes de police</h2>
+        <h2 className="mb-2 text-base">Rejetés : photos hors sujet et demandes de police</h2>
         <p className="mb-2 text-xs text-texte-2">Accès restreint à la mairie. Ces contenus n&apos;apparaissent pas sur le jumeau.</p>
         {!rejetes && <p className="text-texte-2">Chargement…</p>}
         {rejetes?.length === 0 && <p className="text-sm text-texte-2">Rien d&apos;écarté.</p>}
@@ -40,7 +40,7 @@ export function PanneauAVerifier({ incidents, onIncident, onChange }: { incident
               {r.photo && <img src={r.photo} alt="Photo écartée" className="h-16 w-16 rounded object-cover" />}
               <span>
                 <span className="font-semibold">{r.traitement === "police" ? "Relève de la police" : "Photo écartée"}</span>
-                <span className="block text-texte-2">{r.motif ?? ""} {r.texte ? `« ${r.texte} »` : ""}</span>
+                <span className="block text-texte-2">{r.motif ?? ""} {r.texte ? `« ${r.texte} »` : ""}</span>
                 <span className="block text-xs text-texte-2">{new Date(r.creeLe).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
               </span>
             </li>

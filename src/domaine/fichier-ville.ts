@@ -175,8 +175,8 @@ export function validerFichiersVille(
   const organismes = lire("organismes", schemaOrganismes);
   if (organismes) {
     const ids = new Set(organismes.organismes.map((o) => o.id));
-    for (const r of organismes.regles) if (!ids.has(r.vers)) erreurs.push(`organismes.json : la règle « ${r.categorie} » pointe vers « ${r.vers} », qui n'existe pas.`);
-    if (!ids.has(organismes.par_defaut)) erreurs.push(`organismes.json : l'organisme par défaut « ${organismes.par_defaut} » n'existe pas.`);
+    for (const r of organismes.regles) if (!ids.has(r.vers)) erreurs.push(`organismes.json : la règle « ${r.categorie} » pointe vers « ${r.vers} », qui n'existe pas.`);
+    if (!ids.has(organismes.par_defaut)) erreurs.push(`organismes.json : l'organisme par défaut « ${organismes.par_defaut} » n'existe pas.`);
   }
   if (troncons && troncons.features.length === 0) erreurs.push("troncons.geojson ne contient aucune rue.");
   if (erreurs.length || !ville || !contour || !troncons || !equipements || !arrets || !obstacles || !organismes) {
