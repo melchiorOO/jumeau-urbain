@@ -102,8 +102,10 @@ export async function chargerDemo(db: Base, v: VilleChargee, graine = GRAINE_DEM
     if (inc.statut === "a_verifier") continue;
     if (age > 20 && rng.nombre() < 0.72) await resoudre(c, inc, d0 + rng.entier(1, 15) * JOUR);
     else if (rng.nombre() < 0.25) await majIncident(c, inc, { statut: "pris_en_charge" }, "pris_en_charge", "agent", Math.min(maintenant - 3600_000, d0 + rng.entier(1, 4) * JOUR));
-    else if (age > 16 && rng.nombre() < 0.5) {
-      /* resté ouvert sans confirmation : il deviendra « à revérifier » (fraîcheur > 14 jours) */
+    else if (age > 14 && rng.nombre() < 0.65) {
+      // Un agent est repassé récemment et l'a vu : confirmé. Les autres restent « à revérifier » (plus de 14 jours sans nouvelle).
+      const dp = maintenant - rng.entier(1, 12) * JOUR;
+      await majIncident(c, inc, { derniereConfirmation: new Date(dp).toISOString() }, "passage_oui", "agent", dp);
     }
   }
 
