@@ -1,0 +1,63 @@
+{
+  "format": "1.0",
+  "nom": "Aix-en-Provence",
+  "slug": "aix-en-provence",
+  "code_insee": "13001",
+  "code_departement": "13",
+  "code_epci": "200054807",
+  "population": 149695,
+  "centre": [
+    5.4474,
+    43.5297
+  ],
+  "emprise": [
+    5.269537,
+    43.446031,
+    5.506288,
+    43.62598
+  ],
+  "zone_demo": [
+    5.4294,
+    43.515699999999995,
+    5.4654,
+    43.5417
+  ],
+  "fuseau": "Europe/Paris",
+  "sources": [
+    {
+      "nom": "geo.api.gouv.fr (identité, contour)",
+      "url": "https://geo.api.gouv.fr/communes?nom=Aix-en-Provence&fields=nom,code,population,surface,centre,codeEpci,codeDepartement,bbox,contour&format=json&codeDepartement=13",
+      "recupere_le": "2026-12-29",
+      "licence": "Licence Ouverte 2.0"
+    },
+    {
+      "nom": "OpenStreetMap via Overpass (rues, ralentisseurs, lampadaires, équipements en repli)",
+      "url": "https://overpass-api.de/api/interpreter",
+      "recupere_le": "2026-12-29",
+      "licence": "ODbL, © les contributeurs d'OpenStreetMap"
+    },
+    {
+      "nom": "Annuaire de l'éducation (data.education.gouv.fr)",
+      "url": "https://data.education.gouv.fr/api/explore/v2.1/catalog/datasets/fr-en-annuaire-education/records",
+      "recupere_le": "2026-12-29",
+      "licence": "Licence Ouverte 2.0"
+    },
+    {
+      "nom": "Data ES, équipements sportifs (ministère des Sports)",
+      "url": "https://equipements.sports.gouv.fr/api/explore/v2.1/catalog/datasets/data-es/records",
+      "recupere_le": "2026-12-29",
+      "licence": "Licence Ouverte 2.0"
+    },
+    {
+      "nom": "GTFS « GTFS AIXENBUS » (Réseaux urbains de la Métropole Aix-Marseille-Provence)",
+      "url": "https://transport.data.gouv.fr/datasets/reseaux-de-transports-en-commun-de-la-metropole-daix-marseille-provence-et-des-bouches-du-rhone",
+      "recupere_le": "2026-12-29",
+      "licence": "Licence ouverte (voir la page du jeu de données)"
+    }
+  ],
+  "manques": [
+    "Hôpitaux : FINESS non intégré dans cette version, positions tirées d'OpenStreetMap.",
+    "Rues : voies de service, chemins et pistes non chargés (seulement les voies circulées et piétonnes).",
+    "Sens uniques : repris d'OpenStreetMap, non vérifiés sur place."
+  ]
+}

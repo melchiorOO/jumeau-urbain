@@ -1,0 +1,84 @@
+// Tous les réglages chiffrés du prototype, en un seul endroit.
+// Ce sont des PROPOSITIONS de l'équipe, pas des normes : chaque valeur est modifiable ici.
+
+export const reglagesScore = {
+  poids: { danger: 50, signalements: 20, lieu: 20, anciennete: 10 },
+  signalementsMax: 10, // au-delà, le nombre ne compte plus
+  lieuPleinM: 50, // à moins de 50 m d'un lieu sensible, le facteur lieu vaut 1
+  lieuNulM: 200, // à 200 m et plus, il vaut 0
+  ancienneteMaxJours: 30,
+  plafondParNavigateur: 3, // un même navigateur compte au plus 3 fois sur un incident
+};
+
+/** Pénalités de l'indice de santé d'un tronçon, par gravité (section 5.2). */
+export const reglagesSante = {
+  penaliteParGravite: { 1: 3, 2: 7, 3: 15, 4: 30, 5: 60 } as Record<number, number>,
+  penaliteReparation: 5,
+  penaliteReparationMax: 25,
+  fenetreReparationsJours: 365,
+};
+
+export const reglagesSignalement = {
+  rayonDoublonM: 30,
+  delaiMemeIncidentH: 24,
+  seuilConfiance: 0.6,
+  rattachementEquipementM: 30,
+};
+
+export const reglagesFraicheur = {
+  aRevérifierApresJours: 14,
+};
+
+export const reglagesPassage = {
+  rayonQuestionM: 60,
+  vitesseMaxKmh: 10,
+  delaiEntreQuestionsH: 24,
+};
+
+/** Temps d'intervention par catégorie, en minutes. Hypothèses à remplacer par celles des services. */
+export const dureesIntervention: Record<string, number> = {
+  voirie: 30,
+  dechets: 10,
+  tags: 25,
+  eclairage: 20,
+  mobilier: 20,
+  espaces_verts: 30,
+  eau_reseaux: 40,
+  nuisances: 10,
+  reverification: 3,
+};
+
+export const reglagesTournee = {
+  vitesseMoyenneKmh: 20, // véhicule en ville, arrêts compris
+  coefficientVolOiseau: 1.3, // repli quand le réseau de rues ne relie pas deux points
+  detourRaisonnableM: 400,
+  dureeParDefautMin: 240,
+  heureDebutParDefaut: "08:00",
+};
+
+export const reglagesCapteur = {
+  vitesseMinKmh: 10,
+  vitesseMaxKmh: 60,
+  precisionGpsMaxM: 20,
+  rayonRegroupementM: 15,
+  rayonRalentisseurM: 15,
+  passagesMin: 3,
+  delaiRecreationJours: 30,
+  fenetreSeuilS: 3, // seuil adaptatif calculé sur les 3 dernières secondes
+  multiplicateurSeuil: 4, // un choc dépasse 4 fois l'écart type récent
+  seuilMinimumMs2: 4, // en dessous, ce n'est jamais un choc
+};
+
+/** Coûts : volontairement vides. La mairie remplit ; l'interface affiche « hypothèse ». */
+export const coutsHypotheses = {
+  rebouchageEuros: null as number | null,
+  refectionTronconEuros: null as number | null,
+  prixKwhEuros: null as number | null,
+};
+
+/** Puissances utilisées pour estimer l'énergie gaspillée. Hypothèses. */
+export const puissancesHypotheses = {
+  lampadaireW: 100,
+  gymnaseEclairageW: 6000,
+  vitrineW: 500,
+};

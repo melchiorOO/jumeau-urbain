@@ -1,0 +1,86 @@
+/* Thème unique : couleurs, police et formes. Pour changer de direction artistique, modifier ce fichier
+   et src/config/produit.ts. Les couleurs d'état (rouge, orange, vert, gris) sont réservées aux incidents. */
+@import "tailwindcss";
+
+@theme {
+  --color-marine: #25457d;
+  --color-marine-fonce: #1b3460;
+  --color-marine-pale: #e9eef6;
+  --color-fond: #ffffff;
+  --color-fond-2: #f6f6f6;
+  --color-bordure: #eaebec;
+  --color-titre: #242424;
+  --color-texte: #212121;
+  --color-texte-2: #595959; /* #666 relevé, foncé un peu pour le contraste AA sur fond gris */
+  --color-dore: #c9a24b;
+
+  --color-danger: #c8322f;
+  --color-attention: #d9730d;
+  --color-correct: #2e7d4f;
+  --color-non-observe: #8a8f98;
+
+  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --radius-pilule: 25px;
+  --radius-carte: 10px;
+  --shadow-legere: 0 1px 3px rgb(0 0 0 / 0.06), 0 1px 2px rgb(0 0 0 / 0.04);
+}
+
+html {
+  color: var(--color-texte);
+  background: var(--color-fond);
+  font-family: var(--font-sans);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3 {
+  color: var(--color-titre);
+  font-weight: 700;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-marine);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@utility bouton {
+  @apply inline-flex items-center justify-center gap-2 rounded-[25px] px-5 py-3 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility bouton-principal {
+  @apply bouton bg-marine text-white hover:bg-marine-fonce;
+}
+@utility bouton-secondaire {
+  @apply bouton border-2 border-marine bg-white text-marine hover:bg-marine-pale;
+}
+@utility bouton-discret {
+  @apply bouton px-3 py-2 text-marine hover:bg-marine-pale;
+}
+@utility bouton-danger {
+  @apply bouton bg-danger text-white hover:brightness-95;
+}
+@utility carte {
+  @apply rounded-[10px] border border-bordure bg-white shadow-legere;
+}
+@utility champ {
+  @apply w-full rounded-[10px] border-2 border-bordure bg-white px-4 py-3 text-texte focus:border-marine focus:outline-none;
+}
+@utility etiquette {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+}
+
+/* Apparition d'un nouvel incident sur la carte. */
+@keyframes apparition {
+  from { transform: scale(0.4); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.apparait {
+  animation: apparition 0.4s ease-out;
+}

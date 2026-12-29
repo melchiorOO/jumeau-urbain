@@ -1,0 +1,229 @@
+// La tournée du jour (section 7.2) : ordonnée, expliquée, modifiable.
+import { dureesIntervention, reglagesTournee } from "../config/reglages";
+import { matriceDistances, type Graphe, type MatriceDistances } from "./graphe";
+import type { Position } from "./geo";
+
+export interface CandidatTournee {
+  id: string;
+  position: Position;
+  categorie: string;
+  gravite: number;
+  score: number;
+  explication: string;
+  aReverifier: boolean;
+  joursSansConfirmation?: number;
+}
+
+export interface EntreeTournee {
+  depot: Position;
+  heureDebut: string; // "08:00"
+  dureeDisponibleMin: number;
+  candidats: CandidatTournee[];
+}
+
+export interface ArretTournee {
+  incidentId: string;
+  ordre: number;
+  raison: string;
+  distanceDepuisPrecedentM: number;
+  arriveeEstimee: string; // "08:42"
+  dureeInterventionMin: number;
+}
+
+export interface ResultatTournee {
+  arrets: ArretTournee[];
+  trace: Position[];
+  distanceTotaleM: number;
+  dureeTotaleMin: number;
+  distanceAllersRetoursM: number; // mêmes interventions faites chacune en aller-retour depuis le dépôt
+  nonRetenus: { incidentId: string; raison: string }[];
+  alertesAstreinte: { incidentId: string; raison: string }[];
+  distancesApproximatives: boolean;
+}
+
+const vitesseMParMin = () => (reglagesTournee.vitesseMoyenneKmh * 1000) / 60;
+const dureeArret = (c: CandidatTournee) => (c.aReverifier && c.gravite < 4 ? dureesIntervention.reverification : dureesIntervention[c.categorie] ?? 20);
+
+function heurePlus(debut: string, minutes: number) {
+  const [h, m] = debut.split(":").map(Number);
+  const t = Math.round(h * 60 + m + minutes);
+  return `${String(Math.floor(t / 60) % 24).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+}
+
+/** Évalue un ordre donné : 0 = dépôt, 1..n = candidats. Sert aussi après une modification humaine. */
+function evaluer(ordre: number[], cands: CandidatTournee[], m: MatriceDistances) {
+  let dist = 0, temps = 0, prec = 0;
+  const arrivees: number[] = [];
+  for (const k of ordre) {
+    const seg = m.distance(prec, k);
+    dist += seg;
+    temps += seg / vitesseMParMin();
+    arrivees.push(temps);
+    temps += dureeArret(cands[k - 1]);
+    prec = k;
+  }
+  const retour = ordre.length ? m.distance(prec, 0) : 0;
+  return { dist: dist + retour, temps: temps + retour / vitesseMParMin(), arrivees };
+}
+
+/** Meilleure position d'insertion d'un candidat dans un ordre : surcoût en mètres. */
+function meilleureInsertion(ordre: number[], k: number, m: MatriceDistances) {
+  let best = { pos: 0, surcout: Infinity };
+  for (let p = 0; p <= ordre.length; p++) {
+    const a = p === 0 ? 0 : ordre[p - 1];
+    const b = p === ordre.length ? 0 : ordre[p];
+    const s = m.distance(a, k) + m.distance(k, b) - m.distance(a, b);
+    if (s < best.surcout) best = { pos: p, surcout: s };
+  }
+  return best;
+}
+
+/** 2-opt : on n'accepte une inversion que si elle raccourcit SANS retarder un danger élevé. */
+function deuxOpt(ordre: number[], cands: CandidatTournee[], m: MatriceDistances): number[] {
+  let cur = [...ordre];
+  let ev = evaluer(cur, cands, m);
+  let ameliore = true;
+  let tours = 0;
+  while (ameliore && tours++ < 50) {
+    ameliore = false;
+    for (let i = 0; i < cur.length - 1; i++)
+      for (let j = i + 1; j < cur.length; j++) {
+        const essai = [...cur.slice(0, i), ...cur.slice(i, j + 1).reverse(), ...cur.slice(j + 1)];
+        const ev2 = evaluer(essai, cands, m);
+        if (ev2.dist >= ev.dist - 1) continue;
+        const retardeDanger = essai.some((k, idx) => {
+          if (cands[k - 1].gravite < 4) return false;
+          const avant = cur.indexOf(k);
+          return ev2.arrivees[idx] > ev.arrivees[avant] + 0.5;
+        });
+        if (retardeDanger) continue;
+        cur = essai;
+        ev = ev2;
+        ameliore = true;
+      }
+  }
+  return cur;
+}
+
+export function construireTournee(e: EntreeTournee, graphe: Graphe | null): ResultatTournee {
+  const alertesAstreinte = e.candidats
+    .filter((c) => c.gravite >= 5)
+    .map((c) => ({ incidentId: c.id, raison: "Danger immédiat : hors tournée, alerte envoyée à l'astreinte (simulée)." }));
+  const cands = e.candidats.filter((c) => c.gravite < 5);
+  if (cands.length === 0) return vide(e, alertesAstreinte);
+
+  const m = matriceDistances([e.depot, ...cands.map((c) => c.position)], graphe);
+  const tient = (ordre: number[]) => evaluer(ordre, cands, m).temps <= e.dureeDisponibleMin;
+  const raisons = new Map<number, string>();
+  const nonRetenus: ResultatTournee["nonRetenus"] = [];
+  let ordre: number[] = [];
+
+  const index = cands.map((_, i) => i + 1);
+  const urgents = index.filter((k) => cands[k - 1].gravite === 4).sort((a, b) => cands[b - 1].score - cands[a - 1].score);
+  const mineurs = index.filter((k) => cands[k - 1].gravite < 4 && !cands[k - 1].aReverifier).sort((a, b) => cands[b - 1].score - cands[a - 1].score);
+  const aReverifier = index.filter((k) => cands[k - 1].gravite < 4 && cands[k - 1].aReverifier);
+
+  // 1. Gravité 4 d'abord, par score décroissant, tant que la durée le permet.
+  for (const k of urgents) {
+    const { pos } = meilleureInsertion(ordre, k, m);
+    const essai = [...ordre.slice(0, pos), k, ...ordre.slice(pos)];
+    if (tient(essai)) {
+      ordre = essai;
+      raisons.set(k, `Risque de blessure : à traiter en priorité. ${cands[k - 1].explication}.`);
+    } else nonRetenus.push({ incidentId: cands[k - 1].id, raison: "Gravité 4, mais la durée disponible est dépassée : à prévoir demain en premier." });
+  }
+  ordre = deuxOpt(ordre, cands, m);
+
+  // 2. Puis les petits incidents dont le détour reste raisonnable, puis les incidents à revérifier.
+  const ajouterSiSurLeChemin = (k: number, type: "mineur" | "reverif") => {
+    const { pos, surcout } = meilleureInsertion(ordre, k, m);
+    const c = cands[k - 1];
+    if (ordre.length > 0 && surcout > reglagesTournee.detourRaisonnableM) {
+      nonRetenus.push({ incidentId: c.id, raison: `Détour trop long (${Math.round(surcout)} m).` });
+      return;
+    }
+    const essai = [...ordre.slice(0, pos), k, ...ordre.slice(pos)];
+    if (!tient(essai)) {
+      nonRetenus.push({ incidentId: c.id, raison: "La durée disponible est atteinte." });
+      return;
+    }
+    ordre = essai;
+    raisons.set(
+      k,
+      type === "reverif"
+        ? `À revérifier : pas confirmé depuis ${Math.round(c.joursSansConfirmation ?? 15)} jours. Détour de ${Math.round(Math.max(0, surcout))} m.`
+        : `Sur le chemin, détour de ${Math.round(Math.max(0, surcout))} m. ${c.explication}.`,
+    );
+  };
+  for (const k of mineurs) ajouterSiSurLeChemin(k, "mineur");
+  for (const k of aReverifier) ajouterSiSurLeChemin(k, "reverif");
+  ordre = deuxOpt(ordre, cands, m);
+
+  return resultat(ordre, cands, m, e, raisons, nonRetenus, alertesAstreinte);
+}
+
+function resultat(
+  ordre: number[],
+  cands: CandidatTournee[],
+  m: MatriceDistances,
+  e: EntreeTournee,
+  raisons: Map<number, string>,
+  nonRetenus: ResultatTournee["nonRetenus"],
+  alertesAstreinte: ResultatTournee["alertesAstreinte"],
+): ResultatTournee {
+  const ev = evaluer(ordre, cands, m);
+  let prec = 0;
+  let approx = false;
+  const trace: Position[] = [];
+  const arrets = ordre.map((k, i) => {
+    const seg = m.distance(prec, k);
+    approx ||= m.approximatif(prec, k);
+    trace.push(...m.trace(prec, k));
+    prec = k;
+    return {
+      incidentId: cands[k - 1].id,
+      ordre: i + 1,
+      raison: raisons.get(k) ?? "Ajouté à la main.",
+      distanceDepuisPrecedentM: Math.round(seg),
+      arriveeEstimee: heurePlus(e.heureDebut, ev.arrivees[i]),
+      dureeInterventionMin: dureeArret(cands[k - 1]),
+    };
+  });
+  if (ordre.length) {
+    trace.push(...m.trace(prec, 0));
+    approx ||= m.approximatif(prec, 0);
+  }
+  const allersRetours = ordre.reduce((s, k) => s + m.distance(0, k) + m.distance(k, 0), 0);
+  return {
+    arrets,
+    trace,
+    distanceTotaleM: Math.round(ev.dist),
+    dureeTotaleMin: Math.round(ev.temps),
+    distanceAllersRetoursM: Math.round(allersRetours),
+    nonRetenus,
+    alertesAstreinte,
+    distancesApproximatives: approx,
+  };
+}
+
+function vide(e: EntreeTournee, alertesAstreinte: ResultatTournee["alertesAstreinte"]): ResultatTournee {
+  return { arrets: [], trace: [], distanceTotaleM: 0, dureeTotaleMin: 0, distanceAllersRetoursM: 0, nonRetenus: [], alertesAstreinte, distancesApproximatives: false };
+}
+
+/**
+ * Recalcule distance et durée d'un ordre choisi par un humain (déplacer, retirer, ajouter).
+ * Les raisons d'origine sont gardées ; un arrêt ajouté porte « Ajouté à la main ».
+ */
+export function recalculerTournee(
+  e: EntreeTournee,
+  ordreIds: string[],
+  raisonsParId: Record<string, string>,
+  graphe: Graphe | null,
+): ResultatTournee {
+  const cands = ordreIds.map((id) => e.candidats.find((c) => c.id === id)).filter((c): c is CandidatTournee => !!c);
+  if (cands.length === 0) return vide(e, []);
+  const m = matriceDistances([e.depot, ...cands.map((c) => c.position)], graphe);
+  const raisons = new Map<number, string>();
+  cands.forEach((c, i) => raisons.set(i + 1, raisonsParId[c.id] ?? "Ajouté à la main."));
+  return resultat(cands.map((_, i) => i + 1), cands, m, e, raisons, [], []);
+}

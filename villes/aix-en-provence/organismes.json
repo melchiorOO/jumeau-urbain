@@ -1,0 +1,143 @@
+{
+  "organismes": [
+    {
+      "id": "ville",
+      "nom": "Ville de Aix-en-Provence",
+      "type": "commune",
+      "parent": null,
+      "contact": null,
+      "a_confirmer": false
+    },
+    {
+      "id": "ville-voirie",
+      "nom": "Service voirie",
+      "type": "service",
+      "parent": "ville",
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "ville-proprete",
+      "nom": "Service propreté",
+      "type": "service",
+      "parent": "ville",
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "ville-eclairage",
+      "nom": "Service éclairage public",
+      "type": "service",
+      "parent": "ville",
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "ville-espaces-verts",
+      "nom": "Service espaces verts",
+      "type": "service",
+      "parent": "ville",
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "ville-astreinte",
+      "nom": "Astreinte technique",
+      "type": "service",
+      "parent": "ville",
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "metropole",
+      "nom": "Métropole d'Aix-Marseille-Provence",
+      "type": "epci",
+      "parent": null,
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "departement",
+      "nom": "Département Bouches-du-Rhône",
+      "type": "departement",
+      "parent": null,
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "enedis",
+      "nom": "Enedis",
+      "type": "reseau",
+      "parent": null,
+      "contact": null,
+      "a_confirmer": true
+    },
+    {
+      "id": "gestionnaire-eau",
+      "nom": "Gestionnaire de l'eau et de l'assainissement (à identifier)",
+      "type": "reseau",
+      "parent": null,
+      "contact": null,
+      "a_confirmer": true
+    }
+  ],
+  "regles": [
+    {
+      "categorie": "voirie",
+      "si": {
+        "voie_departementale": true
+      },
+      "vers": "departement",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "voirie",
+      "vers": "ville-voirie",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "dechets",
+      "vers": "metropole",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "tags",
+      "vers": "ville-proprete",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "eclairage",
+      "vers": "ville-eclairage",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "mobilier",
+      "vers": "ville-voirie",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "espaces_verts",
+      "vers": "ville-espaces-verts",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "eau_reseaux",
+      "si": {
+        "mot": "cable"
+      },
+      "vers": "enedis",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "eau_reseaux",
+      "vers": "gestionnaire-eau",
+      "a_confirmer": true
+    },
+    {
+      "categorie": "nuisances",
+      "vers": "ville",
+      "a_confirmer": true
+    }
+  ],
+  "par_defaut": "ville"
+}
