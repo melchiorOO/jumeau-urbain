@@ -31,6 +31,7 @@ test("droits : pas de carte sans code, l'agent n'a pas accès aux décisions de 
   expect((await request.get("/api/incidents")).status()).toBe(200);
   expect((await request.get("/api/decisions")).status()).toBe(403);
   expect((await request.get("/api/rejetes")).status()).toBe(403);
+  expect((await request.get("/api/ia")).status()).toBe(403);
   expect((await request.post("/api/demo", { data: { action: "charger" } })).status()).toBe(403);
 });
 

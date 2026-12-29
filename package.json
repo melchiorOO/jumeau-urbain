@@ -15,7 +15,8 @@
     "ville": "tsx scripts/ville/generer.ts",
     "demo:charger": "tsx scripts/demo.ts charger",
     "demo:reinitialiser": "tsx scripts/demo.ts reinitialiser",
-    "db:generer": "drizzle-kit generate"
+    "db:generer": "drizzle-kit generate",
+    "ia:essai": "tsx scripts/essai-ia.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",

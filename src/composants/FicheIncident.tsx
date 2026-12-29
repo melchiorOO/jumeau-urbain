@@ -20,6 +20,7 @@ interface Detail {
   sante: SanteTroncon | null;
   evenements: { type: string; date: string; statut: string; gravite: number; auteur: string }[];
   passages: { reponse: string; date: string }[];
+  analyse: { fournisseur: string; simulee: boolean; erreur: string | null; categorieIa: string | null; categorieConfirmee: string | null } | null;
   historiqueLieu: { id: string; categorie: string; description: string; statut: string; creeLe: string; resoluLe: string | null; distanceM: number }[];
 }
 
@@ -154,6 +155,16 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
         {d.lieuSensible && <div><dt className="inline text-texte-2">Lieu sensible le plus proche : </dt><dd className="inline">{d.lieuSensible.nom}, à {d.lieuSensible.distanceM} m</dd></div>}
         {d.equipement && <div><dt className="inline text-texte-2">Équipement : </dt><dd className="inline">{d.equipement.nom ?? d.equipement.type}</dd></div>}
         <div><dt className="inline text-texte-2">Confiance de l&apos;analyse : </dt><dd className="inline">{Math.round(i.confiance * 100)} %</dd></div>
+        {d.analyse && (
+          <div>
+            <dt className="inline text-texte-2">Analyse : </dt>
+            <dd className="inline">
+              {d.analyse.simulee ? "simulée (aucune IA n'a regardé la photo)" : `par ${d.analyse.fournisseur === "gemini" ? "Gemini" : "Mistral"}, sur la photo floutée`}
+              {d.analyse.erreur && <span className="block text-[#7a3f06]">{d.analyse.erreur}</span>}
+              {d.analyse.categorieConfirmee && d.analyse.categorieIa && d.analyse.categorieConfirmee !== d.analyse.categorieIa && <span className="block text-texte-2">Type corrigé par l&apos;habitant (proposé : {d.analyse.categorieIa}).</span>}
+            </dd>
+          </div>
+        )}
       </dl>
 
       {ouvert && (

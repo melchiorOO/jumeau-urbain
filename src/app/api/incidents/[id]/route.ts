@@ -26,6 +26,9 @@ export const GET = route(async (request, { params }) => {
   const sante = inc.tronconId ? (await santeParTroncon([inc, ...voisins.filter((x) => x.tronconId === inc.tronconId)]))[inc.tronconId] : null;
   const equipement = inc.equipementId ? [...v.equipements.features, ...v.arrets.features].find((e) => e.properties.id === inc.equipementId) : undefined;
   const passages = await db.select().from(schema.passages).where(eq(schema.passages.incidentId, id));
+  // Première analyse reçue pour cet incident (réponse d'origine conservée).
+  const premier = (await db.select().from(schema.signalements).where(eq(schema.signalements.incidentId, id)).orderBy(schema.signalements.creeLe).limit(1))[0];
+  const rIa = (premier?.reponseIa ?? null) as { fournisseur?: string; simulee?: boolean; erreur?: string; categorie?: string | null; confiance?: number } | null;
   return ok({
     incident: vueAgent(inc),
     photo: inc.photoId ? `/api/photos/${inc.photoId}` : null,
@@ -36,6 +39,7 @@ export const GET = route(async (request, { params }) => {
     sante,
     evenements: evenements.map((e) => ({ type: e.type, date: e.date, statut: e.statut, gravite: e.gravite, auteur: e.auteur })),
     passages: passages.map((p) => ({ reponse: p.reponse, date: p.date })),
+    analyse: rIa ? { fournisseur: rIa.fournisseur ?? "simulation", simulee: rIa.simulee ?? true, erreur: rIa.erreur ?? null, categorieIa: premier?.categorieIa ?? null, categorieConfirmee: premier?.categorieConfirmee ?? null } : null,
     historiqueLieu: voisins
       .sort((a, b) => b.creeLe.localeCompare(a.creeLe))
       .slice(0, 12)
@@ -45,7 +49,7 @@ export const GET = route(async (request, { params }) => {
 
 const schemaAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("prendre") }),
-  z.object({ action: z.literal("repare"), photoId: z.string().uuid().nullable() }),
+  z.object({ action: z.literal("repare"), photoId: z.string().uuid().nullable().default(null) }),
   z.object({ action: z.literal("corriger"), categorie: z.enum(codesCategories).optional(), gravite: z.number().int().min(1).max(5).optional() }),
   z.object({ action: z.literal("transmettre") }),
   z.object({ action: z.literal("rejeter"), raison: z.string().max(200) }),

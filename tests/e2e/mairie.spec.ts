@@ -28,3 +28,20 @@ test("fiche incident : gravité, priorité expliquée, organisme, historique", a
   await expect(page.getByText("Organisme :", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
 });
+
+test("impact : mode de l'IA, garde-fous et fiabilité mesurée sur le terrain seulement", async ({ page }) => {
+  await page.goto("/mairie#impact");
+  await connecter(page, "mairie");
+  await expect(page.getByText(/Mode : Simulation/)).toBeVisible();
+  await expect(page.getByText(/Garde-fous/)).toBeVisible();
+  await expect(page.getByText(/Bien classés du premier coup/)).toBeVisible();
+  await expect(page.getByText(/données de démonstration ne comptent pas/)).toBeVisible();
+});
+
+test("fiche incident : la source de l'analyse est dite (simulée ou IA)", async ({ page }) => {
+  await page.goto("/mairie");
+  await connecter(page, "mairie");
+  await page.getByRole("heading", { name: /Par priorité/ }).waitFor();
+  await page.locator("ul li button").filter({ hasText: /gravité/ }).first().click();
+  await expect(page.getByText(/Analyse :/)).toBeVisible();
+});
