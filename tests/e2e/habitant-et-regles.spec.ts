@@ -53,3 +53,14 @@ test("règle des 24 h : le même navigateur ne resignale pas le même incident, 
   expect(proche).toHaveLength(1);
   expect(proche[0].nbSignalements).toBe(2);
 });
+
+test("floutage : le détecteur de visages tourne sur le téléphone avant l'envoi", async ({ page }) => {
+  await page.goto("/signaler");
+  await page.locator('input[type="file"]').last().setInputFiles("public/icone-512.png");
+  await expect(page.getByText(/Aucun visage repéré|visage\(s\) flouté\(s\)/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/Floutage automatique indisponible/)).toHaveCount(0);
+  await page.getByRole("button", { name: /Masquer une zone/ }).click();
+  await expect(page.getByRole("dialog", { name: /Masquer une zone/ })).toBeVisible();
+  await page.getByRole("button", { name: "Terminé" }).click();
+  await expect(page.getByRole("dialog", { name: /Masquer une zone/ })).toHaveCount(0);
+});

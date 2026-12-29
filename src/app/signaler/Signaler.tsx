@@ -8,6 +8,7 @@ import { appeler, ErreurAppel } from "@/client/api";
 import { idNavigateur } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
 import { flouterPourEnvoi } from "@/client/floutage";
+import { MasquerZone } from "./MasquerZone";
 import { categories } from "@/domaine/categories";
 import { exemplesPhotos } from "@/ia/exemples";
 
@@ -28,6 +29,7 @@ interface Brouillon {
   position: [number, number] | null;
   source: "navigateur" | "exif" | "manuelle";
   floutageOk: boolean;
+  visages?: number;
 }
 interface Reponse {
   etat: "enregistre" | "police" | "deja_signale";
@@ -50,6 +52,7 @@ export function Signaler() {
   const [positionInfo, setPositionInfo] = useState<string | null>(null);
   const [reponse, setReponse] = useState<Reponse | null>(null);
   const [exemples, setExemples] = useState(false);
+  const [masquer, setMasquer] = useState(false);
   const inputCamera = useRef<HTMLInputElement>(null);
   const inputGalerie = useRef<HTMLInputElement>(null);
 
@@ -114,7 +117,7 @@ export function Signaler() {
       const canevas = canevasDepuis(img);
       const floute = await flouterPourEnvoi(canevas);
       const photo = await versJpeg(floute.canevas);
-      const d: Brouillon = { ...vide, photo, apercu: `data:image/jpeg;base64,${photo}`, position: exif, source: exif ? "exif" : "navigateur", floutageOk: floute.ok };
+      const d: Brouillon = { ...vide, photo, apercu: `data:image/jpeg;base64,${photo}`, position: exif, source: exif ? "exif" : "navigateur", floutageOk: floute.ok, visages: floute.visages };
       garder(d);
       setEtape("detail");
       demanderPosition(d);
@@ -207,6 +210,22 @@ export function Signaler() {
           {b.apercu && (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={b.apercu} alt="Votre photo" className="max-h-48 w-full rounded-[10px] object-cover" />
+          )}
+          {b.photo && !b.exempleId && (
+            <div className="flex flex-wrap items-center gap-2 text-sm text-texte-2">
+              <span>{b.floutageOk ? (b.visages ? `${b.visages} visage(s) flouté(s) sur votre téléphone.` : "Aucun visage repéré.") : "Floutage automatique indisponible : la photo ne sera montrée à aucune IA externe."}</span>
+              <button className="bouton-discret px-2 py-1 text-sm" onClick={() => setMasquer(true)}>Masquer une zone (plaque, visage)</button>
+            </div>
+          )}
+          {masquer && b.photo && (
+            <MasquerZone
+              photo={b.photo}
+              onAnnuler={() => setMasquer(false)}
+              onFini={(photo) => {
+                setMasquer(false);
+                garder({ ...b, photo, apercu: `data:image/jpeg;base64,${photo}` });
+              }}
+            />
           )}
           <label className="block">
             <span className="mb-1 block font-semibold">En deux ou trois mots (facultatif)</span>

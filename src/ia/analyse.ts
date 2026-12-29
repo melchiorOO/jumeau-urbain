@@ -72,7 +72,7 @@ export function analyserSimulation(e: EntreeAnalyse): ResultatAnalyse {
 
 /** Point d'entrée unique. Une panne de l'IA ne fait jamais perdre un signalement. */
 export async function analyserPhoto(e: EntreeAnalyse): Promise<ResultatAnalyse> {
-  const fournisseur = (process.env.IA_FOURNISSEUR ?? "simulation").toLowerCase();
+  const fournisseur = (process.env.IA_FOURNISSEUR || "simulation").trim().toLowerCase();
   // Les photos d'exemple de la démo restent reconnues par leur identifiant, quel que soit le mode.
   if (fournisseur === "simulation" || e.exempleId) return analyserSimulation(e);
   if (!e.floutageOk || !e.photoBase64 || !e.mime) {

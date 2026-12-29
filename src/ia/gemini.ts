@@ -4,16 +4,17 @@ import { CONSIGNE_IA, type EntreeAnalyse, type ResultatAnalyse } from "./analyse
 import { avecDelaiEtUnEssai, lireReponseModele } from "./appel";
 import { codesCategories } from "../domaine/categories";
 
-const schemaGemini = {
-  type: "OBJECT",
+// Schéma JSON standard (champ responseJsonSchema ; responseSchema est déprécié dans la doc de Google).
+export const schemaGemini = {
+  type: "object",
   properties: {
-    valide: { type: "BOOLEAN" },
-    motif_rejet: { type: "STRING", nullable: true },
-    categorie: { type: "STRING", enum: codesCategories, nullable: true },
-    description: { type: "STRING" },
-    gravite: { type: "INTEGER" },
-    raison_gravite: { type: "STRING" },
-    confiance: { type: "NUMBER" },
+    valide: { type: "boolean" },
+    motif_rejet: { type: ["string", "null"] },
+    categorie: { type: ["string", "null"], enum: [...codesCategories, null] },
+    description: { type: "string" },
+    gravite: { type: "integer", minimum: 1, maximum: 5 },
+    raison_gravite: { type: "string" },
+    confiance: { type: "number", minimum: 0, maximum: 1 },
   },
   required: ["valide", "categorie", "description", "gravite", "raison_gravite", "confiance"],
 };
@@ -34,7 +35,7 @@ export async function analyser(e: EntreeAnalyse): Promise<ResultatAnalyse> {
         ],
       },
     ],
-    generationConfig: { responseMimeType: "application/json", responseSchema: schemaGemini, temperature: 0.1 },
+    generationConfig: { responseMimeType: "application/json", responseJsonSchema: schemaGemini, temperature: 0.1 },
   };
   return avecDelaiEtUnEssai(async (signal) => {
     const r = await fetch(url, { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": cle }, body: JSON.stringify(corps) });

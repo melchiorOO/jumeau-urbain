@@ -42,10 +42,15 @@ export function copierWorkerCarte() {
   const dest = path.join(RACINE, "public", "vendor", "maplibre-gl-worker.mjs");
   mkdirSync(path.dirname(dest), { recursive: true });
   copyFileSync(src, dest);
+  // Floutage des visages : moteur MediaPipe servi par le site (pas de CDN externe).
+  const wasm = path.join(RACINE, "node_modules", "@mediapipe", "tasks-vision", "wasm");
+  const destWasm = path.join(RACINE, "public", "vendor", "mediapipe");
+  mkdirSync(destWasm, { recursive: true });
+  for (const f of ["vision_wasm_internal.js", "vision_wasm_internal.wasm"]) copyFileSync(path.join(wasm, f), path.join(destWasm, f));
 }
 
 if (require.main === module) {
   preparerEnv();
   copierWorkerCarte();
-  console.log("Préparation faite : .env et worker de la carte.");
+  console.log("Préparation faite : .env, worker de la carte et moteur de floutage.");
 }
