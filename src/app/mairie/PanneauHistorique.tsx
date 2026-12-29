@@ -1,47 +1,105 @@
 "use client";
-// Historique : réparations sur la carte et lieux à pannes répétées.
-import { useEffect, useState } from "react";
+// Historique : la carte se réduit, la liste des actions réalisées s'affiche, jour par jour.
+import { useEffect, useMemo, useState } from "react";
+import { Wrench, Hand, Send, CalendarCheck, XCircle, Pencil, RotateCcw, Eye, EyeOff, BellRing, CircleHelp, Repeat2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { appeler } from "@/client/api";
+import { libellesEvenement } from "@/domaine/evenements";
+import { couleurGravite } from "@/client/couleurs";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 
+interface Action { id: number; date: string; type: string; auteur: string; incidentId: string; description: string; categorie: string; gravite: number; origine: string }
 interface Prop { id: string; incidentId: string; titre: string; raison: string }
 
+const iconesAction: Record<string, LucideIcon> = {
+  repare: Wrench, peut_etre_repare: CircleHelp, pris_en_charge: Hand, transmis: Send, planifie: CalendarCheck, rejete: XCircle,
+  corrige: Pencil, nouveau: RotateCcw, passage_oui: Eye, passage_non: EyeOff, passage_pas_vu: EyeOff, alerte_astreinte: BellRing,
+};
+const familles = [
+  { id: "tout", libelle: "Tout", types: null },
+  { id: "reparations", libelle: "Réparations", types: ["repare", "peut_etre_repare"] },
+  { id: "prises", libelle: "Prises en charge", types: ["pris_en_charge", "planifie", "transmis"] },
+  { id: "passages", libelle: "Passages", types: ["passage_oui", "passage_non", "passage_pas_vu"] },
+] as const;
+const auteurs: Record<string, string> = { agent: "agent", mairie: "mairie", systeme: "automatique", habitant: "habitant", ia: "IA", capteur: "capteur" };
+
 export function PanneauHistorique({ incidents, onIncident }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void }) {
-  const [repetees, setRepetees] = useState<Prop[] | null>(null);
+  const [actions, setActions] = useState<Action[] | null>(null);
+  const [repetees, setRepetees] = useState<Prop[]>([]);
+  const [famille, setFamille] = useState<(typeof familles)[number]["id"]>("tout");
+  const [erreur, setErreur] = useState<string | null>(null);
   useEffect(() => {
+    appeler<Action[]>("/api/actions").then(setActions).catch((e) => setErreur(e.message));
     appeler<{ annee: Prop[] }>("/api/decisions").then((d) => setRepetees(d.annee.filter((p) => p.id.startsWith("refection")))).catch(() => setRepetees([]));
   }, []);
-  const resolus = incidents.filter((i) => i.statut === "resolu").sort((a, b) => (b.resoluLe ?? "").localeCompare(a.resoluLe ?? ""));
+  const resolus = incidents.filter((i) => i.statut === "resolu").length;
+
+  const parJour = useMemo(() => {
+    const types = familles.find((f) => f.id === famille)?.types as readonly string[] | null;
+    const liste = (actions ?? []).filter((a) => !types || types.includes(a.type));
+    const groupes = new Map<string, Action[]>();
+    for (const a of liste) {
+      const j = new Date(a.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+      groupes.set(j, [...(groupes.get(j) ?? []), a]);
+    }
+    return [...groupes.entries()];
+  }, [actions, famille]);
+
   return (
-    <div className="space-y-5 p-4">
-      <h1 className="text-xl">Historique</h1>
-      <p className="text-sm text-texte-2">Un incident résolu quitte la carte principale et rejoint l&apos;historique : rien n&apos;est supprimé. Les cercles verts sur la carte sont les réparations.</p>
-      <section aria-labelledby="t-rep">
-        <h2 id="t-rep" className="mb-2 text-base">Pannes répétées</h2>
-        {!repetees && <p className="text-texte-2">Chargement…</p>}
-        {repetees?.length === 0 && <p className="text-sm text-texte-2">Aucun lieu avec 3 réparations du même type en 6 mois.</p>}
-        <ul className="space-y-2">
-          {repetees?.map((p) => (
-            <li key={p.id} className="carte p-3">
-              <button className="text-left font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre}</button>
-              <p className="text-sm">{p.raison}</p>
-            </li>
+    <div className="p-4 lg:p-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-2xl">Historique</h1>
+          <p className="text-sm text-texte-2">Les actions réalisées, des plus récentes aux plus anciennes. {resolus} incidents réparés au total : ils restent sur la carte, en vert.</p>
+        </div>
+        <div role="radiogroup" aria-label="Type d'action" className="flex gap-1 rounded-full bg-fond-2 p-1 text-sm font-semibold">
+          {familles.map((f) => (
+            <button key={f.id} role="radio" aria-checked={famille === f.id} className={`rounded-full px-3 py-1.5 whitespace-nowrap transition-colors ${famille === f.id ? "bg-white text-titre shadow-legere" : "text-texte-2"}`} onClick={() => setFamille(f.id)}>{f.libelle}</button>
           ))}
-        </ul>
-      </section>
-      <section aria-labelledby="t-res">
-        <h2 id="t-res" className="mb-2 text-base">Réparations récentes ({resolus.length})</h2>
-        <ul className="divide-y divide-bordure text-sm">
-          {resolus.slice(0, 50).map((i) => (
-            <li key={i.id}>
-              <button className="w-full py-2 text-left hover:bg-marine-pale" onClick={() => onIncident(i.id)}>
-                <span className="font-semibold">{i.description}</span>
-                <span className="block text-texte-2">Réparé le {new Date(i.resoluLe!).toLocaleDateString("fr-FR")} · {i.libelleCategorie}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
+        </div>
+      </div>
+
+      {repetees.length > 0 && (
+        <section aria-labelledby="t-rep" className="mt-5 rounded-[18px] border border-attention/30 bg-[#fff6e8] p-3">
+          <h2 id="t-rep" className="flex items-center gap-2 text-base"><Repeat2 aria-hidden size={18} className="text-attention" /> Pannes répétées : étudier une réfection</h2>
+          <ul className="mt-1 space-y-1 text-sm">
+            {repetees.map((p) => (
+              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre}</button> <span className="text-texte-2">· {p.raison}</span></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {erreur && <p role="alert" className="mt-4 text-danger">{erreur}</p>}
+      {!actions && !erreur && <p className="mt-4 text-texte-2">Chargement…</p>}
+      {actions && parJour.length === 0 && <p className="mt-4 text-texte-2">Aucune action de ce type pour l&apos;instant.</p>}
+      <div className="mt-5 space-y-6">
+        {parJour.map(([jour, liste]) => (
+          <section key={jour} aria-label={jour}>
+            <h2 className="sticky top-0 z-10 -mx-1 bg-white/90 px-1 py-1 text-sm font-semibold first-letter:uppercase text-texte-2 backdrop-blur">{jour}</h2>
+            <ul className="mt-1 divide-y divide-bordure/70">
+              {liste.map((a) => {
+                const Icone = iconesAction[a.type] ?? CircleHelp;
+                return (
+                  <li key={a.id}>
+                    <button className="group flex w-full items-center gap-3 rounded-[12px] px-1 py-2.5 text-left transition-colors hover:bg-fond-2" onClick={() => onIncident(a.incidentId)}>
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-fond-2 text-titre"><Icone aria-hidden size={17} /></span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate"><span className="font-semibold">{libellesEvenement[a.type] ?? a.type}</span> · {a.description}</span>
+                        <span className="block text-xs text-texte-2">
+                          {new Date(a.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · par {auteurs[a.auteur] ?? a.auteur}
+                          {a.origine === "synthetique" && " · démo"}
+                        </span>
+                      </span>
+                      <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: couleurGravite(a.gravite) }} title={`gravité ${a.gravite}`} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

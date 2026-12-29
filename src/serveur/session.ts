@@ -71,8 +71,22 @@ export function lireCookie(request: Request, nom = NOM_COOKIE): string | null {
   return null;
 }
 
+/**
+ * Accès sans code, demandé le 30 décembre 2026 (« pas d'authentification pour l'instant »).
+ * Seulement pour une requête arrivée directement sur ce PC ou son réseau local : à travers le tunnel
+ * (en-tête Cloudflare présent ou adresse publique), les codes restent exigés. ACCES_LIBRE=0 le coupe.
+ */
+export function accesLibre(request: Request): boolean {
+  if (process.env.ACCES_LIBRE === "0") return false;
+  if (request.headers.get("cf-connecting-ip") || request.headers.get("cf-ray")) return false;
+  const hote = (request.headers.get("host") ?? new URL(request.url).host).replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
+  return hote === "localhost" || hote === "::1" || /^127\./.test(hote) || /^192\.168\./.test(hote) || /^10\./.test(hote) || /^172\.(1[6-9]|2\d|3[01])\./.test(hote);
+}
+
+const SESSION_LIBRE: Session = { role: "mairie", id: "libre", exp: Number.MAX_SAFE_INTEGER };
+
 export function sessionDeRequete(request: Request): Session | null {
-  return lireJeton(lireCookie(request));
+  return lireJeton(lireCookie(request)) ?? (accesLibre(request) ? SESSION_LIBRE : null);
 }
 
 /** Cookie sécurisé : httpOnly, SameSite, Secure dès que la page arrive en HTTPS (tunnel). */

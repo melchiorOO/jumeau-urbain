@@ -11,9 +11,12 @@ test("l'agent, sur téléphone, simule un trajet et répond à « Toujours là ?
   await expect(page.getByText(/Merci/)).toBeVisible();
   await page.getByRole("button", { name: /Autour de moi/ }).click();
   await expect(page.getByRole("heading", { name: /Autour de moi/ })).toBeVisible();
-  // Les boutons d'action font au moins 44 px de haut.
-  const h = await page.getByRole("button", { name: /Autour de moi/ }).boundingBox();
+  // Le menu du bas reste fixe et ses boutons font au moins 44 px de haut.
+  const menu = page.getByRole("navigation", { name: "Menu agent" });
+  const h = await menu.getByRole("button", { name: /Autour de moi/ }).boundingBox();
   expect(h!.height).toBeGreaterThanOrEqual(44);
+  await expect(menu.getByRole("button", { name: /prendre une tournée/i })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "À la main" })).toBeVisible();
 });
 
 test("sans réseau, la réponse de l'agent est gardée puis envoyée au retour du réseau", async ({ page, context }) => {

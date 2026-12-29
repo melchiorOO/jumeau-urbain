@@ -23,7 +23,7 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
         const c = new m.Map({ container: conteneur.current, style: fond.style, center: position, zoom: 16.5, attributionControl: false });
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
         c.addControl(new m.NavigationControl({ showCompass: false }), "top-right");
-        const r = new m.Marker({ draggable: true, color: "#25457D" }).setLngLat(position).addTo(c);
+        const r = new m.Marker({ draggable: true, color: "#FF7A59" }).setLngLat(position).addTo(c);
         r.on("dragend", () => {
           const p = r.getLngLat();
           rappel.current([p.lng, p.lat]);

@@ -29,3 +29,13 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Kit hackathon : une seule bibliothèque principale. shadcn/ui (base Nova) est installé ; ses variables pointent sur les couleurs de `globals.css` (marine, bordures, danger), sans second jeu de couleurs ni mode sombre. La police Geist ajoutée par l'installeur est retirée : la DA impose Plus Jakarta Sans.
 - Seuls le bouton et les notifications (sonner) sont gardés. Les bibliothèques du kit (Arc UI, beUI…) s'installent dessus si besoin.
 - Typographie française : espace insécable avant « ? ! : ; » et à l'intérieur des guillemets, appliquée par l'analyseur TypeScript au seul texte affiché.
+
+## 22. Trois liens, DA claire corail, agent en carte plein écran (30 déc. 2026, nuit 2)
+- Trois adresses directes, sans choix de rôle : `/` (→ `/signaler`, habitant), `/agent`, `/mairie`. `/dev` donne les liens et la clé IA.
+- Sans code en local (PC, réseau de la maison) ; à travers le lien téléphone (Cloudflare), les codes restent. `ACCES_LIBRE=0` les remet partout (tests).
+- La clé IA se colle sur `/dev` : écrite dans `.env` côté serveur, jamais renvoyée (4 derniers caractères seulement), refusée hors local et depuis un autre site.
+- DA : fond clair façon Plans, encre `#1C1C24`, corail `#FF7A59` pour l'action principale (texte foncé, contraste AA), menu foncé façon dock.
+- Carte : fond positron recoloré, commune + 12 km, marge estompée en anneaux, épingles à icône par type, chaleur lisse (plus d'hexagones).
+- Mairie : menu Jumeau, Tournées, Historique. Les autres panneaux restent ouverts par l'adresse (`#impact`, `#decider`…), hors menu, en attendant la décision de l'équipe.
+- Tournées : 6 arrêts et 2 h 30 au plus par défaut. Aperçu : seuls les arrêts restent sur la carte.
+- Agent : carte en accueil, menu fixe en bas (Carte, Autour de moi, Prendre une tournée, À la main, Simuler un trajet), volet qui monte ; « Toujours là ? » en notification empilée.

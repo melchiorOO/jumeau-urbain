@@ -7,16 +7,24 @@ test("la mairie voit le jumeau, propose une tournée, la modifie et la valide", 
   await expect(page.getByRole("heading", { name: "Jumeau numérique" })).toBeVisible();
   await expect(page.getByText(/danger.* immédiat/).first()).toBeVisible();
   await expect(page.getByText("Données de démonstration").first()).toBeVisible();
-  await page.getByRole("button", { name: "Décider" }).click();
+  // Menu réduit à trois entrées.
+  const menu = page.getByRole("navigation", { name: /Sections de l'espace mairie/ });
+  await expect(menu.getByRole("button")).toHaveCount(3);
+  await menu.getByRole("button", { name: "Tournées" }).click();
   await page.getByRole("button", { name: /Proposer la tournée du jour/ }).click();
   await expect(page.getByText(/évités/)).toBeVisible({ timeout: 30_000 });
+  // Aperçu : seuls les arrêts restent sur la carte, 6 au plus.
+  await expect(page.getByText(/seuls les arrêts de la tournée/)).toBeVisible();
+  expect(await page.getByRole("button", { name: /^Retirer l'arrêt/ }).count()).toBeLessThanOrEqual(6);
   await expect(page.getByText(/astreinte alertée/).first()).toBeVisible();
   await page.getByRole("button", { name: "Retirer l'arrêt 1", exact: true }).click();
   await expect(page.getByText(/Proposition d'origine/)).toBeVisible();
   await page.getByRole("button", { name: "Valider" }).click();
   await expect(page.getByText(/Tournée validée/)).toBeVisible();
-  await expect(page.getByText("Cette semaine")).toBeVisible();
+  await menu.getByRole("button", { name: "Historique" }).click();
+  await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
   await expect(page.getByText(/Étudier une réfection/).first()).toBeVisible();
+  await expect(page.getByText(/Prise en charge|Alerte astreinte|Passage/).first()).toBeVisible();
 });
 
 test("fiche incident : gravité, priorité expliquée, organisme, historique", async ({ page }) => {
@@ -24,7 +32,7 @@ test("fiche incident : gravité, priorité expliquée, organisme, historique", a
   await connecter(page, "mairie");
   await page.getByRole("heading", { name: /Par priorité/ }).waitFor();
   await page.locator("ul li button").filter({ hasText: /gravité/ }).first().click();
-  await expect(page.getByText("Priorité")).toBeVisible();
+  await expect(page.getByText("Priorité", { exact: true })).toBeVisible();
   await expect(page.getByText("Organisme :", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
 });

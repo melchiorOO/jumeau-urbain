@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as CarteML, MapLayerMouseEvent } from "maplibre-gl";
-import { chargerMaplibre, styleDeFond, ATTRIBUTION } from "./maplibre";
-import { hexagones, poidsDanger } from "@/domaine/hexagones";
+import { chargerMaplibre, styleDeFond, ATTRIBUTION, adoucirFond, elargir, voileHorsCommune } from "./maplibre";
+import { ajouterEpingles, idEpingle, niveauDeGravite } from "./epingles";
+import { poidsDanger } from "@/domaine/hexagones";
 import { classeSante, type SanteTroncon } from "@/domaine/jumeau";
 import { ETAT } from "@/client/couleurs";
 import type { IncidentVueAgent } from "@/client/useJumeau";
@@ -21,7 +22,7 @@ export interface Couches {
   passages: boolean;
   historique: boolean;
 }
-export const couchesParDefaut: Couches = { sante: true, incidents: true, chaleur: false, pics: true, equipements: false, zones: false, passages: false, historique: false };
+export const couchesParDefaut: Couches = { sante: true, incidents: true, chaleur: true, pics: false, equipements: false, zones: false, passages: false, historique: false };
 
 export interface PropsCarte {
   incidents: IncidentVueAgent[]; // déjà filtrés par l'appelant
@@ -37,6 +38,8 @@ export interface PropsCarte {
   onIncident?: (id: string) => void;
   onTroncon?: (id: string) => void;
   hauteur?: string;
+  /** Positions à cadrer (aperçu d'une tournée). */
+  cadrer?: Position[] | null;
 }
 
 type Fc = GeoJSON.FeatureCollection;
@@ -70,12 +73,14 @@ export function CarteJumeau(p: PropsCarte) {
     let annule = false;
     (async () => {
       try {
-        const [m, fond, troncons, equipements, arrets] = await Promise.all([
+        const [m, fond, troncons, equipements, arrets, infos, contour] = await Promise.all([
           chargerMaplibre(),
           styleDeFond(),
           fetch("/api/ville/troncons").then((r) => r.json() as Promise<Fc>),
           fetch("/api/ville/equipements").then((r) => r.json() as Promise<Fc>),
           fetch("/api/ville/arrets").then((r) => r.json() as Promise<Fc>),
+          fetch("/api/ville/infos").then((r) => r.json() as Promise<{ data: { emprise: [number, number, number, number] } }>).then((j) => j.data).catch(() => null),
+          fetch("/api/ville/contour").then((r) => (r.ok ? (r.json() as Promise<Fc>) : null)).catch(() => null),
         ]);
         if (annule || !conteneur.current) return;
         setFondSimple(fond.simple);
@@ -88,16 +93,28 @@ export function CarteJumeau(p: PropsCarte) {
           bearing: p.vue3D ? -12 : 0,
           attributionControl: false,
           maxPitch: 70,
+          // Seulement la commune et une dizaine de kilomètres autour, pas toute la France.
+          ...(infos?.emprise ? { maxBounds: elargir(infos.emprise, 12) as [number, number, number, number], minZoom: 10 } : {}),
         });
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
         // Mention des sources repliée au départ (bouton « i ») : elle cachait le bas de la carte sur téléphone.
         c.once("load", () => conteneur.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
         c.addControl(new m.NavigationControl({ visualizePitch: true }), "top-right");
         c.addControl(new m.ScaleControl({ unit: "metric" }), "bottom-left");
-        c.on("load", () => {
+        c.on("load", async () => {
           if (annule) return;
-          // Les bâtiments 3D du fond OpenFreeMap restent discrets pour laisser ressortir les données.
+          // Fond doux façon Plans ; les bâtiments 3D éventuels restent discrets.
+          adoucirFond(c);
           for (const l of c.getStyle().layers ?? []) if (l.type === "fill-extrusion") c.setPaintProperty(l.id, "fill-extrusion-opacity", 0.35);
+          if (infos?.emprise) {
+            // Au-delà de la commune, la carte passe au second plan par anneaux, sans coupure nette.
+            c.addSource("voile", { type: "geojson", data: voileHorsCommune(infos.emprise) });
+            c.addLayer({ id: "voile", type: "fill", source: "voile", paint: { "fill-color": "#f5f3ee", "fill-opacity": ["case", ["==", ["get", "km"], 10], 0.82, 0.09], "fill-antialias": false } });
+          }
+          if (contour) {
+            c.addSource("contour", { type: "geojson", data: contour });
+            c.addLayer({ id: "contour", type: "line", source: "contour", paint: { "line-color": "#1c1c24", "line-opacity": 0.28, "line-width": 1.5, "line-dasharray": [3, 2] } });
+          }
 
           c.addSource("troncons", { type: "geojson", data: troncons, promoteId: "id" });
           c.addLayer({
@@ -108,7 +125,8 @@ export function CarteJumeau(p: PropsCarte) {
             paint: {
               "line-color": ["match", ["coalesce", ["feature-state", "classe"], "non_observe"], "bon", ETAT.correct, "moyen", ETAT.attention, "mauvais", ETAT.danger, ETAT.nonObserve],
               "line-width": ["interpolate", ["linear"], ["zoom"], 12, ["case", ["==", ["coalesce", ["feature-state", "classe"], "non_observe"], "non_observe"], 0.6, 2.5], 17, ["case", ["==", ["coalesce", ["feature-state", "classe"], "non_observe"], "non_observe"], 2, 7]],
-              "line-opacity": ["case", ["==", ["coalesce", ["feature-state", "classe"], "non_observe"], "non_observe"], 0.35, 0.9],
+              // Les rues en bon état restent discrètes : l'œil va aux rues à surveiller.
+              "line-opacity": ["match", ["coalesce", ["feature-state", "classe"], "non_observe"], "non_observe", 0, "bon", 0.12, 0.85],
             },
           });
           // Zone de clic plus large que le trait.
@@ -126,20 +144,6 @@ export function CarteJumeau(p: PropsCarte) {
             paint: { "circle-radius": ["match", ["get", "type"], "arret_bus", 3, 5], "circle-color": "#ffffff", "circle-stroke-color": ETAT.marine, "circle-stroke-width": 2 },
           });
 
-          c.addSource("pics", { type: "geojson", data: fc([]) });
-          c.addLayer({
-            id: "pics",
-            type: "fill-extrusion",
-            source: "pics",
-            // Seuls les cumuls notables montent : un petit incident isolé (gravité 1-2) reste à plat.
-            filter: [">=", ["get", "total"], 0.5],
-            paint: {
-              "fill-extrusion-color": ["interpolate", ["linear"], ["get", "total"], 0, "#f1c27d", 1.5, ETAT.attention, 3, ETAT.danger],
-              "fill-extrusion-height": ["*", ["get", "total"], 120],
-              "fill-extrusion-opacity": 0.6,
-            },
-          });
-
           c.addSource("incidents", { type: "geojson", data: fc([]), promoteId: "id" });
           c.addLayer({
             id: "chaleur",
@@ -148,10 +152,11 @@ export function CarteJumeau(p: PropsCarte) {
             filter: ["==", ["get", "ouvert"], true],
             paint: {
               "heatmap-weight": ["get", "poids"],
-              "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 12, 18, 16, 45],
-              "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 12, 0.8, 16, 1.6],
-              "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(255,255,255,0)", 0.25, "rgba(242,194,125,0.55)", 0.55, "rgba(217,115,13,0.75)", 0.85, "rgba(200,50,47,0.85)", 1, "rgba(140,20,20,0.9)"],
-              "heatmap-opacity": 0.85,
+              // Une gaussienne par incident, pondérée par le danger : des pics lisses et arrondis.
+              "heatmap-radius": ["interpolate", ["exponential", 1.6], ["zoom"], 11, 22, 14, 48, 17, 110],
+              "heatmap-intensity": ["interpolate", ["linear"], ["zoom"], 11, 1.4, 14, 1.9, 17, 2.4],
+              "heatmap-color": ["interpolate", ["linear"], ["heatmap-density"], 0, "rgba(52,199,89,0)", 0.12, "rgba(52,199,89,0.35)", 0.3, "rgba(160,220,60,0.55)", 0.5, "rgba(255,214,10,0.7)", 0.7, "rgba(255,159,10,0.8)", 0.88, "rgba(255,69,58,0.85)", 1, "rgba(215,0,21,0.9)"],
+              "heatmap-opacity": ["interpolate", ["linear"], ["zoom"], 11, 0.9, 17, 0.7],
             },
           });
           c.addLayer({
@@ -168,33 +173,54 @@ export function CarteJumeau(p: PropsCarte) {
             filter: [">", ["get", "nbPassages"], 0],
             paint: { "circle-radius": 13, "circle-color": "rgba(0,0,0,0)", "circle-stroke-color": ETAT.marine, "circle-stroke-width": 2, "circle-stroke-opacity": 0.7 },
           });
+          // Halo sous l'épingle : sélection (anneau noir) et « à vérifier » (anneau orange).
           c.addLayer({
-            id: "incidents",
+            id: "incidents-halo",
             type: "circle",
             source: "incidents",
             filter: ["==", ["get", "ouvert"], true],
             paint: {
-              "circle-radius": ["interpolate", ["linear"], ["zoom"], 12, ["+", 3, ["*", ["get", "gravite"], 0.8]], 17, ["+", 6, ["*", ["get", "gravite"], 2]]],
-              "circle-color": ["get", "couleur"],
-              "circle-stroke-color": ["case", ["boolean", ["feature-state", "choisi"], false], "#111", ["==", ["get", "aVerifier"], true], ETAT.attention, "#fff"],
-              "circle-stroke-width": ["case", ["boolean", ["feature-state", "choisi"], false], 4, ["==", ["get", "aVerifier"], true], 3, 1.5],
-              "circle-opacity": ["case", ["==", ["get", "aReverifier"], true], 0.55, 0.95],
+              "circle-radius": ["interpolate", ["linear"], ["zoom"],
+                12, ["case", ["boolean", ["feature-state", "choisi"], false], 20, 0],
+                13.5, ["case", ["boolean", ["feature-state", "choisi"], false], 22, ["==", ["get", "aVerifier"], true], 13, 0],
+                16, ["case", ["boolean", ["feature-state", "choisi"], false], 26, ["==", ["get", "aVerifier"], true], 17, 0]],
+              "circle-color": "rgba(0,0,0,0)",
+              "circle-stroke-color": ["case", ["boolean", ["feature-state", "choisi"], false], "#1c1c24", ETAT.attention],
+              "circle-stroke-width": ["case", ["boolean", ["feature-state", "choisi"], false], 3.5, 1.8],
+              "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "choisi"], false], 1, 0.75],
+              "circle-translate": [0, -1],
             },
           });
-          // Le chiffre de gravité, pour ne jamais dépendre de la couleur seule (si le fond fournit les polices).
-          if (!fond.simple)
-            c.addLayer({
-              id: "incidents-chiffre",
-              type: "symbol",
-              source: "incidents",
-              filter: ["==", ["get", "ouvert"], true],
-              minzoom: 15,
-              layout: { "text-field": ["to-string", ["get", "gravite"]], "text-size": 11, "text-allow-overlap": true, "text-font": ["Noto Sans Bold"] },
-              paint: { "text-color": "#fff" },
-            });
+          await ajouterEpingles(c);
+          c.addLayer({
+            id: "incidents",
+            type: "symbol",
+            source: "incidents",
+            filter: ["==", ["get", "ouvert"], true],
+            layout: {
+              "icon-image": ["get", "epingle"],
+              "icon-size": ["interpolate", ["linear"], ["zoom"], 11, ["+", 0.5, ["*", 0.05, ["get", "gravite"]]], 15, ["+", 0.78, ["*", 0.06, ["get", "gravite"]]], 17, ["+", 0.95, ["*", 0.07, ["get", "gravite"]]]],
+              "icon-allow-overlap": true,
+              "symbol-sort-key": ["get", "gravite"],
+              // Gravité écrite sous l'épingle, de près : jamais la couleur seule.
+              "text-field": ["step", ["zoom"], "", 15, ["concat", "gravité ", ["to-string", ["get", "gravite"]]]],
+              "text-font": ["Noto Sans Bold"],
+              "text-size": 11,
+              "text-offset": [0, 1.9],
+              "text-optional": true,
+            },
+            paint: {
+              "icon-opacity": ["case", ["==", ["get", "aReverifier"], true], 0.6, 1],
+              "text-color": "#3a3a40",
+              "text-halo-color": "#ffffff",
+              "text-halo-width": 1.5,
+            },
+          });
 
           c.addSource("tournee", { type: "geojson", data: fc([]) });
-          c.addLayer({ id: "tournee", type: "line", source: "tournee", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ETAT.marine, "line-width": 5, "line-opacity": 0.85, "line-dasharray": [1, 1.6] } }, "incidents");
+          // Tracé de la tournée façon itinéraire : bleu plein avec un liseré blanc.
+          c.addLayer({ id: "tournee-liseré", type: "line", source: "tournee", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 12, 6, 17, 13] } }, "incidents-halo");
+          c.addLayer({ id: "tournee", type: "line", source: "tournee", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ETAT.route, "line-width": ["interpolate", ["linear"], ["zoom"], 12, 3.5, 17, 8] } }, "incidents-halo");
 
           c.on("click", "incidents", (e: MapLayerMouseEvent) => {
             const id = e.features?.[0]?.properties?.id;
@@ -242,6 +268,7 @@ export function CarteJumeau(p: PropsCarte) {
           statut: i.statut,
           ouvert,
           couleur: i.gravite >= 4 ? ETAT.danger : i.gravite === 3 ? ETAT.attention : ETAT.correct,
+          epingle: idEpingle(i.categorie, niveauDeGravite(i.gravite)),
           poids: poidsDanger(i.gravite, proche),
           aVerifier: i.statut === "a_verifier" || i.statut === "peut_etre_repare",
           aReverifier: i.aReverifier,
@@ -250,9 +277,6 @@ export function CarteJumeau(p: PropsCarte) {
       };
     });
     (c.getSource("incidents") as GeoJSONSource).setData(fc(features));
-    const ouverts = p.incidents.filter((i) => i.statut !== "resolu" && i.statut !== "rejete");
-    const hex = hexagones(ouverts.map((i) => ({ position: i.position, poids: poidsDanger(i.gravite, i.lieuSensibleDistanceM !== null && i.lieuSensibleDistanceM < 100) })), 60);
-    (c.getSource("pics") as GeoJSONSource).setData(fc(hex.map((h) => ({ type: "Feature", properties: { total: Math.round(h.total * 100) / 100, nb: h.nb }, geometry: { type: "Polygon", coordinates: [h.polygone] } }))));
   }, [prete, p.incidents]);
 
   // 3. Santé des tronçons (état de chaque élément, pas une couche de plus).
@@ -272,9 +296,8 @@ export function CarteJumeau(p: PropsCarte) {
     const vis = (id: string, v: boolean) => c.getLayer(id) && c.setLayoutProperty(id, "visibility", v ? "visible" : "none");
     vis("troncons-sante", p.couches.sante);
     vis("incidents", p.couches.incidents);
-    vis("incidents-chiffre", p.couches.incidents);
+    vis("incidents-halo", p.couches.incidents);
     vis("chaleur", p.couches.chaleur);
-    vis("pics", p.couches.pics && p.vue3D !== false);
     vis("equipements", p.couches.equipements);
     vis("zones", p.couches.zones);
     vis("passages", p.couches.passages);
@@ -301,7 +324,7 @@ export function CarteJumeau(p: PropsCarte) {
         if (!i) continue;
         const el = document.createElement("div");
         el.className = "apparait";
-        el.style.cssText = `width:44px;height:44px;border-radius:50%;border:4px solid ${ETAT.marine};background:rgba(37,69,125,.15)`;
+        el.style.cssText = `width:52px;height:52px;border-radius:50%;border:4px solid ${ETAT.accent};background:rgba(255,122,89,.18)`;
         el.setAttribute("aria-hidden", "true");
         const mk = new m.Marker({ element: el }).setLngLat(i.position).addTo(c);
         marqueurs.current.push(mk);
@@ -323,9 +346,9 @@ export function CarteJumeau(p: PropsCarte) {
       for (const a of p.arretsTournee!) {
         const el = document.createElement("div");
         el.textContent = String(a.ordre);
-        el.style.cssText = `min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:${ETAT.marine};color:#fff;font:700 13px/26px 'Plus Jakarta Sans',sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transform:translateY(-18px)`;
+        el.style.cssText = `min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:${ETAT.marine};color:#fff;font:700 13px/26px 'Plus Jakarta Sans',sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(28,28,36,.3)`;
         el.setAttribute("aria-label", `Arrêt ${a.ordre}`);
-        marqueursArrets.current.push(new m.Marker({ element: el }).setLngLat(a.position).addTo(c));
+        marqueursArrets.current.push(new m.Marker({ element: el, offset: [17, -19] }).setLngLat(a.position).addTo(c));
       }
     });
   }, [prete, p.trace, p.arretsTournee]);
@@ -342,7 +365,7 @@ export function CarteJumeau(p: PropsCarte) {
     chargerMaplibre().then((m) => {
       if (!marqueurAgent.current) {
         const el = document.createElement("div");
-        el.style.cssText = `width:20px;height:20px;border-radius:50%;background:${ETAT.marine};border:4px solid #fff;box-shadow:0 0 0 6px rgba(37,69,125,.25)`;
+        el.style.cssText = `width:22px;height:22px;border-radius:50%;background:${ETAT.route};border:4px solid #fff;box-shadow:0 0 0 10px rgba(10,132,255,.18),0 2px 6px rgba(28,28,36,.3)`;
         el.setAttribute("aria-label", "Ma position");
         marqueurAgent.current = new m.Marker({ element: el }).setLngLat(p.position!).addTo(c);
       } else marqueurAgent.current.setLngLat(p.position!);
@@ -353,6 +376,14 @@ export function CarteJumeau(p: PropsCarte) {
   useEffect(() => {
     if (prete && p.centre) carte.current?.easeTo({ center: p.centre, duration: 600 });
   }, [prete, p.centre]);
+
+  // 9 bis. Cadrage sur un ensemble de points (tournée).
+  useEffect(() => {
+    const c = carte.current;
+    if (!prete || !c || !p.cadrer || p.cadrer.length === 0) return;
+    const lons = p.cadrer.map((x) => x[0]), lats = p.cadrer.map((x) => x[1]);
+    c.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], { padding: 90, maxZoom: 16, duration: 800 });
+  }, [prete, p.cadrer]);
 
   // 10. Bascule 2D / 3D.
   useEffect(() => {

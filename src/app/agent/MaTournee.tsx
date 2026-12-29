@@ -13,7 +13,7 @@ export function MaTournee({ tournee, incidents, service, onIncident, onChange }:
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Mon équipe", heureDebut: new Date().toTimeString().slice(0, 5), dureeMin: 240, categories: service === "tous" ? null : [service] } });
+      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Mon équipe", heureDebut: new Date().toTimeString().slice(0, 5), categories: service === "tous" ? null : [service] } });
       onChange(await appeler<Tournee>(`/api/tournees/${r.id}`));
     } catch (e) {
       setErreur((e as Error).message);
@@ -22,7 +22,7 @@ export function MaTournee({ tournee, incidents, service, onIncident, onChange }:
     }
   }
   return (
-    <div className="space-y-4 p-3">
+    <div className="space-y-4">
       {tournee ? (
         <>
           <h1 className="text-xl">{tournee.statut === "validee" ? "Tournée du jour" : "Tournée proposée"}</h1>

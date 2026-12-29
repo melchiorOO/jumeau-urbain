@@ -36,7 +36,7 @@ export function PanneauDecider({ incidents, onIncident, onTrace }: { incidents: 
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Équipe 1", heureDebut: "08:00", dureeMin: 240 } });
+      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Équipe 1", heureDebut: "08:00" } });
       setTournee(await appeler<Tournee>(`/api/tournees/${r.id}`));
     } catch (e) {
       setErreur((e as Error).message);

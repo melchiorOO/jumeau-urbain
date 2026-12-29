@@ -1,11 +1,19 @@
 import { test, expect } from "@playwright/test";
 
-test("accueil : trois rôles, chaîne complète, liens du pied de page sans 404", async ({ page, request }) => {
+test("l'adresse principale ouvre l'habitant ; /dev donne les trois liens ; pages sans 404", async ({ page, request }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/\/signaler$/);
+  await page.goto("/dev");
   for (const r of ["Habitant", "Agent municipal", "Mairie"]) await expect(page.getByRole("link", { name: new RegExp(r) }).first()).toBeVisible();
   for (const u of ["/demo", "/sources", "/confidentialite", "/et-apres", "/opengraph-image"]) expect((await request.get(u)).status(), u).toBe(200);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test("/dev : la clé ne s'écrit pas sans accès local, ni depuis un autre site", async ({ request }) => {
+  // Les tests tournent avec ACCES_LIBRE=0 : comme à travers le lien téléphone.
+  expect((await request.get("/api/dev/cle")).status()).toBe(403);
+  const r = await request.post("/api/dev/cle", { data: { fournisseur: "simulation" }, headers: { origin: "http://autre-site.example" } });
+  expect(r.status()).toBe(403);
 });
 
 test("démo : 13 étapes, et la réinitialisation est refusée sans code mairie", async ({ page }) => {

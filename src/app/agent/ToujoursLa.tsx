@@ -74,19 +74,37 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
     }
   }
 
-  if (message && !candidat) return <p role="status" className="apparait fixed inset-x-3 bottom-4 z-30 rounded-[14px] bg-marine p-4 text-center font-semibold text-white shadow-legere">{message}</p>;
+  // Notification empilée, posée au-dessus du menu du bas.
+  const pile = "apparait fixed inset-x-3 bottom-[7.5rem] z-30 mx-auto max-w-[480px]";
+  if (message && !candidat)
+    return (
+      <p role="status" className={`${pile} flex items-center gap-3 rounded-[22px] bg-dock p-4 font-semibold text-white shadow-forte`}>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-correct"><Check aria-hidden size={18} /></span>
+        {message}
+      </p>
+    );
   if (!candidat) return null;
   return (
-    <section role="dialog" aria-labelledby="t-toujours" className="apparait fixed inset-x-3 bottom-4 z-30 space-y-3 rounded-[14px] border-2 border-marine bg-white p-4 shadow-legere">
-      <p className="text-sm font-semibold text-texte-2">À {Math.round(candidat.d)} m de vous{etat?.simulee ? " (trajet simulé)" : ""}</p>
-      <h2 id="t-toujours" className="text-2xl">Toujours là ?</h2>
-      <p className="text-lg">{candidat.i.titre ?? candidat.i.description}</p>
-      <div className="grid grid-cols-3 gap-2">
-        <button className="bouton-principal flex-col py-4 text-lg" onClick={() => repondre("oui")} disabled={envoi}><Check aria-hidden size={28} /> Oui</button>
-        <button className="bouton-secondaire flex-col py-4 text-lg" onClick={() => repondre("non")} disabled={envoi}><X aria-hidden size={28} /> Non</button>
-        <button className="bouton-discret flex-col py-4 text-base" onClick={() => repondre("pas_vu")} disabled={envoi}><EyeOff aria-hidden size={26} /> Pas vu</button>
+    <section role="dialog" aria-labelledby="t-toujours" className={pile}>
+      <span aria-hidden className="absolute inset-x-6 -bottom-2 h-6 rounded-b-[22px] bg-dock/40" />
+      <span aria-hidden className="absolute inset-x-3 -bottom-1 h-6 rounded-b-[22px] bg-dock/70" />
+      <div className="relative space-y-3 overflow-hidden rounded-[24px] bg-dock p-4 text-white shadow-forte">
+        <span aria-hidden className="pointer-events-none absolute -top-14 -right-8 h-36 w-36 rounded-full bg-corail/30 blur-3xl" />
+        <p className="flex items-center gap-2 text-sm text-white/70">
+          <span className="relative flex h-2.5 w-2.5"><span className="absolute inset-0 animate-ping rounded-full bg-corail" /><span className="relative h-2.5 w-2.5 rounded-full bg-corail" /></span>
+          À {Math.round(candidat.d)} m de vous{etat?.simulee ? " · trajet simulé" : ""}
+        </p>
+        <div>
+          <h2 id="t-toujours" className="text-2xl text-white">Toujours là ?</h2>
+          <p className="text-lg text-white/90">{candidat.i.titre ?? candidat.i.description}</p>
+        </div>
+        <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-2">
+          <button className="bouton-principal min-h-14 text-lg" onClick={() => repondre("oui")} disabled={envoi}><Check aria-hidden size={22} /> Oui</button>
+          <button className="bouton min-h-14 bg-white/12 text-lg text-white hover:bg-white/20" onClick={() => repondre("non")} disabled={envoi}><X aria-hidden size={22} /> Non</button>
+          <button className="bouton min-h-14 bg-white/12 text-base text-white hover:bg-white/20" onClick={() => repondre("pas_vu")} disabled={envoi}><EyeOff aria-hidden size={20} /> Pas vu</button>
+        </div>
+        {message && <p role="status" className="text-sm text-white/80">{message}</p>}
       </div>
-      {message && <p role="status" className="text-sm">{message}</p>}
     </section>
   );
 }

@@ -52,7 +52,9 @@ export const reglagesTournee = {
   vitesseMoyenneKmh: 20, // véhicule en ville, arrêts compris
   coefficientVolOiseau: 1.3, // repli quand le réseau de rues ne relie pas deux points
   detourRaisonnableM: 400,
-  dureeParDefautMin: 240,
+  // Tournées courtes, à la demande de l'utilisateur (30 déc. 2026) : 2 h 30 et 6 arrêts au plus.
+  dureeParDefautMin: 150,
+  arretsMax: 6,
   heureDebutParDefaut: "08:00",
 };
 

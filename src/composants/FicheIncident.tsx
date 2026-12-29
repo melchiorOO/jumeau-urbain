@@ -1,6 +1,7 @@
 "use client";
 // Fiche incident (agent et mairie) : photo, type, gravité, explication, organisme, histoire du lieu, actions.
 import { toast } from "sonner";
+import { libellesEvenement } from "@/domaine/evenements";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Camera, CheckCircle2, Hand, Pencil, Send, AlertTriangle, Clock } from "lucide-react";
 import { appeler } from "@/client/api";
@@ -25,24 +26,7 @@ interface Detail {
   historiqueLieu: { id: string; categorie: string; description: string; statut: string; creeLe: string; resoluLe: string | null; distanceM: number }[];
 }
 
-const libellesEvenement: Record<string, string> = {
-  signale: "Signalé",
-  confirme: "Confirmé",
-  aggrave: "Aggravé",
-  corrige: "Corrigé",
-  pris_en_charge: "Pris en charge",
-  repare: "Réparé",
-  peut_etre_repare: "Peut-être réparé",
-  transmis: "Transmis",
-  planifie: "Planifié",
-  rejete: "Rejeté",
-  nouveau: "Rouvert",
-  alerte_astreinte: "Alerte astreinte (simulée)",
-  passage_oui: "Passage : toujours là",
-  passage_non: "Passage : plus là",
-  passage_pas_vu: "Passage : pas vu",
-  type_corrige: "Type corrigé par l'habitant",
-};
+
 
 export const dateCourte = (d: string) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 

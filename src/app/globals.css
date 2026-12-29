@@ -6,29 +6,40 @@
 
 
 @theme {
-  --color-marine: #25457d;
-  --color-marine-fonce: #1b3460;
-  --color-marine-pale: #e9eef6;
+  /* DA « Plans + Trackizer » (document « DA UI pour l'app », 30 déc. 2026) : fond clair et doux,
+     encre presque noire, accent corail pour l'action principale, menu foncé flottant.
+     Les noms « marine » sont gardés pour ne pas tout renommer : ils désignent désormais l'encre. */
+  --color-marine: #1c1c24;
+  --color-marine-fonce: #000000;
+  --color-marine-pale: #ececf1;
+  --color-corail: #ff7a59;
+  --color-corail-fonce: #f2643f;
+  --color-corail-pale: #fff0eb;
+  --color-route: #0a84ff;
   --color-fond: #ffffff;
-  --color-fond-2: #f6f6f6;
-  --color-bordure: #eaebec;
-  --color-titre: #242424;
-  --color-texte: #212121;
-  --color-texte-2: #595959; /* #666 relevé, foncé un peu pour le contraste AA sur fond gris */
-  --color-dore: #c9a24b;
+  --color-fond-2: #f2f2f7;
+  --color-bordure: #e5e5ea;
+  --color-titre: #1c1c1e;
+  --color-texte: #1c1c1e;
+  --color-texte-2: #5c5c63;
+  --color-dore: #ff7a59;
+  --color-dock: #1c1c24;
+  --color-dock-2: #2c2c36;
 
-  --color-danger: #c8322f;
-  --color-attention: #d9730d;
-  --color-correct: #2e7d4f;
-  --color-non-observe: #8a8f98;
+  /* Couleurs d'état, réservées aux incidents, toujours avec un chiffre ou un mot. */
+  --color-danger: #d92d20;
+  --color-attention: #e8890c;
+  --color-correct: #1f9d55;
+  --color-non-observe: #8e8e93;
 
   --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --radius-pilule: 25px;
-  --radius-carte: 10px;
-  /* Ombres teintées de marine, jamais de gris pur. */
-  --shadow-legere: 0 1px 2px rgb(27 52 96 / 0.05), 0 2px 6px rgb(27 52 96 / 0.05);
-  --shadow-moyenne: 0 2px 4px rgb(27 52 96 / 0.06), 0 8px 24px rgb(27 52 96 / 0.08);
-  --shadow-forte: 0 4px 8px rgb(27 52 96 / 0.08), 0 16px 40px rgb(27 52 96 / 0.12);
+  --radius-pilule: 999px;
+  --radius-carte: 18px;
+  /* Ombres douces et froides, jamais de gris pur. */
+  --shadow-legere: 0 1px 2px rgb(28 28 36 / 0.05), 0 2px 8px rgb(28 28 36 / 0.05);
+  --shadow-moyenne: 0 2px 6px rgb(28 28 36 / 0.06), 0 10px 28px rgb(28 28 36 / 0.10);
+  --shadow-forte: 0 6px 12px rgb(28 28 36 / 0.08), 0 20px 48px rgb(28 28 36 / 0.16);
+  --shadow-lueur: 0 8px 24px rgb(255 122 89 / 0.40);
 }
 
 html {
@@ -38,9 +49,11 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
-h1, h2, h3 {
-  color: var(--color-titre);
-  font-weight: 700;
+@layer base {
+  h1, h2, h3 {
+    color: var(--color-titre);
+    font-weight: 700;
+  }
 }
 
 :focus-visible {
@@ -61,10 +74,10 @@ h1, h2, h3 {
   @apply inline-flex items-center justify-center gap-2 rounded-[25px] px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility bouton-principal {
-  @apply bouton bg-marine text-white hover:bg-marine-fonce;
+  @apply bouton bg-corail text-marine shadow-lueur hover:bg-corail-fonce;
 }
 @utility bouton-secondaire {
-  @apply bouton border-2 border-marine bg-white text-marine hover:bg-marine-pale;
+  @apply bouton border-2 border-transparent bg-marine-pale text-marine hover:bg-[#e2e2e9];
 }
 @utility bouton-discret {
   @apply bouton px-3 py-2 text-marine hover:bg-marine-pale;
@@ -73,10 +86,14 @@ h1, h2, h3 {
   @apply bouton bg-danger text-white hover:brightness-95;
 }
 @utility carte {
-  @apply rounded-[10px] border border-bordure bg-white shadow-legere;
+  @apply rounded-[18px] border border-bordure/70 bg-white shadow-legere;
 }
 @utility champ {
-  @apply w-full rounded-[10px] border-2 border-bordure bg-white px-4 py-3 text-texte focus:border-marine focus:outline-none;
+  @apply w-full rounded-[14px] border-2 border-transparent bg-fond-2 px-4 py-3 text-texte focus:border-marine focus:bg-white focus:outline-none;
+}
+/* Surface « verre » posée sur la carte (style Plans). */
+@utility verre {
+  @apply border border-white/60 bg-white/80 shadow-moyenne backdrop-blur-xl;
 }
 @utility etiquette {
   @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;

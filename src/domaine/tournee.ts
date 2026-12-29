@@ -19,6 +19,7 @@ export interface EntreeTournee {
   heureDebut: string; // "08:00"
   dureeDisponibleMin: number;
   candidats: CandidatTournee[];
+  arretsMax?: number; // par défaut reglagesTournee.arretsMax
 }
 
 export interface ArretTournee {
@@ -113,7 +114,9 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   if (cands.length === 0) return vide(e, alertesAstreinte);
 
   const m = matriceDistances([e.depot, ...cands.map((c) => c.position)], graphe);
-  const tient = (ordre: number[]) => evaluer(ordre, cands, m).temps <= e.dureeDisponibleMin;
+  const arretsMax = e.arretsMax ?? reglagesTournee.arretsMax;
+  const tient = (ordre: number[]) => ordre.length <= arretsMax && evaluer(ordre, cands, m).temps <= e.dureeDisponibleMin;
+  const complet = (ordre: number[]) => ordre.length >= arretsMax;
   const raisons = new Map<number, string>();
   const nonRetenus: ResultatTournee["nonRetenus"] = [];
   let ordre: number[] = [];
@@ -130,7 +133,7 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
     if (tient(essai)) {
       ordre = essai;
       raisons.set(k, `Risque de blessure : à traiter en priorité. ${cands[k - 1].explication}.`);
-    } else nonRetenus.push({ incidentId: cands[k - 1].id, raison: "Gravité 4, mais la durée disponible est dépassée : à prévoir demain en premier." });
+    } else nonRetenus.push({ incidentId: cands[k - 1].id, raison: complet(ordre) ? `Gravité 4, mais la tournée a déjà ${arretsMax} arrêts : à prévoir dans la suivante, en premier.` : "Gravité 4, mais la durée disponible est dépassée : à prévoir demain en premier." });
   }
   ordre = deuxOpt(ordre, cands, m);
 
@@ -144,7 +147,7 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
     }
     const essai = [...ordre.slice(0, pos), k, ...ordre.slice(pos)];
     if (!tient(essai)) {
-      nonRetenus.push({ incidentId: c.id, raison: "La durée disponible est atteinte." });
+      nonRetenus.push({ incidentId: c.id, raison: complet(ordre) ? `La tournée a déjà ${arretsMax} arrêts.` : "La durée disponible est atteinte." });
       return;
     }
     ordre = essai;

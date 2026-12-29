@@ -20,6 +20,6 @@ export default defineConfig({
     port: PORT,
     reuseExistingServer: false,
     timeout: 120_000,
-    env: { PGLITE_DIR: ".donnees/e2e", CODE_AGENT: CODES.agent, CODE_MAIRIE: CODES.mairie, SECRET_SESSION: "e2e-secret-de-test-uniquement-0123456789abcdef" },
+    env: { PGLITE_DIR: ".donnees/e2e", ACCES_LIBRE: "0", CODE_AGENT: CODES.agent, CODE_MAIRIE: CODES.mairie, SECRET_SESSION: "e2e-secret-de-test-uniquement-0123456789abcdef" },
   },
 });
