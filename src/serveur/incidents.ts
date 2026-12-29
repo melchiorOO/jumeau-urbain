@@ -15,7 +15,7 @@ import { ville, type VilleChargee } from "./ville";
 import { ErreurApi } from "./erreurs";
 
 export type Incident = typeof schema.incidents.$inferSelect;
-type Auteur = "habitant" | "agent" | "mairie" | "ia" | "capteur" | "systeme";
+export type Auteur = "habitant" | "agent" | "mairie" | "ia" | "capteur" | "systeme";
 
 export const CATEGORIE_A_CLASSER = "a_classer";
 

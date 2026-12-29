@@ -1,0 +1,25 @@
+// Tests de bout en bout : site construit (npm run build) lancé sur le port 3100, avec une base et des codes à part.
+import { defineConfig, devices } from "@playwright/test";
+
+const PORT = 3100;
+export const CODES = { agent: "e2e-agent-0000", mairie: "e2e-mairie-0000" };
+
+export default defineConfig({
+  testDir: "tests/e2e",
+  timeout: 90_000,
+  workers: 1, // une seule base PGlite : les tests s'enchaînent
+  reporter: [["list"]],
+  globalSetup: "./tests/e2e/preparation.ts",
+  use: { baseURL: `http://localhost:${PORT}`, locale: "fr-FR", timezoneId: "Europe/Paris" },
+  projects: [
+    { name: "bureau", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, testIgnore: /telephone/ },
+    { name: "telephone", use: { ...devices["iPhone 13"], browserName: "chromium", geolocation: { longitude: 5.4474, latitude: 43.5297 }, permissions: ["geolocation"] }, testMatch: /telephone/ },
+  ],
+  webServer: {
+    command: `npx next start -p ${PORT}`,
+    port: PORT,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: { PGLITE_DIR: ".donnees/e2e", CODE_AGENT: CODES.agent, CODE_MAIRIE: CODES.mairie, SECRET_SESSION: "e2e-secret-de-test-uniquement-0123456789abcdef" },
+  },
+});

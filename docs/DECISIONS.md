@@ -16,3 +16,8 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 | 10 | Indice de santé, réparations | 5 points par réparation du même type **au-delà de la première** sur 12 mois, 25 au plus | Lecture de « réparation du même type » : c'est la répétition qui pénalise. À confirmer |
 | 11 | Signalement non reconnu | Catégorie « À classer », statut `a_verifier`, l'habitant choisit le type | Ne pas faire croire qu'on a compris ; ne jamais perdre un signalement |
 | 12 | Déchets | Routés vers la Métropole (hypothèse « À confirmer »), donc statut `transmis` | Règle de l'exemple de la mission |
+| 13 | Tournée : dépôt | Centre-ville [5.4474, 43.5297] en attendant l'adresse du centre technique | Aucune adresse fiable trouvée dans les données ouvertes. Hypothèse affichée à l'écran |
+| 14 | « Toujours là ? » | Une question par incident toutes les 24 h, tous agents confondus (contrôlé par le serveur) ; deux « non » sans « oui » entre les deux = résolu. Il faut donc au moins deux jours pour clore par passages | Lecture stricte de la règle des 24 h. Une photo « Réparé » clôt tout de suite |
+| 15 | Trajet simulé | 12 m tous les 0,4 s (accéléré), annoncé comme de la marche à 5 km/h ; part près du premier arrêt de la tournée | Démonstration en moins d'une minute, sans passer sous le seuil de 10 km/h |
+| 16 | Pics 3D | Seuls les cumuls de danger ≥ 0,5 montent (un petit incident isolé reste à plat), opacité 0,6 | Sans seuil, la carte était couverte d'hexagones et illisible |
+| 17 | Tunnel téléphone | Tunnel rapide Cloudflare sans compte ; fermeture automatique après 2 h (8 h au plus, `--heures`) | Ne jamais laisser d'adresse publique ouverte par oubli |

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { X, Camera, CheckCircle2, Hand, Pencil, Send, AlertTriangle, Clock } from "lucide-react";
 import { appeler } from "@/client/api";
+import { envoyerOuGarder } from "@/client/file-attente";
 import { canevasDepuis, chargerImage, versJpeg } from "@/client/photo";
 import { couleurGravite, couleurScore } from "@/client/couleurs";
 import { categories, libellesGravite } from "@/domaine/categories";
@@ -66,8 +67,9 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
     setOccupe(true);
     setErreur(null);
     try {
-      await appeler(`/api/incidents/${id}`, { method: "PATCH", json: corps });
-      charger();
+      const r = await envoyerOuGarder(`/api/incidents/${id}`, "PATCH", corps, `${String(corps.action)} sur « ${d?.incident.description ?? "incident"} »`);
+      if (r.etat === "en_attente") setErreur("Pas de réseau : action gardée sur ce téléphone, elle partira toute seule au retour du réseau.");
+      else charger();
       onChange?.();
     } catch (e) {
       setErreur((e as Error).message);
@@ -166,6 +168,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
           {i.statut === "a_verifier" && i.origine === "capteur" && (
             <button className={`bouton-principal col-span-2 ${taille}`} onClick={() => agir({ action: "confirmer_capteur" })} disabled={occupe}><CheckCircle2 aria-hidden size={20} /> Confirmer le nid-de-poule</button>
           )}
+          <button className={`bouton-discret col-span-2 ${taille}`} onClick={() => agir({ action: "repare" })} disabled={occupe || i.statut === "peut_etre_repare"}>Réparé sans photo (« peut-être réparé », à confirmer)</button>
           {i.statut === "a_verifier" && (
             <button className={`bouton-discret col-span-2 ${taille}`} onClick={() => agir({ action: "rejeter", raison: "Écarté après vérification" })} disabled={occupe}>Écarter (rien à faire)</button>
           )}
