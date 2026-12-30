@@ -50,7 +50,7 @@ export default function Sources() {
       <ul>
         <li>MediaPipe Tasks Vision et modèle BlazeFace (détection des visages sur le téléphone) : Google, licence Apache-2.0.</li>
         <li>MapLibre GL JS (carte) : licence BSD-3-Clause.</li>
-        <li>Police Plus Jakarta Sans : licence SIL Open Font License.</li>
+        <li>Police Urbanist (The Urbanist Project Authors), modifiée pour barrer le zéro : licence SIL Open Font License.</li>
         <li>Icônes Lucide : licence ISC.</li>
       </ul>
     </PageInfo>

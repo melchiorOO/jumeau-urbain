@@ -199,3 +199,10 @@
   to { transform: scaleX(0); }
 }
 .compte-a-rebours { animation: compte-a-rebours linear forwards; }
+
+/* Logo : les deux plots arrivent chacun de leur côté, puis leur croisement apparaît. */
+@keyframes plot-arrive { from { opacity: 0; translate: var(--depart) 0; } }
+@keyframes croisement-parait { from { opacity: 0; } }
+.plot-gauche { --depart: -60px; animation: plot-arrive var(--duree-emphase) var(--courbe-douce) backwards; }
+.plot-droit { --depart: 60px; animation: plot-arrive var(--duree-emphase) var(--courbe-douce) backwards; }
+.plot-croisement { animation: croisement-parait var(--duree) ease-out calc(var(--duree-emphase) * 0.8) backwards; }

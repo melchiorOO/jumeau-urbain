@@ -7,7 +7,7 @@ import { dateIso } from "@/domaine/emploi-du-temps";
 import { estOuvert } from "@/domaine/statuts";
 
 const etats: Record<string, [string, string]> = {
-  proposee: ["À valider", "bg-corail-pale text-[#8a3418]"],
+  proposee: ["À valider", "bg-[#fff6e8] text-[#7a3f06]"],
   validee: ["En cours", "bg-[#e5f1ff] text-[#0a5cb0]"],
   terminee: ["Terminée", "bg-[#e6f6ec] text-[#157a41]"],
 };

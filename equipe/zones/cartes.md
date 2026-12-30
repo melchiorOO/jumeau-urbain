@@ -7,7 +7,7 @@ Les cartes MapLibre : limites de la commune, palette, épingles, chaleur, tracé
 - `src/composants/carte/commune.ts` : cache tout ce qui est hors de la commune
 - `src/composants/carte/CarteJumeau.tsx` : la carte de la mairie et de l'agent
 - `src/composants/carte/CartePosition.tsx` : la petite carte de l'habitant
-- `src/composants/carte/epingles.ts`, `src/composants/icones-categories.ts` : les épingles
+- `src/composants/carte/epingles.ts`, `src/composants/icones-categories.tsx` : les épingles
 
 La liste complète des chemins est dans `equipe/zones.json`.
 

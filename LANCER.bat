@@ -1,6 +1,6 @@
 @echo off
 rem Double-cliquer pour lancer le site sous Windows. Notice : LANCER.md
-title Jumeau urbain
+title MiCiud
 cd /d "%~dp0"
 where node >nul 2>nul
 if errorlevel 1 (

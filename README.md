@@ -1,4 +1,6 @@
-# Jumeau urbain (nom provisoire)
+# MiCiud
+
+![MiCiud : vous signalez, on répare](src/app/opengraph-image.png)
 
 Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un habitant photographie un incident, l'IA le classe et le place sur la carte des agents, la mairie reçoit une tournée proposée. **L'agent décide.** Preuve de concept : Aix-en-Provence.
 
@@ -7,6 +9,8 @@ Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un 
 ## Voir le site
 
 **Suis [LANCER.md](LANCER.md)** : installation pas à pas, sans savoir coder. Sous Windows, il suffit de double-cliquer sur `LANCER.bat`. Les autres dessins expliquent [chaque partie](LANCER.md#comprendre-en-dessins).
+
+L'identité (logo, couleurs, police, ton) est dans [docs/DIRECTION_ARTISTIQUE.md](docs/DIRECTION_ARTISTIQUE.md).
 
 ## Participer
 

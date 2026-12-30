@@ -35,9 +35,18 @@ export interface ThemeCarte {
   encre: string; // contour de la commune, anneau de sélection
 }
 
-export type NomTheme = "vif" | "nuit" | "contraste";
+export type NomTheme = "creme" | "vif" | "nuit" | "contraste";
 
 export const themes: Record<NomTheme, ThemeCarte> = {
+  // Identité MiCiud : sol crème, rues blanches bien cerclées, axes miel. Eau et parcs restent doux pour que
+  // les épingles rouges, orange et vertes soient ce qu'on voit en premier.
+  creme: {
+    nom: "creme", libelle: "Crème", sombre: false,
+    fond: "#f3eadd", residentiel: "#f1e5d5", parc: "#c9dfae", bois: "#b2d096", sport: "#c3dfb9", cimetiere: "#d3dfbd", hopital: "#f8d9d3", ecole: "#fae6b8", eau: "#9fd3f7", sable: "#f4e3b8",
+    batiment: "#e4d5c2", batimentBord: "#d5c2ab", batiment3d: "#e8dac8",
+    rue: "#ffffff", rueBord: "#bfa88f", secondaire: "#fff0c9", principale: "#f9d892", principaleBord: "#c0924a", autoroute: "#eab66e", autorouteBord: "#a8743a", rail: "#a8998b",
+    texte: "#2b170d", texteHalo: "#ffffff", texteRue: "#5a4537", texteEau: "#1b5c92", hors: "#fbf7f1", encre: "#4a2a1a",
+  },
   // Façon Waze / Plans : rues blanches bien cerclées sur un sol plus soutenu, axes jaunes et orange francs,
   // parcs et eau saturés. L'écart de clarté entre la rue et le sol est ce qui rend la carte lisible.
   vif: {
@@ -45,27 +54,27 @@ export const themes: Record<NomTheme, ThemeCarte> = {
     fond: "#e3e8dd", residentiel: "#dde3e9", parc: "#8fd873", bois: "#62b956", sport: "#6fcf9b", cimetiere: "#a9d49b", hopital: "#ffcdd6", ecole: "#ffe9b3", eau: "#2f9df4", sable: "#f3dc96",
     batiment: "#c9d2dc", batimentBord: "#b4c0cd", batiment3d: "#d3dbe4",
     rue: "#ffffff", rueBord: "#8f9fb0", secondaire: "#ffe46b", principale: "#ffbf1f", principaleBord: "#b97a00", autoroute: "#ff7a2f", autorouteBord: "#b94708", rail: "#7d8896",
-    texte: "#0f141a", texteHalo: "#ffffff", texteRue: "#2c3542", texteEau: "#0b4f8a", hors: "#f7f8fa", encre: "#1c1c24",
+    texte: "#0f141a", texteHalo: "#ffffff", texteRue: "#2c3542", texteEau: "#0b4f8a", hors: "#f7f8fa", encre: "#4a2a1a",
   },
   // Sombre façon conduite de nuit : les épingles et l'itinéraire ressortent.
   nuit: {
     nom: "nuit", libelle: "Nuit", sombre: true,
-    fond: "#191c23", residentiel: "#1e222a", parc: "#1d3b2b", bois: "#1a3a28", sport: "#1f3d33", cimetiere: "#1f3328", hopital: "#3b2430", ecole: "#3a3324", eau: "#16395a", sable: "#3a3526",
-    batiment: "#262a33", batimentBord: "#2e333d", batiment3d: "#2c313b",
-    rue: "#333945", rueBord: "#191c23", secondaire: "#454d5c", principale: "#7a6531", principaleBord: "#191c23", autoroute: "#a9592c", autorouteBord: "#191c23", rail: "#3d4350",
-    texte: "#e3e6eb", texteHalo: "#191c23", texteRue: "#9ba3b0", texteEau: "#6fb2e8", hors: "#0d0f14", encre: "#ffffff",
+    fond: "#1f140e", residentiel: "#241812", parc: "#24331f", bois: "#202e1c", sport: "#263a28", cimetiere: "#28321f", hopital: "#40231f", ecole: "#3d301a", eau: "#173a55", sable: "#3d331f",
+    batiment: "#2e2019", batimentBord: "#3a2a21", batiment3d: "#35261d",
+    rue: "#4a382d", rueBord: "#1a100b", secondaire: "#5e4839", principale: "#80623a", principaleBord: "#1a100b", autoroute: "#a06d38", autorouteBord: "#1a100b", rail: "#4d3d33",
+    texte: "#f7e7d0", texteHalo: "#1f140e", texteRue: "#c4ae9c", texteEau: "#8fd0ff", hors: "#140c08", encre: "#f7e7d0",
   },
-  // Blanc net et contrasté, accents de la DA (corail sur les autoroutes).
+  // Blanc net et contrasté, pour le plein soleil.
   contraste: {
     nom: "contraste", libelle: "Contraste", sombre: false,
     fond: "#ffffff", residentiel: "#f3f5f9", parc: "#c5ecb0", bois: "#a7dd92", sport: "#b4e6c4", cimetiere: "#d6ebcf", hopital: "#ffd9df", ecole: "#fff0c6", eau: "#92d3ff", sable: "#fbefc8",
     batiment: "#e8ecf2", batimentBord: "#dbe0e8", batiment3d: "#e9edf3",
-    rue: "#ffffff", rueBord: "#dde2ea", secondaire: "#fff4bf", principale: "#ffcc47", principaleBord: "#e6ae2a", autoroute: "#ff7a59", autorouteBord: "#e55f3f", rail: "#c4cad3",
-    texte: "#1c1c24", texteHalo: "#ffffff", texteRue: "#4d5562", texteEau: "#1b6cb0", hors: "#f0f2f5", encre: "#1c1c24",
+    rue: "#ffffff", rueBord: "#dde2ea", secondaire: "#fff4bf", principale: "#ffcc47", principaleBord: "#e6ae2a", autoroute: "#f0a35c", autorouteBord: "#b9702c", rail: "#c4cad3",
+    texte: "#4a2a1a", texteHalo: "#ffffff", texteRue: "#4d5562", texteEau: "#1b6cb0", hors: "#f0f2f5", encre: "#4a2a1a",
   },
 };
 
-export const THEME_PAR_DEFAUT: NomTheme = "vif";
+export const THEME_PAR_DEFAUT: NomTheme = "creme";
 const CLE = "ju_theme_carte";
 
 /** Thème choisi : ?theme= dans l'adresse (aperçu), sinon le dernier choisi sur cet appareil, sinon le défaut. */

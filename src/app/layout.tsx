@@ -1,7 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource/plus-jakarta-sans/400.css";
-import "@fontsource/plus-jakarta-sans/600.css";
-import "@fontsource/plus-jakarta-sans/700.css";
 import "./globals.css";
 import { NOM_PRODUIT } from "@/config/produit";
 import { EnregistrementServiceWorker } from "@/composants/EnregistrementServiceWorker";
@@ -17,7 +14,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ffffff",
+  themeColor: "#4a2a1a",
   width: "device-width",
   initialScale: 1,
 };

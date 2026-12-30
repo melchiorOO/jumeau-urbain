@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Pour le développement", robots: { i
 export default function PageDev() {
   return (
     <main className="mx-auto w-full max-w-[640px] px-4 py-8">
-      <p className="text-sm font-semibold text-texte-2">Jumeau urbain · développement</p>
+      <p className="text-sm font-semibold text-texte-2">MiCiud · développement</p>
       <h1 className="mt-1 text-3xl">Liens et clé IA</h1>
       <PanneauDev />
     </main>

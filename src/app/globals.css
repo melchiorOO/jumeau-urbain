@@ -7,40 +7,48 @@
 
 
 @theme {
-  /* DA « Plans + Trackizer » (document « DA UI pour l'app », 30 déc. 2026) : fond clair et doux,
-     encre presque noire, accent corail pour l'action principale, menu foncé flottant.
-     Les noms « marine » sont gardés pour ne pas tout renommer : ils désignent désormais l'encre. */
-  --color-marine: #1c1c24;
-  --color-marine-fonce: #000000;
-  --color-marine-pale: #ececf1;
-  --color-corail: #ff7a59;
-  --color-corail-fonce: #f2643f;
-  --color-corail-pale: #fff0eb;
-  --color-route: #0a84ff;
+  /* Identité MiCiud « Chocolat et ciel » (docs/DIRECTION_ARTISTIQUE.md). Les anciens noms sont gardés pour
+     ne pas tout renommer : « marine » = chocolat (texte, boutons), « corail » = ciel (accent), « dock » = menu. */
+  --color-marine: #4a2a1a;
+  --color-marine-fonce: #2b170d;
+  --color-marine-pale: #f7ebdd;
+  --color-corail: #8fd0ff;
+  --color-corail-fonce: #6fbdf5;
+  --color-corail-pale: #e6f4ff;
+  --color-route: #1f74bd;
   --color-fond: #ffffff;
-  --color-fond-2: #f2f2f7;
-  --color-bordure: #e5e5ea;
-  --color-titre: #1c1c1e;
-  --color-texte: #1c1c1e;
-  --color-texte-2: #5c5c63;
-  --color-dore: #ff7a59;
-  --color-dock: #1c1c24;
-  --color-dock-2: #2c2c36;
+  --color-fond-2: #fbf5ee;
+  --color-bordure: #e9ddd0;
+  --color-titre: #2b170d;
+  --color-texte: #2b170d;
+  --color-texte-2: #6b5a50;
+  --color-dore: #3f7fb0;
+  --color-dock: #4a2a1a;
+  --color-dock-2: #5f3a27;
+  --color-creme: #f7e7d0;
 
   /* Couleurs d'état, réservées aux incidents, toujours avec un chiffre ou un mot. */
-  --color-danger: #d92d20;
+  --color-danger: #c8171e;
   --color-attention: #e8890c;
   --color-correct: #1f9d55;
-  --color-non-observe: #8e8e93;
+  --color-non-observe: #8e8580;
 
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Urbanist MiCid", system-ui, sans-serif;
   --radius-pilule: 999px;
   --radius-carte: 18px;
-  /* Ombres douces et froides, jamais de gris pur. */
-  --shadow-legere: 0 1px 2px rgb(28 28 36 / 0.05), 0 2px 8px rgb(28 28 36 / 0.05);
-  --shadow-moyenne: 0 2px 6px rgb(28 28 36 / 0.06), 0 10px 28px rgb(28 28 36 / 0.10);
-  --shadow-forte: 0 6px 12px rgb(28 28 36 / 0.08), 0 20px 48px rgb(28 28 36 / 0.16);
-  --shadow-lueur: 0 8px 24px rgb(255 122 89 / 0.40);
+  /* Ombres douces et chaudes, jamais de gris pur. */
+  --shadow-legere: 0 1px 2px rgb(74 42 26 / 0.05), 0 2px 8px rgb(74 42 26 / 0.05);
+  --shadow-moyenne: 0 2px 6px rgb(74 42 26 / 0.06), 0 10px 28px rgb(74 42 26 / 0.10);
+  --shadow-forte: 0 6px 12px rgb(74 42 26 / 0.08), 0 20px 48px rgb(74 42 26 / 0.16);
+  --shadow-lueur: 0 8px 24px rgb(143 208 255 / 0.45);
+}
+
+/* Urbanist (licence OFL), modifiée : le zéro est toujours barré pour ne pas le confondre avec un O. */
+@font-face {
+  font-family: "Urbanist MiCid";
+  src: url("./police/urbanist-micid.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
 }
 
 html {
@@ -73,13 +81,13 @@ html {
 
 @utility bouton {
   /* Appui : s'enfonce en 80 ms sous le doigt, revient en 160 ms (mouvement.css). */
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,scale,opacity] duration-[160ms] ease-[var(--courbe-douce)] active:scale-[0.97] active:duration-[80ms] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-[14px] px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,scale,opacity] duration-[160ms] ease-[var(--courbe-douce)] active:scale-[0.97] active:duration-[80ms] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility bouton-principal {
-  @apply bouton bg-corail text-marine hover:bg-corail-fonce;
+  @apply bouton bg-marine text-white hover:bg-marine-fonce;
 }
 @utility bouton-secondaire {
-  @apply bouton border-2 border-transparent bg-marine-pale text-marine hover:bg-[#e2e2e9];
+  @apply bouton border-2 border-transparent bg-marine-pale text-marine hover:bg-[#efdfcc];
 }
 @utility bouton-discret {
   @apply bouton px-3 py-2 text-marine hover:bg-marine-pale;
@@ -155,7 +163,7 @@ html {
   }
   /* Chiffres alignés dans les tableaux et indicateurs. */
   .chiffres, table, dd {
-    font-variant-numeric: tabular-nums slashed-zero;
+    font-variant-numeric: tabular-nums;
   }
   /* Aucun défilement horizontal, même avec une longue adresse ou un code. */
   body {
@@ -173,7 +181,7 @@ html {
 .texte-long a:hover { text-decoration: underline; }
 
 /* Arbre des agents : tronc vertical sur téléphone, racine en haut et branches côte à côte sur grand écran. */
-.arbre-racine { width: fit-content; border-radius: 999px; background: var(--color-corail); padding: 0.75rem 1.5rem; font-size: 1.125rem; font-weight: 700; }
+.arbre-racine { width: fit-content; border-radius: 14px; background: var(--color-corail); padding: 0.75rem 1.5rem; font-size: 1.125rem; font-weight: 700; }
 .arbre-noeud { width: 100%; border-radius: 18px; padding: 0.75rem 1rem; text-align: left; }
 .arbre-branches > li { position: relative; padding: 0.75rem 0 0 2.5rem; }
 .arbre-branches > li::before { content: ""; position: absolute; left: 1.25rem; top: 0; bottom: 0; border-left: 2px solid var(--color-non-observe); }

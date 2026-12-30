@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 
 const SEMAINES = 26;
-const NUANCES = ["#eef0f4", "#ffe2d8", "#ffbea8", "#ff9a7c", "#ff7a59"];
+const NUANCES = ["#f1e8dd", "#c7e7ff", "#8fd0ff", "#3f7fb0", "#4a2a1a"];
 const JOURS_COURTS = ["L", "", "M", "", "V", "", ""];
 
 /** Date locale au format AAAA-MM-JJ (le calendrier suit les jours de la mairie, pas l'UTC). */

@@ -5,7 +5,12 @@ test("l'adresse principale ouvre l'habitant ; /dev donne les trois liens ; pages
   await expect(page).toHaveURL(/\/signaler$/);
   await page.goto("/dev");
   for (const r of ["Habitant", "Agent municipal", "Mairie"]) await expect(page.getByRole("link", { name: new RegExp(r) }).first()).toBeVisible();
-  for (const u of ["/demo", "/sources", "/confidentialite", "/et-apres", "/opengraph-image"]) expect((await request.get(u)).status(), u).toBe(200);
+  for (const u of ["/demo", "/sources", "/confidentialite", "/et-apres"]) expect((await request.get(u)).status(), u).toBe(200);
+  // Image de partage : celle que la page annonce, sur ce serveur.
+  const partage = new URL((await page.locator('meta[property="og:image"]').getAttribute("content"))!);
+  const image = await request.get(partage.pathname);
+  expect(image.status(), partage.pathname).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 

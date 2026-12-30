@@ -54,7 +54,7 @@ Sens unique : une couche n'importe que celles du dessous. `src/domaine/` n'impor
 
 ## Ajouter quelque chose
 
-- **Une catégorie** : `src/domaine/categories.ts` (code, libellé, gravité de base, service), une icône dans `src/composants/icones-categories.ts`.
+- **Une catégorie** : `src/domaine/categories.ts` (code, libellé, gravité de base, service), une icône dans `src/composants/icones-categories.tsx`.
 - **Une ville** : un fichier `villes/<slug>.ville.zip` au format de `domaine/fichier-ville.ts` (`npm run ville` le fabrique depuis les données ouvertes).
 - **Une route** : `src/app/api/<nom>/route.ts` sur le modèle de `api/rejetes/route.ts`, la logique dans un nouveau `src/serveur/<nom>.ts`.
 - **Un fournisseur d'IA** : un fichier dans `src/ia/` qui renvoie un `ResultatAnalyse`, branché dans `ia/analyse.ts`.

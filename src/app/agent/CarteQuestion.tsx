@@ -30,7 +30,7 @@ export function CarteQuestion({ incident, dureeMs, onRepondre, onIgnorer }: { in
         <button className="bouton min-h-16 bg-marine px-3 text-lg text-white" onClick={(e) => { lancerEclat(e); onRepondre("oui"); }}><Check aria-hidden size={24} /> Toujours là</button>
         <button className="bouton min-h-16 bg-marine-pale px-3 text-lg text-marine" onClick={() => onRepondre("non")}><X aria-hidden size={24} /> Plus là</button>
       </div>
-      {dureeMs && <div aria-hidden className="h-1.5 bg-fond-2"><div className="compte-a-rebours h-full origin-left bg-corail" style={{ animationDuration: `${dureeMs}ms` }} /></div>}
+      {dureeMs && <div aria-hidden className="h-1.5 bg-fond-2"><div className="compte-a-rebours h-full origin-left bg-marine" style={{ animationDuration: `${dureeMs}ms` }} /></div>}
     </section>
   );
 }

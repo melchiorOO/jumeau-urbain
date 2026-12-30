@@ -35,7 +35,7 @@ export function PanneauJumeau({ incidents, affiches, filtre }: { incidents: Inci
                 <Icone aria-hidden size={20} />
                 <span className="font-semibold">{infoCategorie(code)?.court ?? "À classer"}</span>
                 <span className="chiffres font-bold">{n}</span>
-                <span aria-hidden className="col-span-2 col-start-2 h-2 overflow-hidden rounded-full bg-fond-2"><span className="block h-full origin-left rounded-full bg-corail transition-transform duration-500 ease-[var(--courbe-douce)]" style={{ transform: `scaleX(${n / max})` }} /></span>
+                <span aria-hidden className="col-span-2 col-start-2 h-2 overflow-hidden rounded-full bg-fond-2"><span className="block h-full origin-left rounded-full bg-marine transition-transform duration-500 ease-[var(--courbe-douce)]" style={{ transform: `scaleX(${n / max})` }} /></span>
               </li>
             );
           })}

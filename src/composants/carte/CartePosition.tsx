@@ -32,7 +32,7 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
         c.once("load", () => c.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
         c.addControl(new m.NavigationControl({ showCompass: false }), "top-right");
-        const r = new m.Marker({ draggable: true, color: "#FF7A59" }).setLngLat(position).addTo(c);
+        const r = new m.Marker({ draggable: true, color: "#4A2A1A" }).setLngLat(position).addTo(c);
         r.on("dragend", () => {
           const p = r.getLngLat();
           rappel.current([p.lng, p.lat]);

@@ -51,7 +51,7 @@ export function BoutonGlisser({ libelle, libelleAccessible, onFini, occupe = fal
         className={`relative overflow-hidden rounded-full bg-marine select-none ${disabled ? "opacity-40" : ""}`}
         style={{ height: HAUTEUR }}
       >
-        {/* La partie parcourue se remplit de corail derrière la poignée. */}
+        {/* La partie parcourue se remplit de bleu ciel derrière la poignée. */}
         <span
           className={`absolute inset-y-0 left-0 rounded-full bg-corail ${x === null ? "transition-[width] duration-300 ease-[var(--courbe-douce)]" : ""}`}
           style={{ width: occupe ? "100%" : `${POIGNEE + 2 * MARGE + (x ?? 0)}px`, opacity: progression > 0 ? 1 : 0 }}

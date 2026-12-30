@@ -20,7 +20,7 @@ export function PanneauAgents() {
     <div className="mx-auto w-full max-w-[1200px] p-4 lg:p-8 lg:pb-28">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl">Agents</h1>
-        {agents?.some((a) => a.origine === "synthetique") && <span className="etiquette bg-corail-pale text-[#8a3418]">Agents fictifs (démo)</span>}
+        {agents?.some((a) => a.origine === "synthetique") && <span className="etiquette bg-corail-pale text-marine">Agents fictifs (démo)</span>}
       </div>
       {erreur && <p role="alert" className="mt-4 text-danger">{erreur}</p>}
       {!agents && !erreur && <p className="mt-4">Chargement…</p>}

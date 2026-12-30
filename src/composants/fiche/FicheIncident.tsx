@@ -105,8 +105,8 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
 
       <div className="flex flex-wrap gap-2">
         <span className="etiquette bg-marine text-white">{i.libelleStatut}</span>
-        {i.origine === "synthetique" && <span className="etiquette bg-corail-pale text-[#8a3418]">Exemple fictif (démo)</span>}
-        {i.origine === "capteur" && <span className="etiquette bg-corail-pale text-[#8a3418]">Capteur</span>}
+        {i.origine === "synthetique" && <span className="etiquette bg-corail-pale text-marine">Exemple fictif (démo)</span>}
+        {i.origine === "capteur" && <span className="etiquette bg-corail-pale text-marine">Capteur</span>}
         {i.analyseSimulee && i.origine === "terrain" && <span className="etiquette bg-fond-2">Analyse simulée</span>}
       </div>
 

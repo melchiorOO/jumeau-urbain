@@ -270,7 +270,7 @@ function Progression({ etape }: { etape: Etape }) {
     <p className="mb-5" aria-live="polite">
       <span className="sr-only">Étape {n} sur 3</span>
       <span className="block h-1.5 w-full overflow-hidden rounded-full bg-marine-pale">
-        <span className="block h-1.5 w-full origin-left rounded-full bg-corail transition-transform duration-500 ease-[var(--courbe-douce)]" style={{ transform: `scaleX(${n / 3})` }} />
+        <span className="block h-1.5 w-full origin-left rounded-full bg-marine transition-transform duration-500 ease-[var(--courbe-douce)]" style={{ transform: `scaleX(${n / 3})` }} />
       </span>
     </p>
   );

@@ -201,7 +201,7 @@ export function CarteJumeau(p: PropsCarte) {
             },
             paint: {
               "icon-opacity": ["case", ["==", ["get", "aReverifier"], true], 0.6, 1],
-              "text-color": "#3a3a40",
+              "text-color": "#4a3a30",
               "text-halo-color": "#ffffff",
               "text-halo-width": 1.5,
             },
@@ -314,7 +314,7 @@ export function CarteJumeau(p: PropsCarte) {
         if (!i) continue;
         const el = document.createElement("div");
         el.className = "apparait";
-        el.style.cssText = `width:52px;height:52px;border-radius:50%;border:4px solid ${ETAT.accent};background:rgba(255,122,89,.18)`;
+        el.style.cssText = `width:52px;height:52px;border-radius:50%;border:4px solid ${ETAT.marine};background:rgba(143,208,255,.4)`;
         el.setAttribute("aria-hidden", "true");
         const mk = new m.Marker({ element: el }).setLngLat(i.position).addTo(c);
         marqueurs.current.push(mk);
@@ -336,7 +336,7 @@ export function CarteJumeau(p: PropsCarte) {
       for (const a of p.arretsTournee!) {
         const el = document.createElement("div");
         el.textContent = String(a.ordre);
-        el.style.cssText = `min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:${ETAT.marine};color:#fff;font:700 13px/26px 'Plus Jakarta Sans',sans-serif;text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(28,28,36,.3)`;
+        el.style.cssText = `min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:${ETAT.marine};color:#fff;font:700 13px/26px var(--font-sans);text-align:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(74,42,26,.3)`;
         el.setAttribute("aria-label", `Arrêt ${a.ordre}`);
         marqueursArrets.current.push(new m.Marker({ element: el, offset: [17, -19] }).setLngLat(a.position).addTo(c));
       }
@@ -354,7 +354,7 @@ export function CarteJumeau(p: PropsCarte) {
       if (annule) return;
       const el = document.createElement("div");
       el.textContent = "Départ";
-      el.style.cssText = `padding:0 10px;height:26px;border-radius:13px;background:${ETAT.route};color:#fff;font:700 13px/26px 'Plus Jakarta Sans',sans-serif;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(28,28,36,.3)`;
+      el.style.cssText = `padding:0 10px;height:26px;border-radius:13px;background:${ETAT.route};color:#fff;font:700 13px/26px var(--font-sans);box-shadow:0 0 0 2px #fff,0 2px 6px rgba(74,42,26,.3)`;
       marqueur = new m.Marker({ element: el }).setLngLat(depot).addTo(c);
     });
     return () => {
@@ -375,7 +375,7 @@ export function CarteJumeau(p: PropsCarte) {
     chargerMaplibre().then((m) => {
       if (!marqueurAgent.current) {
         const el = document.createElement("div");
-        el.style.cssText = `width:22px;height:22px;border-radius:50%;background:${ETAT.route};border:4px solid #fff;box-shadow:0 0 0 10px rgba(10,132,255,.18),0 2px 6px rgba(28,28,36,.3)`;
+        el.style.cssText = `width:22px;height:22px;border-radius:50%;background:${ETAT.route};border:4px solid #fff;box-shadow:0 0 0 10px rgba(31,116,189,.18),0 2px 6px rgba(74,42,26,.3)`;
         el.setAttribute("aria-label", "Ma position");
         marqueurAgent.current = new m.Marker({ element: el }).setLngLat(p.position!).addTo(c);
       } else marqueurAgent.current.setLngLat(p.position!);

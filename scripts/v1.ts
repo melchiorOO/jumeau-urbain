@@ -60,7 +60,7 @@ async function principal() {
 
   console.log(`
 ════════════════════════════════════════════════════════
-  Jumeau urbain : le site démarre.
+  MiCiud : le site démarre.
 
   Sur cet ordinateur : http://localhost:${PORT}
   Code agent  : ${env.CODE_AGENT}

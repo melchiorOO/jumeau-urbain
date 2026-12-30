@@ -1,6 +1,6 @@
 // Éclat au clic (idée : beUI click-burst) : quelques points partent du doigt puis s'effacent.
 // Posé directement dans la page, hors de React, et retiré à la fin de l'animation.
-const COULEURS = ["#ff7a59", "#ffd15c", "#1f9d55", "#0a84ff"];
+const COULEURS = ["#8fd0ff", "#f7e7d0", "#3f7fb0", "#4a2a1a"];
 const NOMBRE = 10;
 
 export function lancerEclat(e: { clientX: number; clientY: number }, couleurs: string[] = COULEURS) {

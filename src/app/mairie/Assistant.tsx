@@ -47,7 +47,7 @@ export function Assistant({ onIncident }: { onIncident: (id: string) => void }) 
           <header className="flex items-center justify-between gap-2 border-b border-bordure p-4">
             <div>
               <h2 id="t-assistant" className="text-xl">Assistant</h2>
-              <p className="etiquette mt-1 bg-corail-pale text-[#8a3418]">Simulé : vraies données, réponses sans IA</p>
+              <p className="etiquette mt-1 bg-corail-pale text-marine">Simulé : vraies données, réponses sans IA</p>
             </div>
             <button className="appui flex h-11 w-11 items-center justify-center rounded-full bg-fond-2" onClick={fermer} aria-label="Fermer l'assistant"><X aria-hidden size={20} /></button>
           </header>

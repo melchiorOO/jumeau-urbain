@@ -79,3 +79,10 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Voies privées ou interdites aux véhicules (`acces_restreint`, OpenStreetMap) : jamais en raccourci, empruntées seulement s'il n'y a pas d'autre moyen d'atteindre un arrêt.
 - Bouton « Ouvrir dans » en navigation : l'arrêt suivant s'ouvre dans Google Maps, Waze ou Plans (appareils Apple seulement), avec le trafic. Le choix est retenu sur le téléphone, pour chaque agent. Simples liens, sans clé ni frais ; notre calcul garde l'ordre des arrêts, l'application choisit le chemin. Pendant ce temps, pas de « Toujours là ? » ni de vitesses apprises. L'application reçoit le lieu de l'arrêt, et la position du téléphone selon les réglages de l'agent.
 - Non pris en compte dans notre calcul : trafic en direct, interdictions de tourner, travaux.
+
+## 27. Identité MiCiud (30 déc. 2026)
+- Choisi par l'équipe : nom « MiCiud », palette « Chocolat et ciel », logo « Dúo » (deux plots qui forment un M), police Urbanist avec le zéro toujours barré. Règles complètes : [DIRECTION_ARTISTIQUE.md](DIRECTION_ARTISTIQUE.md). Remplace la DA corail (section 22) et Plus Jakarta Sans (section 21).
+- Urbanist n'a pas de zéro barré : il a été ajouté à la police elle-même (licence OFL), donc aucun réglage à activer.
+- Carte : nouvelle palette « crème » par défaut ; « vif », « nuit » et « contraste » restent disponibles avec `?theme=`.
+- Orange gardé pour « à vérifier » : la marque n'étant pas orange, pas de confusion.
+- Les classes `marine` et `corail` gardent leur nom mais changent de couleur. L'adresse du dépôt reste `jumeau-urbain`.
