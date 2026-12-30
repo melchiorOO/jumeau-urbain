@@ -19,6 +19,7 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
   const [exclus, setExclus] = useState<string[]>([]);
   const [reglages, setReglages] = useState<ReglagesTournees | null>(null);
   const [jour, setJour] = useState(() => dateIso(new Date()));
+  const [kmMesures, setKmMesures] = useState<number | null>(null);
   const [bilan, setBilan] = useState<Bilan | null>(null);
   const [choisie, setChoisie] = useState<Tournee | null>(null);
   const [occupe, setOccupe] = useState(false);
@@ -29,6 +30,7 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
     charger();
     appeler<NomAgent[]>("/api/agents?noms").then(setAgents).catch((e) => setErreur(e.message));
     appeler<ReglagesTournees>("/api/reglages-tournees").then(setReglages).catch((e) => setErreur(e.message));
+    appeler<{ kmMesures: number }>("/api/trajets").then((x) => setKmMesures(x.kmMesures)).catch(() => undefined);
   }, [charger]);
 
   const choisis = agents.filter((a) => !exclus.includes(a.id));
@@ -83,7 +85,7 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
           </div>
         )}
         {reglages && <ReglagesDistribution reglages={reglages} onChange={setReglages} />}
-        <p className="etiquette bg-fond-2">Répartition calculée par des règles, sans IA</p>
+        <p className="etiquette bg-fond-2">Trajets optimisés par calcul{kmMesures !== null && (kmMesures > 0 ? ` · vitesses apprises sur ${kmMesures} km` : " · vitesses supposées, pas encore mesurées")}</p>
       </section>
       {erreur && <p role="alert" className="text-danger">{erreur}</p>}
       <TableauTournees tournees={liste.filter((t) => t.statut !== "refusee")} incidents={incidents} occupe={occupe} onChoisir={setChoisie} onToutValider={toutValider} />

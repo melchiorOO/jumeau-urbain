@@ -1,6 +1,6 @@
-// Réseau des tronçons : plus court chemin en tenant compte des sens uniques (section 7.2).
+// Réseau des tronçons : chemin le plus RAPIDE (Dijkstra, coût en secondes), sens uniques compris (section 7.2).
 // Repli explicite : distance à vol d'oiseau × 1,3 quand deux points ne sont pas reliés.
-import { reglagesTournee } from "../config/reglages";
+import { reglagesTournee, vitessesParVoie } from "../config/reglages";
 import { distanceM, distancePointLigneM, type Position } from "./geo";
 
 export interface TronconGraphe {
@@ -10,13 +10,22 @@ export interface TronconGraphe {
   sens_unique: 0 | 1 | -1;
   longueur_m: number;
   coords: Position[];
+  categorie?: string; // type de voie ; absent : vitesse moyenne en ville
 }
 
 interface Arc {
   vers: string;
   longueur: number;
+  duree: number; // secondes
   troncon: number; // index dans la liste des tronçons
   inverse: boolean;
+}
+
+/** Un pas de Dijkstra : `duree` (secondes) est le coût minimisé, `distance` (mètres) l'accompagne. */
+export interface Etape {
+  duree: number;
+  distance: number;
+  precedent: { noeud: string; arc: Arc } | null;
 }
 
 export class Graphe {
@@ -24,14 +33,15 @@ export class Graphe {
   private arcs = new Map<string, Arc[]>();
   private grille = new Map<string, string[]>(); // index spatial des nœuds, cases d'environ 200 m
   private grilleTroncons = new Map<string, number[]>();
+  private principaux = new Set<string>(); // nœuds d'où l'on peut aller partout et revenir
   constructor(readonly troncons: TronconGraphe[]) {
     troncons.forEach((t, i) => {
       const debut = t.coords[0];
       const fin = t.coords[t.coords.length - 1];
       this.ajouterNoeud(t.de, debut);
       this.ajouterNoeud(t.a, fin);
-      if (t.sens_unique !== -1) this.ajouterArc(t.de, { vers: t.a, longueur: t.longueur_m, troncon: i, inverse: false });
-      if (t.sens_unique !== 1) this.ajouterArc(t.a, { vers: t.de, longueur: t.longueur_m, troncon: i, inverse: true });
+      if (t.sens_unique !== -1) this.ajouterArc(t.de, { vers: t.a, longueur: t.longueur_m, duree: 0, troncon: i, inverse: false });
+      if (t.sens_unique !== 1) this.ajouterArc(t.a, { vers: t.de, longueur: t.longueur_m, duree: 0, troncon: i, inverse: true });
       const cases = new Set(t.coords.map((c) => this.cle(c)));
       for (const k of cases) {
         const l = this.grilleTroncons.get(k) ?? [];
@@ -39,6 +49,54 @@ export class Graphe {
         this.grilleTroncons.set(k, l);
       }
     });
+    this.principaux = this.composantePrincipale();
+    this.reglerVitesses(vitessesParVoie);
+  }
+
+  /** Change les vitesses (km/h par type de voie) : les durées de tout le réseau suivent. */
+  reglerVitesses(kmh: Record<string, number>) {
+    for (const arcs of this.arcs.values())
+      for (const a of arcs) a.duree = a.longueur / ((kmh[this.troncons[a.troncon].categorie ?? ""] ?? reglagesTournee.vitesseMoyenneKmh) / 3.6);
+  }
+
+  /**
+   * Plus grand ensemble de nœuds tous reliés entre eux dans les deux sens (algorithme de Kosaraju).
+   * Les bouts de rue isolés (carte incomplète, bord de zone) en sont exclus : y accrocher un arrêt le rendrait inaccessible.
+   */
+  private composantePrincipale(): Set<string> {
+    const inverse = new Map<string, string[]>();
+    for (const [de, arcs] of this.arcs) for (const a of arcs) (inverse.get(a.vers) ?? inverse.set(a.vers, []).get(a.vers)!).push(de);
+    const vus = new Set<string>();
+    const ordre: string[] = [];
+    for (const depart of this.noeuds.keys()) {
+      if (vus.has(depart)) continue;
+      vus.add(depart);
+      const pile: [string, number][] = [[depart, 0]];
+      while (pile.length) {
+        const haut = pile[pile.length - 1];
+        const arc = this.arcs.get(haut[0])?.[haut[1]++];
+        if (!arc) ordre.push(pile.pop()![0]);
+        else if (!vus.has(arc.vers)) {
+          vus.add(arc.vers);
+          pile.push([arc.vers, 0]);
+        }
+      }
+    }
+    const pris = new Set<string>();
+    let meilleure: string[] = [];
+    for (const depart of ordre.reverse()) {
+      if (pris.has(depart)) continue;
+      pris.add(depart);
+      const groupe = [depart];
+      for (let i = 0; i < groupe.length; i++)
+        for (const n of inverse.get(groupe[i]) ?? [])
+          if (!pris.has(n)) {
+            pris.add(n);
+            groupe.push(n);
+          }
+      if (groupe.length > meilleure.length) meilleure = groupe;
+    }
+    return new Set(meilleure);
   }
   private cle(p: Position) {
     return `${Math.floor(p[0] / 0.0025)}:${Math.floor(p[1] / 0.0018)}`;
@@ -63,11 +121,12 @@ export class Graphe {
     return res;
   }
 
-  /** Nœud du réseau le plus proche d'un point, avec la distance d'accès à pied ou en véhicule. */
+  /** Nœud accessible du réseau le plus proche d'un point, avec la distance d'accès à pied ou en véhicule. */
   noeudProche(p: Position): { id: string; distance: number } | null {
     for (const anneaux of [1, 3, 8]) {
       let best: { id: string; distance: number } | null = null;
       for (const id of this.voisinsGrille(this.grille, p, anneaux)) {
+        if (!this.principaux.has(id)) continue;
         const d = distanceM(p, this.noeuds.get(id)!);
         if (!best || d < best.distance) best = { id, distance: d };
       }
@@ -87,9 +146,9 @@ export class Graphe {
   }
 
   /** Dijkstra depuis un nœud, limité aux nœuds cibles (arrêt anticipé quand tous sont trouvés). */
-  dijkstra(source: string, cibles: Set<string>): Map<string, { distance: number; precedent: { noeud: string; arc: Arc } | null }> {
-    const res = new Map<string, { distance: number; precedent: { noeud: string; arc: Arc } | null }>();
-    res.set(source, { distance: 0, precedent: null });
+  dijkstra(source: string, cibles: Set<string>): Map<string, Etape> {
+    const res = new Map<string, Etape>();
+    res.set(source, { duree: 0, distance: 0, precedent: null });
     const tas = new TasMin();
     tas.ajouter(0, source);
     const fait = new Set<string>();
@@ -100,10 +159,10 @@ export class Graphe {
       fait.add(n);
       if (cibles.has(n) && --restantes === 0) break;
       for (const arc of this.arcs.get(n) ?? []) {
-        const nd = d + arc.longueur;
+        const nd = d + arc.duree;
         const cur = res.get(arc.vers);
-        if (!cur || nd < cur.distance) {
-          res.set(arc.vers, { distance: nd, precedent: { noeud: n, arc } });
+        if (!cur || nd < cur.duree) {
+          res.set(arc.vers, { duree: nd, distance: res.get(n)!.distance + arc.longueur, precedent: { noeud: n, arc } });
           tas.ajouter(nd, arc.vers);
         }
       }
@@ -165,22 +224,26 @@ class TasMin {
 }
 
 export interface MatriceDistances {
-  distance(i: number, j: number): number;
+  distance(i: number, j: number): number; // mètres
+  duree(i: number, j: number): number; // minutes de conduite
   approximatif(i: number, j: number): boolean;
   trace(i: number, j: number): Position[];
 }
 
 /**
- * Matrice des distances entre des points, par le réseau.
+ * Matrice des distances et des durées entre des points, par le chemin le plus rapide du réseau.
  * Sans graphe ou sans chemin : vol d'oiseau × 1,3, signalé comme approximatif.
  */
 export function matriceDistances(points: Position[], graphe: Graphe | null): MatriceDistances {
   const n = points.length;
   const d: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
+  const t: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
+  const minutes = (m: number) => m / ((reglagesTournee.vitesseMoyenneKmh * 1000) / 60);
   const approx: boolean[][] = Array.from({ length: n }, () => new Array(n).fill(false));
   const traces = new Map<string, Position[]>();
   const repli = (i: number, j: number) => {
     d[i][j] = distanceM(points[i], points[j]) * reglagesTournee.coefficientVolOiseau;
+    t[i][j] = minutes(d[i][j]);
     approx[i][j] = true;
     traces.set(`${i}:${j}`, [points[i], points[j]]);
   };
@@ -198,11 +261,13 @@ export function matriceDistances(points: Position[], graphe: Graphe | null): Mat
         continue;
       }
       d[i][j] = r.distance + ai.distance + aj.distance;
+      t[i][j] = r.duree / 60 + minutes(ai.distance + aj.distance);
       traces.set(`${i}:${j}`, [points[i], ...graphe!.chemin(res!, aj.id), points[j]]);
     }
   }
   return {
     distance: (i, j) => d[i][j],
+    duree: (i, j) => t[i][j],
     approximatif: (i, j) => approx[i][j],
     trace: (i, j) => traces.get(`${i}:${j}`) ?? [points[i], points[j]],
   };

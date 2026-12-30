@@ -43,7 +43,7 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
   const vehicule = useRef<import("maplibre-gl").Marker | null>(null);
   const marqueurs = useRef<import("maplibre-gl").Marker[]>([]);
   const [prete, setPrete] = useState(false);
-  const depart = useRef({ position, cap });
+  const depart = useRef({ position, cap, it });
 
   useEffect(() => {
     let annule = false;
@@ -65,8 +65,8 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
           c.addLayer({ id: "volumes", type: "fill-extrusion", source: tuiles, "source-layer": "building", minzoom: 15, paint: { "fill-extrusion-color": theme.batiment3d, "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.55 } });
         }
         await ajouterEpingles(c);
-        c.addSource("faite", { type: "geojson", data: ligne([it.trace[0]]) });
-        c.addSource("restante", { type: "geojson", data: ligne(it.trace) });
+        c.addSource("faite", { type: "geojson", data: ligne([depart.current.it.trace[0]]) });
+        c.addSource("restante", { type: "geojson", data: ligne(depart.current.it.trace) });
         c.addLayer({ id: "faite", type: "line", source: "faite", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#4a505c" : "#b8b8c0", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
         c.addLayer({ id: "restante-lisere", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#0d0f14" : "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 9, 18, 24] } });
         c.addLayer({ id: "restante", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ETAT.route, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
@@ -82,7 +82,8 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
       carte.current?.remove();
       carte.current = null;
     };
-  }, [it]);
+    // La carte n'est créée qu'une fois ; un nouvel itinéraire change seulement les lignes, plus bas.
+  }, []);
 
   // Incidents de la route.
   useEffect(() => {

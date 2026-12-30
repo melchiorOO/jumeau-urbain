@@ -62,6 +62,38 @@ export const reglagesTournee = {
   dureeParDefautMin: 150,
   arretsMax: 6,
   heureDebutParDefaut: "08:00",
+  /** Une minute d'attente d'un danger élevé (gravité 4) « coûte » autant que 0,3 minute de conduite. */
+  poidsAttenteDanger: 0.3,
+};
+
+/**
+ * Vitesses utiles en km/h par type de voie (feux et carrefours compris). HYPOTHÈSES de départ, pas des mesures :
+ * les trajets GPS des agents les corrigent peu à peu (src/domaine/vitesses.ts).
+ * Zone piétonne : au pas, pour n'y entrer que si l'arrêt s'y trouve.
+ */
+export const vitessesParVoie: Record<string, number> = {
+  motorway: 95, motorway_link: 50,
+  trunk: 70, trunk_link: 45,
+  primary: 36, primary_link: 30,
+  secondary: 32, secondary_link: 28,
+  tertiary: 28, tertiary_link: 25,
+  unclassified: 26,
+  residential: 20,
+  living_street: 10,
+  pedestrian: 5,
+};
+
+export const reglagesApprentissage = {
+  distanceAprioriM: 5000, // poids de l'hypothèse : après 5 km mesurés sur un type de voie, mesure et hypothèse comptent autant
+  ecartMax: 2, // une vitesse apprise reste entre la moitié et le double de l'hypothèse
+  arretMaxS: 90, // immobile plus longtemps : c'est une pause, pas un feu rouge
+  trouMaxS: 15, // au-delà entre deux positions, le signal a été perdu
+  rayonVoieM: 20,
+};
+
+export const reglagesRecalcul = {
+  positionsHorsTrace: 3, // positions GPS de suite loin du tracé avant de recalculer
+  delaiEntreRecalculsS: 15,
 };
 
 export const reglagesCapteur = {

@@ -85,13 +85,14 @@ export function manoeuvres(it: Itineraire, nomDe: (p: Position) => string | null
   return resultat;
 }
 
-/** Projection d'un point sur l'itinéraire, en ne regardant qu'à partir de sMin (l'itinéraire peut repasser au même endroit). */
-export function projeter(it: Itineraire, p: Position, sMin = 0): { s: number; ecartM: number } {
+/** Projection d'un point sur l'itinéraire, entre sMin et sMax seulement (l'itinéraire peut repasser au même endroit). */
+export function projeter(it: Itineraire, p: Position, sMin = 0, sMax = Infinity): { s: number; ecartM: number } {
   const { trace: t, abscisses: a } = it;
   let meilleur = { s: Math.max(0, Math.min(sMin, it.longueur)), ecartM: Infinity };
   const kx = Math.cos(p[1] * RAD) * 111_320, ky = 110_540;
   for (let i = 0; i < t.length - 1; i++) {
     if (a[i + 1] < sMin) continue;
+    if (a[i] > sMax) break;
     const ax = (t[i][0] - p[0]) * kx, ay = (t[i][1] - p[1]) * ky;
     const bx = (t[i + 1][0] - p[0]) * kx, by = (t[i + 1][1] - p[1]) * ky;
     const dx = bx - ax, dy = by - ay;
