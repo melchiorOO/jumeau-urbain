@@ -82,7 +82,7 @@ export function CurseurTemps({ temps }: { temps: ReturnType<typeof useEtatALaDat
   const date = new Date(temps.maintenant + temps.decalage * JOUR);
   const projection = temps.decalage > 0;
   return (
-    <div className="absolute inset-x-2 bottom-8 rounded-[10px] border border-bordure bg-white/95 p-2 sm:p-3 shadow-legere lg:inset-x-auto lg:left-4 lg:w-[min(640px,calc(100%-2rem))]">
+    <div className="absolute inset-x-2 bottom-8 rounded-[12px] border border-bordure bg-white/95 p-2 sm:p-3 shadow-legere lg:inset-x-auto lg:left-4 lg:w-[min(640px,calc(100%-2rem))]">
       <div className="mb-1 flex items-center justify-between gap-2 text-sm">
         <span className="flex items-center gap-1 font-semibold">
           <Clock aria-hidden size={16} />
@@ -107,9 +107,9 @@ export function CurseurTemps({ temps }: { temps: ReturnType<typeof useEtatALaDat
           onChange={(e) => { temps.setLecture(false); temps.setDecalage(Number(e.target.value)); }}
           aria-label="Date affichée sur les 6 derniers mois"
         />
-        <div className="flex flex-[1.4] items-center gap-1 rounded-[10px] border border-dashed border-attention px-1 py-0.5" title="Projection : estimation, pas une prévision certaine">
+        <div className="flex flex-[1.4] items-center gap-1 rounded-[12px] border border-dashed border-attention px-1 py-0.5" title="Projection : estimation, pas une prévision certaine">
           {[7, 30].map((j) => (
-            <button key={j} className={`flex-1 rounded-[8px] px-1 py-0.5 text-xs font-semibold whitespace-nowrap ${temps.decalage === j ? "bg-attention text-white" : "text-[#7a3f06] hover:bg-[#fdf3ea]"}`} onClick={() => { temps.setLecture(false); temps.setDecalage(j); }}>
+            <button key={j} className={`flex-1 rounded-[12px] px-1 py-0.5 text-xs font-semibold whitespace-nowrap ${temps.decalage === j ? "bg-attention text-white" : "text-[#7a3f06] hover:bg-[#fdf3ea]"}`} onClick={() => { temps.setLecture(false); temps.setDecalage(j); }}>
               +{j} j
             </button>
           ))}

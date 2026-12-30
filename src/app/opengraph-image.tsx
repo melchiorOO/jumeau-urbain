@@ -14,11 +14,11 @@ export default function Image() {
   ];
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "linear-gradient(180deg, #FFF0EB 0%, #F7F7FA 55%, #FFFFFF 100%)", padding: 72, fontFamily: "sans-serif" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "space-between", background: "#F5F3EE", padding: 72, fontFamily: "sans-serif" }}>
         <svg width="1200" height="630" viewBox="0 0 1200 630" style={{ position: "absolute", top: 0, left: 0 }}>
           {rues.map(([d, c]) => <path key={d} d={d} stroke={c} strokeWidth="10" fill="none" strokeLinecap="round" opacity="0.55" />)}
-          <circle cx="900" cy="300" r="22" fill="#C8322F" />
-          <circle cx="700" cy="540" r="16" fill="#D9730D" />
+          <circle cx="900" cy="300" r="22" fill="#D92D20" />
+          <circle cx="700" cy="540" r="16" fill="#E8890C" />
         </svg>
         <div style={{ display: "flex", fontSize: 34, fontWeight: 700, color: "#1C1C24" }}>{NOM_PRODUIT}</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

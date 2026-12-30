@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Camera, ImageIcon, MapPin, Send, Check, Pencil, RotateCcw, Search, Sparkles, UserX, ScanFace, Clock } from "lucide-react";
+import { Camera, ImageIcon, MapPin, Send, Check, Pencil, RotateCcw, Search, Images, UserX, ScanFace, Clock } from "lucide-react";
 import { appeler, ErreurAppel } from "@/client/api";
 import { idNavigateur } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
@@ -14,7 +14,7 @@ import { exemplesPhotos } from "@/ia/exemples";
 
 const CartePosition = dynamic(() => import("@/composants/carte/CartePosition").then((m) => m.CartePosition), {
   ssr: false,
-  loading: () => <div className="h-[220px] animate-pulse rounded-[10px] bg-fond-2" />,
+  loading: () => <div className="h-[220px] animate-pulse rounded-[12px] bg-fond-2" />,
 });
 
 const CENTRE_PAR_DEFAUT: [number, number] = [5.4474, 43.5297];
@@ -167,7 +167,7 @@ export function Signaler() {
     <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6 text-lg">
       <Progression etape={etape} />
       {message && (
-        <p role="alert" className="mb-4 rounded-[10px] border border-attention bg-[#fdf3ea] p-3 text-base text-[#7a3f06]">
+        <p role="alert" className="mb-4 rounded-[12px] border border-attention bg-[#fdf3ea] p-3 text-base text-[#7a3f06]">
           {message}
         </p>
       )}
@@ -185,7 +185,7 @@ export function Signaler() {
             <ImageIcon aria-hidden /> Choisir une photo
           </button>
           <button className="bouton-discret w-full text-base" onClick={() => setExemples((x) => !x)} aria-expanded={exemples}>
-            <Sparkles aria-hidden size={18} /> Utiliser une photo d&apos;exemple (démo)
+            <Images aria-hidden size={18} /> Utiliser une photo d&apos;exemple (démo)
           </button>
           {exemples && (
             <ul className="grid grid-cols-3 gap-2" aria-label="Photos d'exemple">
@@ -214,7 +214,7 @@ export function Signaler() {
           <h1 id="t-detail" className="text-2xl">Où est-ce ?</h1>
           {b.apercu && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.apercu} alt="Votre photo" className="max-h-48 w-full rounded-[10px] object-cover" />
+            <img src={b.apercu} alt="Votre photo" className="max-h-48 w-full rounded-[12px] object-cover" />
           )}
           {b.photo && !b.exempleId && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-texte-2">
@@ -391,7 +391,7 @@ function Merci({ reponse, onNouveau }: { reponse: Reponse; onNouveau: () => void
     <section className="space-y-5">
       <h1 className="text-2xl">Merci, votre signalement est enregistré.</h1>
       {reponse.transmisA && (
-        <p className="rounded-[10px] bg-marine-pale p-3">
+        <p className="rounded-[12px] bg-marine-pale p-3">
           Ce problème ne relève pas directement de la mairie : on a transmis à <strong>{reponse.transmisA}</strong>.
           <span className="mt-1 block text-base text-texte-2">Démonstration : aucun message réel n&apos;est envoyé.</span>
         </p>

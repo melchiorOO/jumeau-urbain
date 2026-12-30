@@ -1,7 +1,8 @@
 "use client";
 // « Décider » : trois échelles de temps. Chaque proposition a une raison et trois boutons.
+import { quandDit } from "@/client/dates";
 import { useCallback, useEffect, useState } from "react";
-import { Sparkles, Check, Pencil, X, CalendarDays, CalendarRange, Sun } from "lucide-react";
+import { Route as IconeRoute, Check, Pencil, X, CalendarDays, CalendarRange, Sun } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, type Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
@@ -61,13 +62,13 @@ export function PanneauDecider({ incidents, onIncident, onTrace }: { incidents: 
       <section aria-labelledby="t-auj" className="space-y-3">
         <h2 id="t-auj" className="flex items-center gap-2 text-lg"><Sun aria-hidden size={20} className="text-dore" /> Aujourd&apos;hui</h2>
         {d?.alertes.map((a) => (
-          <p key={a.incidentId} className="rounded-[10px] bg-danger p-2 text-sm text-white">
+          <p key={a.incidentId} className="rounded-[12px] bg-danger p-2 text-sm text-white">
             <button className="font-semibold underline" onClick={() => onIncident(a.incidentId)}>{a.titre}</button> : {a.raison}
           </p>
         ))}
         {!tournee ? (
           <button className="bouton-principal w-full" onClick={proposer} disabled={occupe}>
-            <Sparkles aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
+            <IconeRoute aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
           </button>
         ) : (
           <>
@@ -86,7 +87,7 @@ export function PanneauDecider({ incidents, onIncident, onTrace }: { incidents: 
           <summary className="cursor-pointer font-semibold text-marine">Journal des décisions ({d.decisions.length})</summary>
           <ul className="mt-2 space-y-1">
             {d.decisions.map((x, k) => (
-              <li key={k}>{new Date(x.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · {x.objetType} · <strong>{libelleChoix[x.choix] ?? x.choix}</strong>{x.raison ? ` : ${x.raison}` : ""}</li>
+              <li key={k}>{quandDit(x.date)} · {x.objetType} · <strong>{libelleChoix[x.choix] ?? x.choix}</strong>{x.raison ? ` : ${x.raison}` : ""}</li>
             ))}
           </ul>
         </details>
@@ -111,7 +112,7 @@ function Colonne({ titre, icone, vide, propositions, type, decider, dejaDecide, 
     <section className="space-y-2">
       <h2 className="flex items-center gap-2 text-lg">{icone} {titre}</h2>
       {!propositions && <p className="text-texte-2">Chargement…</p>}
-      {propositions?.length === 0 && <p className="rounded-[10px] bg-fond-2 p-3 text-sm text-texte-2">{vide}</p>}
+      {propositions?.length === 0 && <p className="rounded-[12px] bg-fond-2 p-3 text-sm text-texte-2">{vide}</p>}
       <ul className="space-y-2">
         {propositions?.map((p) => {
           const fait = dejaDecide(p.id);

@@ -14,7 +14,7 @@ async function Liste() {
     <>
       <h2>Données ouvertes utilisées pour {nom}</h2>
       <p>Téléchargées une fois et enregistrées dans le projet : le site ne dépend pas de ces services pour fonctionner.</p>
-      <div className="mt-4 overflow-x-auto rounded-[10px] border border-bordure">
+      <div className="mt-4 overflow-x-auto rounded-[12px] border border-bordure">
         <table className="w-full text-left text-sm">
           <thead className="bg-fond-2 text-texte-2"><tr><th className="p-3">Source</th><th className="p-3">Licence</th><th className="p-3 whitespace-nowrap">Récupérée le</th></tr></thead>
           <tbody>

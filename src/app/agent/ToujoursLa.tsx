@@ -78,7 +78,7 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
   const pile = "apparait fixed inset-x-3 bottom-[7.5rem] z-30 mx-auto max-w-[480px]";
   if (message && !candidat)
     return (
-      <p role="status" className={`${pile} flex items-center gap-3 rounded-[22px] bg-dock p-4 font-semibold text-white shadow-forte`}>
+      <p role="status" className={`${pile} flex items-center gap-3 rounded-[28px] bg-dock p-4 font-semibold text-white shadow-forte`}>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-correct"><Check aria-hidden size={18} /></span>
         {message}
       </p>
@@ -86,12 +86,11 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
   if (!candidat) return null;
   return (
     <section role="dialog" aria-labelledby="t-toujours" className={pile}>
-      <span aria-hidden className="absolute inset-x-6 -bottom-2 h-6 rounded-b-[22px] bg-dock/40" />
-      <span aria-hidden className="absolute inset-x-3 -bottom-1 h-6 rounded-b-[22px] bg-dock/70" />
-      <div className="relative space-y-3 overflow-hidden rounded-[24px] bg-dock p-4 text-white shadow-forte">
-        <span aria-hidden className="pointer-events-none absolute -top-14 -right-8 h-36 w-36 rounded-full bg-corail/30 blur-3xl" />
+      <span aria-hidden className="absolute inset-x-6 -bottom-2 h-6 rounded-b-[28px] bg-dock/40" />
+      <span aria-hidden className="absolute inset-x-3 -bottom-1 h-6 rounded-b-[28px] bg-dock/70" />
+      <div className="relative space-y-3 rounded-[28px] bg-dock p-4 text-white shadow-forte">
         <p className="flex items-center gap-2 text-sm text-white/70">
-          <span className="relative flex h-2.5 w-2.5"><span className="absolute inset-0 animate-ping rounded-full bg-corail" /><span className="relative h-2.5 w-2.5 rounded-full bg-corail" /></span>
+          <span className="h-2.5 w-2.5 rounded-full bg-corail" />
           À {Math.round(candidat.d)} m de vous{etat?.simulee ? " · trajet simulé" : ""}
         </p>
         <div>

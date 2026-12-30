@@ -71,10 +71,10 @@ html {
 }
 
 @utility bouton {
-  @apply inline-flex items-center justify-center gap-2 rounded-[25px] px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility bouton-principal {
-  @apply bouton bg-corail text-marine shadow-lueur hover:bg-corail-fonce;
+  @apply bouton bg-corail text-marine hover:bg-corail-fonce;
 }
 @utility bouton-secondaire {
   @apply bouton border-2 border-transparent bg-marine-pale text-marine hover:bg-[#e2e2e9];
@@ -89,7 +89,7 @@ html {
   @apply rounded-[18px] border border-bordure/70 bg-white shadow-legere;
 }
 @utility champ {
-  @apply w-full rounded-[14px] border-2 border-transparent bg-fond-2 px-4 py-3 text-texte focus:border-marine focus:bg-white focus:outline-none;
+  @apply w-full rounded-[12px] border-2 border-transparent bg-fond-2 px-4 py-3 text-texte focus:border-marine focus:bg-white focus:outline-none;
 }
 /* Surface « verre » posée sur la carte (style Plans). */
 @utility verre {

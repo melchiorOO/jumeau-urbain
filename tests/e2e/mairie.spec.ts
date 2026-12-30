@@ -23,7 +23,7 @@ test("la mairie voit le jumeau, propose une tournée, la modifie et la valide", 
   await expect(page.getByText(/Tournée validée/)).toBeVisible();
   await menu.getByRole("button", { name: "Historique" }).click();
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
-  await expect(page.getByText(/Étudier une réfection/).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: /étudier une réfection/ })).toBeVisible();
   await expect(page.getByText(/Prise en charge|Alerte astreinte|Passage/).first()).toBeVisible();
 });
 

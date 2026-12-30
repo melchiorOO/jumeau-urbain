@@ -92,7 +92,7 @@ function Agent() {
 
       {/* Barre flottante du haut : service, position, état du réseau. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col gap-2 md:left-auto md:w-[380px]">
-        <div className="verre pointer-events-auto flex items-center gap-2 rounded-[20px] p-1.5">
+        <div className="verre pointer-events-auto flex items-center gap-2 rounded-[28px] p-1.5">
           <select className="champ min-h-12 flex-1 border-0 bg-transparent py-2 text-base font-semibold" value={service} onChange={(e) => changerService(e.target.value)} aria-label="Mon service">
             <option value="tous">Tous les services</option>
             {categories.map((c) => <option key={c.code} value={c.code}>{c.court}</option>)}
@@ -106,7 +106,7 @@ function Agent() {
           )}
         </div>
         <BadgeDemo className="pointer-events-auto self-start shadow-legere" />
-        <div className="pointer-events-auto overflow-hidden rounded-[16px] shadow-moyenne empty:hidden">
+        <div className="pointer-events-auto overflow-hidden rounded-[12px] shadow-moyenne empty:hidden">
           <BandeauFileAttente onEnvoye={rafraichir} />
           {pos.erreur && <p role="alert" className="bg-[#fff6e8] px-3 py-2 text-sm text-[#7a3f06]">{pos.erreur}</p>}
           {erreur && <p role="alert" className="bg-[#fff6e8] px-3 py-2 text-sm text-[#7a3f06]">Réseau perdu : {erreur}. Les actions reprendront quand il reviendra.</p>}

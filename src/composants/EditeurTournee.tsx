@@ -97,8 +97,7 @@ export function EditeurTournee({
   return (
     <div className="space-y-4">
       {/* Billet de tournée : les trois chiffres d'abord, en grand. */}
-      <section aria-label="Résumé de la tournée" className="relative overflow-hidden rounded-[22px] bg-dock p-4 text-white shadow-forte">
-        <span aria-hidden className="pointer-events-none absolute -top-16 -right-10 h-40 w-40 rounded-full bg-corail/25 blur-3xl" />
+      <section aria-label="Résumé de la tournée" className="rounded-[18px] bg-dock p-4 text-white">
         <p className="text-sm text-white/70">{tournee.equipe} · départ {r.arrets[0]?.arriveeEstimee ? `vers ${r.arrets[0].arriveeEstimee}` : ""}</p>
         <dl className="mt-2 grid grid-cols-3 gap-2">
           <div><dd className="chiffres text-3xl font-bold">{r.arrets.length}</dd><dt className="text-xs text-white/70">arrêts</dt></div>
@@ -120,9 +119,9 @@ export function EditeurTournee({
         </div>
       )}
       {r.distancesApproximatives && (
-        <p className="flex gap-2 rounded-[14px] bg-fond-2 p-2.5 text-sm text-texte-2"><Info aria-hidden size={16} className="mt-0.5 shrink-0" />Certaines distances sont estimées à vol d&apos;oiseau × 1,3.</p>
+        <p className="flex gap-2 rounded-[12px] bg-fond-2 p-2.5 text-sm text-texte-2"><Info aria-hidden size={16} className="mt-0.5 shrink-0" />Certaines distances sont estimées à vol d&apos;oiseau × 1,3.</p>
       )}
-      {r.arrets.length === 0 && <p className="rounded-[14px] bg-fond-2 p-3 text-texte-2">Aucun arrêt : rien à traiter pour ces réglages.</p>}
+      {r.arrets.length === 0 && <p className="rounded-[12px] bg-fond-2 p-3 text-texte-2">Aucun arrêt : rien à traiter pour ces réglages.</p>}
 
       {/* Les arrêts en frise : heure, icône du type, raison. */}
       <ol className="relative">
@@ -140,7 +139,7 @@ export function EditeurTournee({
                   <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-marine px-1 text-[11px] font-bold text-white ring-2 ring-white">{a.ordre}</span>
                 </span>
               </span>
-              <div className="min-w-0 rounded-[16px] bg-fond-2/70 p-3">
+              <div className="min-w-0 rounded-[12px] bg-fond-2/70 p-3">
                 <div className="flex items-start gap-2">
                   <button className={`min-w-0 flex-1 text-left font-semibold leading-snug hover:underline ${grand ? "text-lg" : ""}`} onClick={() => onIncident?.(a.incidentId)}>
                     {i?.description ?? "Incident"}
@@ -183,7 +182,7 @@ export function EditeurTournee({
           <button className="bouton-secondaire" disabled={occupe} onClick={() => decider("refuser")}><X aria-hidden /> Refuser</button>
         </div>
       ) : (
-        <p className={`rounded-[16px] p-3 text-center font-semibold ${tournee.statut === "validee" ? "bg-[#e6f6ec] text-correct" : "bg-fond-2 text-texte-2"}`}>
+        <p className={`rounded-[12px] p-3 font-semibold ${tournee.statut === "validee" ? "bg-[#e6f6ec] text-correct" : "bg-fond-2 text-texte-2"}`}>
           {tournee.statut === "validee" ? "Tournée validée : elle est sur le téléphone de l'agent." : "Tournée refusée."}
         </p>
       )}

@@ -1,5 +1,6 @@
 "use client";
 // À vérifier et rejetés : cas douteux (confiance basse, capteur, « peut-être réparé ») et contenus écartés.
+import { quandDit } from "@/client/dates";
 import { useEffect, useState } from "react";
 import { appeler } from "@/client/api";
 import type { IncidentVueAgent } from "@/client/useJumeau";
@@ -41,7 +42,7 @@ export function PanneauAVerifier({ incidents, onIncident, onChange }: { incident
               <span>
                 <span className="font-semibold">{r.traitement === "police" ? "Relève de la police" : "Photo écartée"}</span>
                 <span className="block text-texte-2">{r.motif ?? ""} {r.texte ? `« ${r.texte} »` : ""}</span>
-                <span className="block text-xs text-texte-2">{new Date(r.creeLe).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                <span className="block text-xs text-texte-2">{quandDit(r.creeLe)}</span>
               </span>
             </li>
           ))}

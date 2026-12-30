@@ -131,7 +131,7 @@ export function PanneauDev() {
         <p className="mt-2 text-sm text-texte-2">Sur ce PC et le réseau de la maison, pas de code. À travers le lien téléphone (« npm run telephone »), les codes agent et mairie restent demandés.</p>
       </section>
 
-      <section aria-labelledby="t-cle" className="rounded-[22px] bg-fond-2 p-4">
+      <section aria-labelledby="t-cle" className="rounded-[18px] bg-fond-2 p-4">
         <h2 id="t-cle" className="flex items-center gap-2 text-lg"><KeyRound aria-hidden size={20} /> Clé de l&apos;IA</h2>
         {refus ? (
           <p role="alert" className="mt-2 text-danger">{refus}</p>
@@ -181,7 +181,7 @@ export function PanneauDev() {
         )}
         {message && <p role="status" className="mt-3 text-sm font-semibold">{message}</p>}
         {test && (
-          <div role="status" className={`mt-3 rounded-[16px] p-3 text-sm ${test.resultat.erreur || test.resultat.simulee ? "bg-[#fff6e8] text-[#7a3f06]" : "bg-[#e6f6ec] text-[#145c33]"}`}>
+          <div role="status" className={`mt-3 rounded-[12px] p-3 text-sm ${test.resultat.erreur || test.resultat.simulee ? "bg-[#fff6e8] text-[#7a3f06]" : "bg-[#e6f6ec] text-[#145c33]"}`}>
             {test.resultat.erreur ? (
               <p><b>Échec :</b> {test.resultat.erreur}</p>
             ) : (

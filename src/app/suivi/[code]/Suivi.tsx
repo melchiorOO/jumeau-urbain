@@ -1,5 +1,6 @@
 "use client";
 // Suivi habitant : étapes et messages. Les notifications apparaissent ici (aucun message réel n'est envoyé).
+import { quandDit } from "@/client/dates";
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Circle } from "lucide-react";
@@ -63,7 +64,7 @@ export function Suivi({ params }: { params: Promise<{ code: string }> }) {
               <ul className="space-y-2 text-base">
                 {d.notifications.map((n, i) => (
                   <li key={i}>
-                    <span className="text-texte-2">{new Date(n.date).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })} · </span>
+                    <span className="text-texte-2">{quandDit(n.date)} · </span>
                     {n.texte}
                   </li>
                 ))}

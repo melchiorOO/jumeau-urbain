@@ -119,14 +119,14 @@ export function PanneauJumeau(p: {
             const Icone = iconeDe(i.categorie);
             return (
               <li key={i.id}>
-                <button className="group flex w-full items-center gap-3 rounded-[14px] p-2 text-left transition-colors hover:bg-fond-2" onClick={() => p.onIncident(i.id)}>
+                <button className="group flex w-full items-center gap-3 rounded-[12px] p-2 text-left transition-colors hover:bg-fond-2" onClick={() => p.onIncident(i.id)}>
                   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-white shadow-legere" style={{ background: couleurGravite(i.gravite) }}><Icone aria-hidden size={18} strokeWidth={2.2} /></span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-semibold">{i.description}</span>
                     <span className="block truncate text-sm text-texte-2">{i.libelleCategorie} · gravité {i.gravite} · {i.fraicheur}</span>
                   </span>
                   <span className="chiffres shrink-0 text-sm font-bold" style={{ color: couleurScore(i.score) }}>{i.score}</span>
-                  <ChevronRight aria-hidden size={16} className="shrink-0 text-texte-2 transition-transform group-hover:translate-x-0.5" />
+                  <ChevronRight aria-hidden size={16} className="shrink-0 text-texte-2" />
                 </button>
               </li>
             );
@@ -142,7 +142,7 @@ export function PanneauJumeau(p: {
 
 function Chiffre({ valeur, libelle, couleur }: { valeur: number; libelle: string; couleur?: string }) {
   return (
-    <div className="rounded-[16px] bg-fond-2 px-3 py-2.5">
+    <div className="rounded-[12px] bg-fond-2 px-3 py-2.5">
       <dd className="chiffres text-2xl font-bold" style={{ color: couleur }}>{valeur}</dd>
       <dt className="text-xs text-texte-2">{libelle}</dt>
     </div>
@@ -154,7 +154,7 @@ function Legende() {
     <li className="flex items-center gap-2"><span className="inline-block h-1.5 w-6 rounded-full" style={{ background: c }} />{t}</li>
   );
   return (
-    <details className="rounded-[16px] bg-fond-2 p-3 text-sm">
+    <details className="rounded-[12px] bg-fond-2 p-3 text-sm">
       <summary className="cursor-pointer font-semibold">Légende</summary>
       <ul className="mt-2 space-y-1">
         <li className="flex items-center gap-2"><span className="inline-block h-4 w-6 rounded-full bg-gradient-to-r from-[#a0dc3c] via-[#ffd60a] to-[#ff453a]" />Chaleur : où le danger se concentre</li>

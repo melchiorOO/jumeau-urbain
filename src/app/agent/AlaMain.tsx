@@ -46,7 +46,7 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
         <h2 className="text-xl">À la main</h2>
         <p className="text-texte-2">Choisissez jusqu&apos;à {MAX_ARRETS} arrêts {position ? "autour de vous" : "autour du centre-ville"} ; l&apos;ordre le plus court est calculé pour vous.</p>
       </div>
-      {proches.length === 0 && <p className="rounded-[16px] bg-fond-2 p-4">Rien d&apos;ouvert dans un rayon de 1,5 km.</p>}
+      {proches.length === 0 && <p className="rounded-[12px] bg-fond-2 p-4">Rien d&apos;ouvert dans un rayon de 1,5 km.</p>}
       <ul className="space-y-2">
         {proches.map(({ i, d }) => {
           const Icone = iconeDe(i.categorie);

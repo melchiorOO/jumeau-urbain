@@ -1,5 +1,6 @@
 "use client";
 // Fiche incident (agent et mairie) : photo, type, gravité, explication, organisme, histoire du lieu, actions.
+import { quandDit } from "@/client/dates";
 import { toast } from "sonner";
 import { libellesEvenement } from "@/domaine/evenements";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -28,7 +29,7 @@ interface Detail {
 
 
 
-export const dateCourte = (d: string) => new Date(d).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+export const dateCourte = (d: string) => quandDit(d);
 
 export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: string; onFermer: () => void; onChange?: () => void; grand?: boolean }) {
   const [d, setD] = useState<Detail | null>(null);
@@ -120,32 +121,32 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
 
       {d.photo && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={d.photo} alt={`Photo : ${i.description}`} className="max-h-56 w-full rounded-[10px] bg-fond-2 object-contain" />
+        <img src={d.photo} alt={`Photo : ${i.description}`} className="max-h-56 w-full rounded-[12px] bg-fond-2 object-contain" />
       )}
       {d.photoReparation && (
         <figure>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={d.photoReparation} alt="Photo après réparation" className="max-h-40 w-full rounded-[10px] bg-fond-2 object-contain" />
+          <img src={d.photoReparation} alt="Photo après réparation" className="max-h-40 w-full rounded-[12px] bg-fond-2 object-contain" />
           <figcaption className="text-sm text-texte-2">Après réparation</figcaption>
         </figure>
       )}
 
       <dl className="grid grid-cols-2 gap-3">
-        <div className="rounded-[10px] bg-fond-2 p-3">
+        <div className="rounded-[12px] bg-fond-2 p-3">
           <dt className="text-sm text-texte-2">Gravité</dt>
           <dd className="text-2xl font-bold" style={{ color: couleurGravite(i.gravite) }}>{i.gravite}<span className="text-base font-semibold"> / 5</span></dd>
           <dd className="text-sm">{libellesGravite[i.gravite]}</dd>
         </div>
-        <div className="rounded-[10px] bg-fond-2 p-3">
+        <div className="rounded-[12px] bg-fond-2 p-3">
           <dt className="text-sm text-texte-2">Priorité</dt>
           <dd className="text-2xl font-bold" style={{ color: couleurScore(i.score) }}>{i.score}<span className="text-base font-semibold"> / 100</span></dd>
           <dd className="text-sm">{i.nbSignalements} signalement{i.nbSignalements > 1 ? "s" : ""}</dd>
         </div>
       </dl>
-      <p className="rounded-[10px] border-l-4 border-marine bg-marine-pale p-3">{i.explication}</p>
+      <p className="rounded-[12px] bg-marine-pale p-3">{i.explication}</p>
       {i.raisonGravite && <p className="text-sm text-texte-2">Gravité : {i.raisonGravite}</p>}
       {i.gravite >= 5 && ouvert && (
-        <p className="flex items-center gap-2 rounded-[10px] bg-danger p-3 font-semibold text-white"><AlertTriangle aria-hidden /> Danger immédiat : alerte envoyée à l&apos;astreinte (simulée).</p>
+        <p className="flex items-center gap-2 rounded-[12px] bg-danger p-3 font-semibold text-white"><AlertTriangle aria-hidden /> Danger immédiat : alerte envoyée à l&apos;astreinte (simulée).</p>
       )}
 
       <dl className="space-y-1 text-sm">

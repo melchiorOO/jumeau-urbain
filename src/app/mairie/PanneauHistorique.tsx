@@ -1,5 +1,6 @@
 "use client";
 // Historique : la carte se réduit, la liste des actions réalisées s'affiche, jour par jour.
+import { heureDite, jourDit } from "@/client/dates";
 import { useEffect, useMemo, useState } from "react";
 import { Wrench, Hand, Send, CalendarCheck, XCircle, Pencil, RotateCcw, Eye, EyeOff, BellRing, CircleHelp, Repeat2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -39,7 +40,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
     const liste = (actions ?? []).filter((a) => !types || types.includes(a.type));
     const groupes = new Map<string, Action[]>();
     for (const a of liste) {
-      const j = new Date(a.date).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+      const j = jourDit(a.date);
       groupes.set(j, [...(groupes.get(j) ?? []), a]);
     }
     return [...groupes.entries()];
@@ -50,7 +51,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl">Historique</h1>
-          <p className="text-sm text-texte-2">Les actions réalisées, des plus récentes aux plus anciennes. {resolus} incidents réparés au total : ils restent sur la carte, en vert.</p>
+          <p className="text-sm text-texte-2">{resolus} incidents réparés au total, en vert sur la carte.</p>
         </div>
         <div role="radiogroup" aria-label="Type d'action" className="flex gap-1 rounded-full bg-fond-2 p-1 text-sm font-semibold">
           {familles.map((f) => (
@@ -64,9 +65,10 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
           <h2 id="t-rep" className="flex items-center gap-2 text-base"><Repeat2 aria-hidden size={18} className="text-attention" /> Pannes répétées : étudier une réfection</h2>
           <ul className="mt-1 space-y-1 text-sm">
             {repetees.map((p) => (
-              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre}</button> <span className="text-texte-2">· {p.raison}</span></li>
+              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre.replace(/^Étudier une réfection\s*:\s*/, "")}</button> <span className="text-texte-2">· {p.raison.split(/\.\s*Coûts/)[0]}</span></li>
             ))}
           </ul>
+          <p className="mt-2 text-xs text-texte-2">Coûts à renseigner : hypothèses de l&apos;équipe, à remplacer par les chiffres de la mairie.</p>
         </section>
       )}
 
@@ -87,7 +89,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
                       <span className="min-w-0 flex-1">
                         <span className="block truncate"><span className="font-semibold">{libellesEvenement[a.type] ?? a.type}</span> · {a.description}</span>
                         <span className="block text-xs text-texte-2">
-                          {new Date(a.date).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · par {auteurs[a.auteur] ?? a.auteur}
+                          {heureDite(a.date)} · par {auteurs[a.auteur] ?? a.auteur}
                           {a.origine === "synthetique" && " · démo"}
                         </span>
                       </span>

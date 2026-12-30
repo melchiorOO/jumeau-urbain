@@ -42,7 +42,7 @@ export function FicheTroncon({ id, sante, incidents, onFermer, onIncident }: { i
         </div>
         <button className="bouton-discret" onClick={onFermer} aria-label="Fermer"><X aria-hidden /></button>
       </header>
-      <div className="rounded-[10px] bg-fond-2 p-4">
+      <div className="rounded-[12px] bg-fond-2 p-4">
         <p className="text-sm text-texte-2">Indice de santé</p>
         <p className="text-3xl font-bold" style={{ color: couleur }}>{sante?.sante ?? "Non observé"}{sante?.sante !== null && sante && <span className="text-lg"> / 100</span>}</p>
         {!sante && <p className="mt-1 text-sm">Aucune donnée sur cette rue : on ne sait pas si elle est en bon état.</p>}

@@ -1,7 +1,8 @@
 "use client";
 // Tournées : proposer celle du jour, la prévisualiser (le reste de la carte s'efface), la valider.
+import { quandDit } from "@/client/dates";
 import { useCallback, useEffect, useState } from "react";
-import { Sparkles, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { Route as IconeRoute, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, km, duree, type Tournee, type traceDe } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
@@ -56,10 +57,10 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
       <h1 className="text-2xl">Tournées</h1>
       <form onSubmit={creer} className="space-y-3">
         <button className="bouton-principal w-full py-4 text-lg" disabled={occupe}>
-          <Sparkles aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
+          <IconeRoute aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
         </button>
-        <p className="text-center text-sm text-texte-2">{dureeH.toString().replace(".", ",")} h au plus, 6 arrêts au plus : les urgences d&apos;abord, puis ce qui est sur le chemin.</p>
-        <details className="rounded-[16px] bg-fond-2 p-3">
+        <p className="text-sm text-texte-2">{dureeH.toString().replace(".", ",")} h au plus, 6 arrêts au plus : les urgences d&apos;abord, puis ce qui est sur le chemin.</p>
+        <details className="rounded-[12px] bg-fond-2 p-3">
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden size={16} /> Réglages</summary>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
             <label>Équipe<input className="champ mt-1 bg-white py-2" value={equipe} onChange={(e) => setEquipe(e.target.value)} maxLength={40} /></label>
@@ -83,9 +84,9 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
                   <button className="carte group flex w-full items-center gap-3 p-3 text-left transition-shadow hover:shadow-moyenne" onClick={() => setChoisie(t)}>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2"><span className="font-semibold">{t.equipe}</span><span className={`etiquette ${classe}`}>{libelle}</span></span>
-                      <span className="chiffres block text-sm text-texte-2">{t.actuelle.arrets.length} arrêts · {km(t.actuelle.distanceTotaleM)} · {duree(t.actuelle.dureeTotaleMin)} · {new Date(t.creeLe).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</span>
+                      <span className="chiffres block text-sm text-texte-2">{t.actuelle.arrets.length} arrêts · {km(t.actuelle.distanceTotaleM)} · {duree(t.actuelle.dureeTotaleMin)} · {quandDit(t.creeLe)}</span>
                     </span>
-                    <ChevronRight aria-hidden size={18} className="text-texte-2 transition-transform group-hover:translate-x-0.5" />
+                    <ChevronRight aria-hidden size={18} className="text-texte-2" />
                   </button>
                 </li>
               );

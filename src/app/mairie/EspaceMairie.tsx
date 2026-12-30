@@ -123,16 +123,16 @@ function Mairie() {
           <button
             key={id}
             onClick={() => { setIncidentChoisi(null); setTronconChoisi(null); changerVue(id); }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[16px] px-3 py-2 text-sm font-semibold transition-colors lg:flex-none lg:flex-col lg:gap-1 lg:px-1 lg:py-2.5 lg:text-[11px] ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
+            className={`flex flex-1 items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-sm font-semibold transition-colors lg:flex-none lg:flex-col lg:gap-1 lg:px-1 lg:py-2.5 lg:text-[11px] ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
             aria-current={vue === id ? "page" : undefined}
           >
-            <span className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${vue === id ? "bg-corail text-marine shadow-lueur" : ""}`}><Icone aria-hidden size={19} /></span>
+            <span className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${vue === id ? "bg-corail text-marine" : ""}`}><Icone aria-hidden size={19} /></span>
             {libelle}
           </button>
         ))}
       </nav>
       <section aria-label="Panneau" className={`order-2 min-h-0 shrink-0 overflow-y-auto border-bordure bg-white transition-[width] duration-300 ease-out lg:order-none lg:max-h-none lg:border-r ${vue === "historique" && !incidentChoisi ? "max-h-[62svh] lg:w-[min(760px,58vw)]" : "max-h-[45svh] lg:w-[420px]"}`}>
-        {erreur && <p role="alert" className="m-3 rounded-[10px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
+        {erreur && <p role="alert" className="m-3 rounded-[12px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
         {!charge && !erreur && <p className="p-4 text-texte-2">Chargement des incidents…</p>}
         {charge && panneau()}
       </section>
