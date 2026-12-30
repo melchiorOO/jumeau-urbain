@@ -137,7 +137,7 @@ function Agent() {
       />
 
       {choisi && (
-        <div className="fixed inset-0 z-[60] overflow-y-auto bg-white md:inset-y-3 md:right-3 md:left-auto md:w-[460px] md:rounded-[28px] md:shadow-forte" role="dialog" aria-label="Fiche incident">
+        <div className="monte fixed inset-0 z-[60] overflow-y-auto bg-white md:inset-y-3 md:right-3 md:left-auto md:w-[460px] md:rounded-[28px] md:shadow-forte" role="dialog" aria-label="Fiche incident">
           <FicheIncident key={choisi} id={choisi} grand onFermer={() => setChoisi(null)} onChange={() => { rafraichir(); chargerTournee().catch(() => undefined); }} />
         </div>
       )}

@@ -168,3 +168,12 @@
   transition: rotate var(--duree) var(--courbe-douce);
 }
 .dock-plus[data-ouvert] { rotate: 135deg; }
+
+/* Transparence réduite ou contraste renforcé demandés par le téléphone : les surfaces « verre » deviennent pleines. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .verre {
+    background: #ffffff;
+    backdrop-filter: none;
+    border-color: var(--color-bordure);
+  }
+}

@@ -59,7 +59,6 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
         <button className="bouton-principal w-full py-4 text-lg" disabled={occupe}>
           <IconeRoute aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
         </button>
-        <p className="text-sm text-texte-2">{dureeH.toString().replace(".", ",")} h au plus, 6 arrêts au plus : les urgences d&apos;abord, puis ce qui est sur le chemin.</p>
         <details className="rounded-[12px] bg-fond-2 p-3">
           <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden size={16} /> Réglages</summary>
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">

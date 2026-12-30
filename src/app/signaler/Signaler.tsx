@@ -98,7 +98,7 @@ export function Signaler() {
     navigator.geolocation.getCurrentPosition(
       (p) => {
         garder({ ...base, position: [p.coords.longitude, p.coords.latitude], source: "navigateur" });
-        setPositionInfo(`Position détectée (précision ${Math.round(p.coords.accuracy)} m). Déplacez le repère si besoin.`);
+        setPositionInfo("Déplacez le repère si besoin.");
       },
       () => {
         garder({ ...base, position: base.position ?? CENTRE_PAR_DEFAUT, source: base.position ? base.source : "manuelle" });

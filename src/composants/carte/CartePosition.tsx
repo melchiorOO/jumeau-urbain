@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { chargerMaplibre, styleDeFond, ATTRIBUTION } from "./maplibre";
+import { peindreTheme, themeActif } from "./themes";
 
 export function CartePosition({ position, onChange, hauteur = 220 }: { position: [number, number]; onChange: (p: [number, number]) => void; hauteur?: number }) {
   const conteneur = useRef<HTMLDivElement>(null);
@@ -21,6 +22,7 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
         const [m, fond] = await Promise.all([chargerMaplibre(), styleDeFond()]);
         if (annule || !conteneur.current) return;
         const c = new m.Map({ container: conteneur.current, style: fond.style, center: position, zoom: 16.5, attributionControl: false });
+        c.on("load", () => peindreTheme(c, themeActif()));
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
         c.addControl(new m.NavigationControl({ showCompass: false }), "top-right");
         const r = new m.Marker({ draggable: true, color: "#FF7A59" }).setLngLat(position).addTo(c);
