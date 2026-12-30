@@ -20,7 +20,7 @@ Données OpenStreetMap © les contributeurs d'OpenStreetMap, sous licence ODbL.
 ## Manques connus
 - Hôpitaux : FINESS non intégré dans cette version, positions tirées d'OpenStreetMap.
 - Rues : voies de service, chemins et pistes non chargés (seulement les voies circulées et piétonnes).
-- Sens uniques : repris d'OpenStreetMap, non vérifiés sur place.
+- Sens uniques, limitations de vitesse et voies privées : repris d'OpenStreetMap, non vérifiés sur place. Limitation absente quand elle est inconnue.
 
 ## À compléter par la ville
 - `organismes.json` : contacts laissés vides exprès. Les règles de répartition entre la commune, l'intercommunalité et le département sont des **hypothèses** (`a_confirmer: true`).

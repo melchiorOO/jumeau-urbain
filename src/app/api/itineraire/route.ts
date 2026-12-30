@@ -11,8 +11,9 @@ export const POST = route(async (request) => {
       tourneeId: z.string().uuid(),
       position: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
       restants: z.array(z.string().uuid()).max(80),
+      cap: z.number().min(0).max(360).optional(), // sens de marche, si le véhicule roule
     }),
   );
   limiter(`itineraire:${d.tourneeId}`, 60, 600_000);
-  return ok(await recalculer(d.tourneeId, d.position, d.restants));
+  return ok(await recalculer(d.tourneeId, d.position, d.restants, d.cap));
 });

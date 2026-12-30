@@ -1,7 +1,8 @@
 // Réseau des tronçons : chemin le plus RAPIDE (Dijkstra, coût en secondes), sens uniques compris (section 7.2).
 // Repli explicite : distance à vol d'oiseau × 1,3 quand deux points ne sont pas reliés.
-import { reglagesTournee, vitessesParVoie } from "../config/reglages";
-import { distanceM, distancePointLigneM, type Position } from "./geo";
+import { reglagesAcces, reglagesLimitation, reglagesRecalcul, reglagesTournee, vitessesParVoie } from "../config/reglages";
+import { distanceM, distancePointLigneM, longueurLigneM, pointSurLigne, projeterSurLigne, type Position } from "./geo";
+import { cap, ecartCap } from "./navigation";
 
 export interface TronconGraphe {
   id: string;
@@ -11,18 +12,45 @@ export interface TronconGraphe {
   longueur_m: number;
   coords: Position[];
   categorie?: string; // type de voie ; absent : vitesse moyenne en ville
+  limite_kmh?: number; // limitation de vitesse connue
+  acces_restreint?: boolean; // voie privée ou interdite aux véhicules : seulement si l'arrêt s'y trouve
+}
+
+/** Place exacte d'un point sur le réseau : un tronçon et une fraction de sa longueur (0 = début, 1 = fin). */
+export interface Acces {
+  troncon: number;
+  f: number;
+  point: Position;
+  distance: number; // du point à la rue, en mètres
+}
+
+/** Une façon de quitter un accès, ou d'y arriver, par un bout de son tronçon. */
+interface Bout {
+  noeud: string;
+  part: number; // fraction du tronçon à parcourir
+  inverse: boolean; // parcouru de la fin vers le début
+}
+
+/** De combien une limitation connue accélère (route à 80) ou ralentit (zone 30) un type de voie. 1 : comme l'hypothèse. */
+export function facteurLimitation(categorie: string | undefined, limiteKmh: number | undefined): number {
+  const hypothese = vitessesParVoie[categorie ?? ""];
+  if (!hypothese || !limiteKmh) return 1;
+  const reference = reglagesLimitation.referenceKmh[categorie!] ?? reglagesLimitation.referenceVilleKmh;
+  return limiteKmh >= reference ? limiteKmh / reference : Math.min(1, (reglagesLimitation.partUtile * limiteKmh) / hypothese);
 }
 
 interface Arc {
   vers: string;
   longueur: number;
   duree: number; // secondes
+  cout: number; // ce que Dijkstra minimise : la durée, très alourdie sur une voie à accès restreint
   troncon: number; // index dans la liste des tronçons
   inverse: boolean;
 }
 
-/** Un pas de Dijkstra : `duree` (secondes) est le coût minimisé, `distance` (mètres) l'accompagne. */
+/** Un pas de Dijkstra : `cout` est minimisé, `duree` (secondes) et `distance` (mètres) l'accompagnent. */
 export interface Etape {
+  cout: number;
   duree: number;
   distance: number;
   precedent: { noeud: string; arc: Arc } | null;
@@ -31,8 +59,8 @@ export interface Etape {
 export class Graphe {
   readonly noeuds = new Map<string, Position>();
   private arcs = new Map<string, Arc[]>();
-  private grille = new Map<string, string[]>(); // index spatial des nœuds, cases d'environ 200 m
-  private grilleTroncons = new Map<string, number[]>();
+  private grilleTroncons = new Map<string, number[]>(); // index spatial des tronçons, cases d'environ 200 m
+  private durees: number[] = []; // secondes pour parcourir chaque tronçon
   private principaux = new Set<string>(); // nœuds d'où l'on peut aller partout et revenir
   constructor(readonly troncons: TronconGraphe[]) {
     troncons.forEach((t, i) => {
@@ -40,8 +68,8 @@ export class Graphe {
       const fin = t.coords[t.coords.length - 1];
       this.ajouterNoeud(t.de, debut);
       this.ajouterNoeud(t.a, fin);
-      if (t.sens_unique !== -1) this.ajouterArc(t.de, { vers: t.a, longueur: t.longueur_m, duree: 0, troncon: i, inverse: false });
-      if (t.sens_unique !== 1) this.ajouterArc(t.a, { vers: t.de, longueur: t.longueur_m, duree: 0, troncon: i, inverse: true });
+      if (t.sens_unique !== -1) this.ajouterArc(t.de, { vers: t.a, longueur: t.longueur_m, duree: 0, cout: 0, troncon: i, inverse: false });
+      if (t.sens_unique !== 1) this.ajouterArc(t.a, { vers: t.de, longueur: t.longueur_m, duree: 0, cout: 0, troncon: i, inverse: true });
       const cases = new Set(t.coords.map((c) => this.cle(c)));
       for (const k of cases) {
         const l = this.grilleTroncons.get(k) ?? [];
@@ -55,8 +83,15 @@ export class Graphe {
 
   /** Change les vitesses (km/h par type de voie) : les durées de tout le réseau suivent. */
   reglerVitesses(kmh: Record<string, number>) {
-    for (const arcs of this.arcs.values())
-      for (const a of arcs) a.duree = a.longueur / ((kmh[this.troncons[a.troncon].categorie ?? ""] ?? reglagesTournee.vitesseMoyenneKmh) / 3.6);
+    this.durees = this.troncons.map((t) => {
+      if (t.acces_restreint) return t.longueur_m / (reglagesAcces.vitesseKmh / 3.6);
+      const v = (kmh[t.categorie ?? ""] ?? reglagesTournee.vitesseMoyenneKmh) * facteurLimitation(t.categorie, t.limite_kmh);
+      return t.longueur_m / (Math.min(v, t.limite_kmh ?? Infinity) / 3.6);
+    });
+    for (const arcs of this.arcs.values()) for (const a of arcs) {
+      a.duree = this.durees[a.troncon];
+      a.cout = a.duree * this.poids(a.troncon);
+    }
   }
 
   /**
@@ -102,55 +137,87 @@ export class Graphe {
     return `${Math.floor(p[0] / 0.0025)}:${Math.floor(p[1] / 0.0018)}`;
   }
   private ajouterNoeud(id: string, p: Position) {
-    if (this.noeuds.has(id)) return;
-    this.noeuds.set(id, p);
-    const k = this.cle(p);
-    const l = this.grille.get(k) ?? [];
-    l.push(id);
-    this.grille.set(k, l);
+    if (!this.noeuds.has(id)) this.noeuds.set(id, p);
   }
   private ajouterArc(de: string, arc: Arc) {
     const l = this.arcs.get(de) ?? [];
     l.push(arc);
     this.arcs.set(de, l);
   }
-  private voisinsGrille<T>(g: Map<string, T[]>, p: Position, anneaux: number): T[] {
+  private tronconsAutour(p: Position, anneaux: number): Set<number> {
     const [x, y] = this.cle(p).split(":").map(Number);
-    const res: T[] = [];
-    for (let dx = -anneaux; dx <= anneaux; dx++) for (let dy = -anneaux; dy <= anneaux; dy++) res.push(...(g.get(`${x + dx}:${y + dy}`) ?? []));
+    const res = new Set<number>();
+    for (let dx = -anneaux; dx <= anneaux; dx++) for (let dy = -anneaux; dy <= anneaux; dy++) for (const i of this.grilleTroncons.get(`${x + dx}:${y + dy}`) ?? []) res.add(i);
     return res;
   }
 
-  /** Nœud accessible du réseau le plus proche d'un point, avec la distance d'accès à pied ou en véhicule. */
-  noeudProche(p: Position): { id: string; distance: number } | null {
+  /**
+   * Place exacte d'un point dans la rue la plus proche, parmi celles d'où l'on peut aller partout.
+   * `capVehicule` (degrés) : entre deux rues voisines, préfère celle qui va dans le sens de la marche.
+   */
+  accesProche(p: Position, capVehicule?: number): Acces | null {
     for (const anneaux of [1, 3, 8]) {
-      let best: { id: string; distance: number } | null = null;
-      for (const id of this.voisinsGrille(this.grille, p, anneaux)) {
-        if (!this.principaux.has(id)) continue;
-        const d = distanceM(p, this.noeuds.get(id)!);
-        if (!best || d < best.distance) best = { id, distance: d };
+      let best: (Acces & { score: number }) | null = null;
+      for (const i of this.tronconsAutour(p, anneaux)) {
+        const t = this.troncons[i];
+        if (!this.principaux.has(t.de) || !this.principaux.has(t.a)) continue;
+        const { distanceM: distance, f, point, segment } = projeterSurLigne(p, t.coords);
+        let score = distance;
+        if (capVehicule !== undefined) {
+          const e = Math.abs(ecartCap(capVehicule, cap(t.coords[segment], t.coords[segment + 1])));
+          const angle = t.sens_unique === 1 ? e : t.sens_unique === -1 ? 180 - e : Math.min(e, 180 - e);
+          score += (angle / 90) * reglagesRecalcul.ecartCapM;
+        }
+        if (!best || score < best.score) best = { troncon: i, f, point, distance, score };
       }
-      if (best) return best;
+      if (best) return { troncon: best.troncon, f: best.f, point: best.point, distance: best.distance };
     }
     return null;
+  }
+
+  dureeTroncon(i: number): number {
+    return this.durees[i];
+  }
+  /** Une voie privée ou interdite n'est jamais un raccourci : empruntée seulement s'il n'y a pas d'autre moyen d'arriver. */
+  poids(i: number): number {
+    return this.troncons[i].acces_restreint ? reglagesAcces.poids : 1;
+  }
+  /** Bouts par lesquels on peut quitter un accès, sens unique respecté. */
+  sorties(a: Acces): Bout[] {
+    const t = this.troncons[a.troncon];
+    const res: Bout[] = [];
+    if (t.sens_unique !== -1) res.push({ noeud: t.a, part: 1 - a.f, inverse: false });
+    if (t.sens_unique !== 1) res.push({ noeud: t.de, part: a.f, inverse: true });
+    return res;
+  }
+  /** Bouts par lesquels on peut arriver à un accès, sens unique respecté. */
+  entrees(a: Acces): Bout[] {
+    const t = this.troncons[a.troncon];
+    const res: Bout[] = [];
+    if (t.sens_unique !== -1) res.push({ noeud: t.de, part: a.f, inverse: false });
+    if (t.sens_unique !== 1) res.push({ noeud: t.a, part: 1 - a.f, inverse: true });
+    return res;
   }
 
   /** Tronçon le plus proche d'un point (rattachement d'un incident). */
   tronconProche(p: Position, rayonMaxM = 150): { index: number; distance: number } | null {
     let best: { index: number; distance: number } | null = null;
-    for (const i of new Set(this.voisinsGrille(this.grilleTroncons, p, 1))) {
+    for (const i of this.tronconsAutour(p, 1)) {
       const d = distancePointLigneM(p, this.troncons[i].coords);
       if (!best || d < best.distance) best = { index: i, distance: d };
     }
     return best && best.distance <= rayonMaxM ? best : null;
   }
 
-  /** Dijkstra depuis un nœud, limité aux nœuds cibles (arrêt anticipé quand tous sont trouvés). */
-  dijkstra(source: string, cibles: Set<string>): Map<string, Etape> {
+  /** Dijkstra depuis un ou deux nœuds de départ, limité aux nœuds cibles (arrêt anticipé quand tous sont trouvés). */
+  dijkstra(departs: { noeud: string; cout: number; duree: number; distance: number }[], cibles: Set<string>): Map<string, Etape> {
     const res = new Map<string, Etape>();
-    res.set(source, { duree: 0, distance: 0, precedent: null });
     const tas = new TasMin();
-    tas.ajouter(0, source);
+    for (const d of departs) {
+      if (d.cout >= (res.get(d.noeud)?.cout ?? Infinity)) continue;
+      res.set(d.noeud, { cout: d.cout, duree: d.duree, distance: d.distance, precedent: null });
+      tas.ajouter(d.cout, d.noeud);
+    }
     const fait = new Set<string>();
     let restantes = cibles.size;
     while (tas.taille > 0) {
@@ -159,30 +226,43 @@ export class Graphe {
       fait.add(n);
       if (cibles.has(n) && --restantes === 0) break;
       for (const arc of this.arcs.get(n) ?? []) {
-        const nd = d + arc.duree;
+        const nc = d + arc.cout;
         const cur = res.get(arc.vers);
-        if (!cur || nd < cur.duree) {
-          res.set(arc.vers, { duree: nd, distance: res.get(n)!.distance + arc.longueur, precedent: { noeud: n, arc } });
-          tas.ajouter(nd, arc.vers);
+        if (!cur || nc < cur.cout) {
+          const ici = res.get(n)!;
+          res.set(arc.vers, { cout: nc, duree: ici.duree + arc.duree, distance: ici.distance + arc.longueur, precedent: { noeud: n, arc } });
+          tas.ajouter(nc, arc.vers);
         }
       }
     }
     return res;
   }
 
-  /** Géométrie du chemin entre deux nœuds, à partir du résultat de Dijkstra. */
-  chemin(resultat: ReturnType<Graphe["dijkstra"]>, cible: string): Position[] {
+  /** Géométrie du chemin jusqu'à un nœud, à partir du résultat de Dijkstra, et nœud d'où il part. */
+  chemin(resultat: ReturnType<Graphe["dijkstra"]>, cible: string): { trace: Position[]; depart: string } {
     const morceaux: Position[][] = [];
     let cur = cible;
     while (true) {
       const r = resultat.get(cur);
       if (!r?.precedent) break;
       const t = this.troncons[r.precedent.arc.troncon];
-      morceaux.unshift(r.precedent.arc.inverse ? [...t.coords].reverse() : t.coords);
+      morceaux.push(r.precedent.arc.inverse ? [...t.coords].reverse() : t.coords);
       cur = r.precedent.noeud;
     }
-    return morceaux.flat();
+    return { trace: morceaux.reverse().flat(), depart: cur };
   }
+}
+
+/** Morceau d'une ligne entre deux fractions de sa longueur ; à rebours si `a` est avant `de`. */
+function morceau(ligne: Position[], de: number, a: number): Position[] {
+  if (a < de) return morceau(ligne, a, de).reverse();
+  const total = longueurLigneM(ligne);
+  const milieu: Position[] = [];
+  for (let i = 0, s = 0; i < ligne.length; i++) {
+    if (i > 0) s += distanceM(ligne[i - 1], ligne[i]);
+    if (s > de * total && s < a * total) milieu.push(ligne[i]);
+  }
+  return [pointSurLigne(ligne, de), ...milieu, pointSurLigne(ligne, a)];
 }
 
 /** Tas binaire minimal pour Dijkstra. */
@@ -232,43 +312,88 @@ export interface MatriceDistances {
 
 /**
  * Matrice des distances et des durées entre des points, par le chemin le plus rapide du réseau.
+ * Chaque point est placé à son endroit exact dans la rue, pas au carrefour voisin.
  * Sans graphe ou sans chemin : vol d'oiseau × 1,3, signalé comme approximatif.
+ * `capDepart` : sens de marche du véhicule au premier point ; repartir à l'opposé coûte un demi-tour.
  */
-export function matriceDistances(points: Position[], graphe: Graphe | null): MatriceDistances {
+export function matriceDistances(points: Position[], graphe: Graphe | null, capDepart?: number): MatriceDistances {
   const n = points.length;
   const d: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
   const t: number[][] = Array.from({ length: n }, () => new Array(n).fill(0));
   const minutes = (m: number) => m / ((reglagesTournee.vitesseMoyenneKmh * 1000) / 60);
   const approx: boolean[][] = Array.from({ length: n }, () => new Array(n).fill(false));
-  const traces = new Map<string, Position[]>();
+  const traces = new Map<string, () => Position[]>(); // dessiné seulement si on le demande
   const repli = (i: number, j: number) => {
     d[i][j] = distanceM(points[i], points[j]) * reglagesTournee.coefficientVolOiseau;
     t[i][j] = minutes(d[i][j]);
     approx[i][j] = true;
-    traces.set(`${i}:${j}`, [points[i], points[j]]);
   };
-  const acces = points.map((p) => (graphe ? graphe.noeudProche(p) : null));
-  const cibles = new Set(acces.filter(Boolean).map((a) => a!.id));
+  const acces = points.map((p, i) => (graphe ? graphe.accesProche(p, i === 0 ? capDepart : undefined) : null));
+  const cibles = new Set(acces.flatMap((a) => (a ? graphe!.entrees(a).map((b) => b.noeud) : [])));
   for (let i = 0; i < n; i++) {
     const ai = acces[i];
-    const res = graphe && ai ? graphe.dijkstra(ai.id, cibles) : null;
+    if (!graphe || !ai) {
+      for (let j = 0; j < n; j++) if (i !== j) repli(i, j);
+      continue;
+    }
+    const ti = graphe.troncons[ai.troncon];
+    const dureeI = graphe.dureeTroncon(ai.troncon);
+    /** Secondes perdues à repartir à l'opposé du sens de marche. */
+    const demiTour = (inverse: boolean) => {
+      if (i !== 0 || capDepart === undefined) return 0;
+      const { segment } = projeterSurLigne(points[0], ti.coords);
+      const e = Math.abs(ecartCap(capDepart, cap(ti.coords[segment], ti.coords[segment + 1])));
+      return (inverse ? 180 - e : e) > 120 ? reglagesRecalcul.demiTourS : 0;
+    };
+    const sorties = graphe.sorties(ai).map((b) => ({ ...b, cout: b.part * dureeI * graphe.poids(ai.troncon) + demiTour(b.inverse), duree: b.part * dureeI + demiTour(b.inverse), distance: b.part * ti.longueur_m }));
+    const res = graphe.dijkstra(sorties, cibles);
     for (let j = 0; j < n; j++) {
       if (i === j) continue;
       const aj = acces[j];
-      const r = res && aj ? res.get(aj.id) : undefined;
-      if (!r || !ai || !aj) {
+      if (!aj) {
         repli(i, j);
         continue;
       }
-      d[i][j] = r.distance + ai.distance + aj.distance;
-      t[i][j] = r.duree / 60 + minutes(ai.distance + aj.distance);
-      traces.set(`${i}:${j}`, [points[i], ...graphe!.chemin(res!, aj.id), points[j]]);
+      const tj = graphe.troncons[aj.troncon];
+      let best: { cout: number; duree: number; distance: number; trace: () => Position[] } | null = null;
+      for (const e of graphe.entrees(aj)) {
+        const r = res.get(e.noeud);
+        if (!r) continue;
+        const ajout = e.part * graphe.dureeTroncon(aj.troncon);
+        const cout = r.cout + ajout * graphe.poids(aj.troncon);
+        if (best && cout >= best.cout) continue;
+        best = {
+          cout,
+          duree: r.duree + ajout,
+          distance: r.distance + e.part * tj.longueur_m,
+          trace: () => {
+            const c = graphe.chemin(res, e.noeud);
+            const sortie = sorties.filter((s) => s.noeud === c.depart).sort((x, y) => x.cout - y.cout)[0];
+            return [...morceau(ti.coords, ai.f, sortie.inverse ? 0 : 1), ...c.trace, ...morceau(tj.coords, e.inverse ? 1 : 0, aj.f)];
+          },
+        };
+      }
+      // Même tronçon : tout droit, si le sens le permet.
+      if (ai.troncon === aj.troncon) {
+        const inverse = aj.f < ai.f;
+        const part = Math.abs(aj.f - ai.f);
+        const cout = part * dureeI * graphe.poids(ai.troncon) + demiTour(inverse);
+        if ((part === 0 || ti.sens_unique !== (inverse ? 1 : -1)) && (!best || cout < best.cout)) best = { cout, duree: part * dureeI + demiTour(inverse), distance: part * ti.longueur_m, trace: () => morceau(ti.coords, ai.f, aj.f) };
+      }
+      if (!best) {
+        repli(i, j);
+        continue;
+      }
+      d[i][j] = best.distance + ai.distance + aj.distance;
+      t[i][j] = best.duree / 60 + minutes(ai.distance + aj.distance);
+      const { trace } = best;
+      traces.set(`${i}:${j}`, () => [points[i], ...trace(), points[j]]);
     }
   }
   return {
     distance: (i, j) => d[i][j],
     duree: (i, j) => t[i][j],
     approximatif: (i, j) => approx[i][j],
-    trace: (i, j) => traces.get(`${i}:${j}`) ?? [points[i], points[j]],
+    trace: (i, j) => traces.get(`${i}:${j}`)?.() ?? [points[i], points[j]],
   };
 }

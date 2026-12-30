@@ -80,7 +80,7 @@ export function ModeConduite(p: Props) {
     if (Date.now() - r.dernier < reglagesRecalcul.delaiEntreRecalculsS * 1000) return;
     r.enCours = true;
     r.dernier = Date.now();
-    appeler<{ trace: Position[] }>("/api/itineraire", { method: "POST", json: { tourneeId: p.tournee.id, position: etat.position, restants: arrets.slice(arretsFaits).map((a) => a.incidentId) } })
+    appeler<{ trace: Position[] }>("/api/itineraire", { method: "POST", json: { tourneeId: p.tournee.id, position: etat.position, restants: arrets.slice(arretsFaits).map((a) => a.incidentId), cap: etat.capMarche ?? undefined } })
       .then(({ trace }) => {
         setDetour({ trace, premier: arretsFaits });
         setSansReseau(false);
@@ -90,7 +90,7 @@ export function ModeConduite(p: Props) {
       .finally(() => {
         r.enCours = false;
       });
-  }, [etat.horsTrace, etat.position, etat.s, objectif, it.longueur, p.source, p.tournee.id, arrets, arretsFaits, recommencer]);
+  }, [etat.horsTrace, etat.position, etat.capMarche, etat.s, objectif, it.longueur, p.source, p.tournee.id, arrets, arretsFaits, recommencer]);
 
   // Incidents ouverts le long de la route (hors arrêts de la tournée), avec leur place sur l'itinéraire.
   const surLaRoute = useMemo(() => {

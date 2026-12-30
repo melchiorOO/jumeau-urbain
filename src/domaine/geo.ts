@@ -37,6 +37,25 @@ export function distancePointLigneM(p: Position, ligne: Position[]): number {
   return min;
 }
 
+/** Point d'une ligne brisée le plus proche de `p` : distance, fraction de la longueur (0 à 1), position, segment touché. */
+export function projeterSurLigne(p: Position, ligne: Position[]): { distanceM: number; f: number; point: Position; segment: number } {
+  const [px, py] = versMetres(p, p[1]);
+  let best = { distanceM: Infinity, s: 0, point: ligne[0], segment: 0 };
+  let total = 0;
+  for (let i = 0; i < ligne.length - 1; i++) {
+    const [ax, ay] = versMetres(ligne[i], p[1]);
+    const [bx, by] = versMetres(ligne[i + 1], p[1]);
+    const dx = bx - ax, dy = by - ay;
+    const l2 = dx * dx + dy * dy;
+    const t = l2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / l2));
+    const d = Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+    const longueur = distanceM(ligne[i], ligne[i + 1]);
+    if (d < best.distanceM) best = { distanceM: d, s: total + t * longueur, point: [ligne[i][0] + (ligne[i + 1][0] - ligne[i][0]) * t, ligne[i][1] + (ligne[i + 1][1] - ligne[i][1]) * t], segment: i };
+    total += longueur;
+  }
+  return { distanceM: best.distanceM, f: total === 0 ? 0 : Math.min(1, best.s / total), point: best.point, segment: best.segment };
+}
+
 export function longueurLigneM(ligne: Position[]): number {
   let l = 0;
   for (let i = 0; i < ligne.length - 1; i++) l += distanceM(ligne[i], ligne[i + 1]);

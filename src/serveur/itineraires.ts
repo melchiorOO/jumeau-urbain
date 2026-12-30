@@ -42,7 +42,7 @@ export async function etatApprentissage() {
 }
 
 /** Nouveau tracé depuis la position de l'agent. L'ordre validé par la mairie n'est pas changé, seul le chemin l'est. */
-export async function recalculer(tourneeId: string, position: Position, restants: string[]) {
+export async function recalculer(tourneeId: string, position: Position, restants: string[], capVehicule?: number) {
   const t = await lireTournee(tourneeId);
   if (t.statut !== "validee") throw new ErreurApi(409, "Cette tournée n'est pas en cours.");
   const entree = t.entree as EntreeTournee;
@@ -50,6 +50,6 @@ export async function recalculer(tourneeId: string, position: Position, restants
   const positions = aFaire.map((a) => entree.candidats.find((c) => c.id === a.incidentId)?.position);
   if (aFaire.length !== restants.length || positions.some((p) => !p)) throw new ErreurApi(409, "Cette tournée a changé. Rouvrez-la.");
   const etapes = [position, ...(positions as Position[]), entree.depot];
-  const m = matriceDistances(etapes, await grapheAJour(await ville(t.ville)));
+  const m = matriceDistances(etapes, await grapheAJour(await ville(t.ville)), capVehicule);
   return { trace: etapes.slice(1).flatMap((_, i) => m.trace(i, i + 1)) };
 }

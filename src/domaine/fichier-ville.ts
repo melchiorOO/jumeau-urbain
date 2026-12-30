@@ -53,6 +53,8 @@ export const schemaTroncon = z.object({
     de: z.string(),
     a: z.string(),
     zone_demo: z.boolean().optional(),
+    vitesse_max_kmh: z.number().positive().optional(), // absent : inconnue
+    acces_restreint: z.boolean().optional(), // voie privée ou interdite aux véhicules
   }),
 });
 export type Troncon = z.infer<typeof schemaTroncon>;
