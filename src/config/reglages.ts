@@ -83,6 +83,22 @@ export const vitessesParVoie: Record<string, number> = {
   pedestrian: 5,
 };
 
+/**
+ * Limitations de vitesse (OpenStreetMap). Une route limitée plus haut que la référence de son type est parcourue plus vite,
+ * une rue limitée plus bas, plus lentement. Références et part utile : HYPOTHÈSES.
+ */
+export const reglagesLimitation = {
+  referenceVilleKmh: 50, // limitation supposée dans vitessesParVoie, sauf pour les types ci-dessous
+  referenceKmh: { motorway: 110, motorway_link: 70, trunk: 90, trunk_link: 70 } as Record<string, number>,
+  partUtile: 0.8, // dans une zone lente, on roule en moyenne à 80 % de la limitation au plus
+};
+
+/** Voies privées ou interdites aux véhicules : jamais en raccourci, seulement s'il n'y a pas d'autre moyen d'atteindre un arrêt. */
+export const reglagesAcces = {
+  vitesseKmh: 10, // HYPOTHÈSE
+  poids: 1000, // une seconde y « coûte » autant que 1 000 secondes ailleurs ; la durée annoncée, elle, reste la vraie
+};
+
 export const reglagesApprentissage = {
   distanceAprioriM: 5000, // poids de l'hypothèse : après 5 km mesurés sur un type de voie, mesure et hypothèse comptent autant
   ecartMax: 2, // une vitesse apprise reste entre la moitié et le double de l'hypothèse
@@ -94,6 +110,9 @@ export const reglagesApprentissage = {
 export const reglagesRecalcul = {
   positionsHorsTrace: 3, // positions GPS de suite loin du tracé avant de recalculer
   delaiEntreRecalculsS: 15,
+  vitesseMinCapKmh: 8, // plus lent, le GPS ne sait pas dans quel sens on va
+  demiTourS: 30, // temps compté pour un demi-tour
+  ecartCapM: 20, // une rue perpendiculaire à la marche « compte » comme si elle était 20 m plus loin
 };
 
 export const reglagesCapteur = {

@@ -54,9 +54,10 @@ test("sorti du tracé, l'agent reçoit un nouvel itinéraire depuis sa position"
 
   // Le véhicule part à l'opposé, à environ 500 m du dépôt : plusieurs positions de suite loin du tracé.
   const reponse = page.waitForResponse((r) => r.url().endsWith("/api/itineraire"));
-  for (let i = 0; i < 5; i++) {
-    await context.setGeolocation({ longitude: 5.4405 - i * 0.0001, latitude: 43.5255 });
-    await page.waitForTimeout(400);
+  // Elles continuent d'arriver pendant le changement d'itinéraire : aucune ne doit être comptée sur l'ancien tracé.
+  for (let i = 0; i < 80; i++) {
+    await context.setGeolocation({ longitude: 5.4405 - i * 0.000001, latitude: 43.5255 });
+    await page.waitForTimeout(25);
   }
   const r = await reponse;
   expect(r.ok()).toBeTruthy();

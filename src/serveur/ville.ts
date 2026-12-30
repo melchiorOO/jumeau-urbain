@@ -47,6 +47,8 @@ async function charger(slug: string, dossier: string, organismesModifies: unknow
       sens_unique: t.properties.sens_unique,
       longueur_m: t.properties.longueur_m,
       categorie: t.properties.categorie_voie,
+      limite_kmh: t.properties.vitesse_max_kmh,
+      acces_restreint: t.properties.acces_restreint,
       coords: t.geometry.coordinates as Position[],
     })),
   );

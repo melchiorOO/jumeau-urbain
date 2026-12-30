@@ -129,6 +129,12 @@ export interface EtatNavigation {
 
 export const SEUIL_HORS_ITINERAIRE_M = 40;
 
+const ARRIVEE_M = 25;
+const ECART_ARRET_M = 100; // garé, l'agent peut marcher un peu loin du tracé
+
+/** Arrivé à la distance `cible` ? Loin du tracé, non : une rue voisine se projette aussi près de l'arrêt. */
+export const arriveA = (cible: number, s: number, ecartM: number) => cible - s < ARRIVEE_M && ecartM < ECART_ARRET_M;
+
 export function etatNavigation(it: Itineraire, liste: Manoeuvre[], arretsS: number[], s: number, ecartM = 0, arretsFaits = 0): EtatNavigation {
   const prochaine = liste.find((m) => m.s > s + 3) ?? liste[liste.length - 1];
   const k = arretsS.findIndex((x, i) => i >= arretsFaits && x >= s - 20);

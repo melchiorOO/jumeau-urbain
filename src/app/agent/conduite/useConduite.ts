@@ -5,6 +5,7 @@ import { capA, pointA, projeter, SEUIL_HORS_ITINERAIRE_M, type Itineraire } from
 import type { Position } from "@/domaine/geo";
 import type { PointTrajet } from "@/domaine/vitesses";
 import { appeler } from "@/client/api";
+import { reglagesRecalcul } from "@/config/reglages";
 
 /** Vitesse affichée en simulation, et accélération pour que la démo ne dure pas une heure. */
 export const VITESSE_SIMULEE_KMH = 30;
@@ -19,6 +20,7 @@ export interface EtatConduite {
   s: number;
   position: Position;
   cap: number;
+  capMarche: number | null; // sens de marche mesuré par le GPS ; null à l'arrêt ou inconnu
   vitesseKmh: number;
   ecartM: number;
   horsTrace: number; // positions GPS précises de suite loin du tracé
@@ -32,11 +34,14 @@ export interface EtatConduite {
  * comme le véhicule qui se gare ; `reprendre()` repart vers l'arrêt d'après.
  */
 export function useConduite(it: Itineraire, objectif: number | null, source: "simulation" | "gps") {
-  const [etat, setEtat] = useState<EtatConduite>(() => ({ s: 0, position: pointA(it, 0), cap: capA(it, 0), vitesseKmh: 0, ecartM: 0, horsTrace: 0, enPause: false, source, erreurGps: null }));
+  const [etat, setEtat] = useState<EtatConduite>(() => ({ s: 0, position: pointA(it, 0), cap: capA(it, 0), capMarche: null, vitesseKmh: 0, ecartM: 0, horsTrace: 0, enPause: false, source, erreurGps: null }));
   const sRef = useRef(0);
   const pauseRef = useRef(false);
   const objectifRef = useRef(objectif);
   const trajet = useRef<PointTrajet[]>([]);
+  // Entre deux itinéraires, une position serait mesurée sur l'ancien tracé : on l'ignore.
+  const [depart, setDepart] = useState(0);
+  const changement = useRef(false);
   useEffect(() => {
     objectifRef.current = objectif;
   }, [objectif]);
@@ -72,12 +77,14 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
   // GPS : la position réelle est ramenée sur l'itinéraire, sans revenir en arrière.
   useEffect(() => {
     if (source !== "gps") return;
+    changement.current = false;
     if (!("geolocation" in navigator)) {
       const t = setTimeout(() => setEtat((e) => ({ ...e, erreurGps: "Ce téléphone ne donne pas sa position." })), 0);
       return () => clearTimeout(t);
     }
     const id = navigator.geolocation.watchPosition(
       (g) => {
+        if (changement.current) return;
         const p: Position = [g.coords.longitude, g.coords.latitude];
         const precis = g.coords.accuracy <= PRECISION_MAX_M;
         // Jamais au-delà de l'arrêt suivant : sinon une rue empruntée deux fois ferait sauter des arrêts.
@@ -88,7 +95,7 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
         if (trajet.current.length >= ENVOI_POINTS) envoyerTrajet();
         sRef.current = s;
         const v = g.coords.speed !== null && g.coords.speed >= 0 ? g.coords.speed * 3.6 : 0;
-        setEtat((e) => ({ ...e, s, position: p, cap: g.coords.heading ?? capA(it, s), vitesseKmh: Math.round(v), ecartM, horsTrace: !precis ? e.horsTrace : ecartM > SEUIL_HORS_ITINERAIRE_M ? e.horsTrace + 1 : 0, erreurGps: null }));
+        setEtat((e) => ({ ...e, s, position: p, cap: g.coords.heading ?? capA(it, s), capMarche: v >= reglagesRecalcul.vitesseMinCapKmh && Number.isFinite(g.coords.heading) ? g.coords.heading : null, vitesseKmh: Math.round(v), ecartM, horsTrace: !precis ? e.horsTrace : ecartM > SEUIL_HORS_ITINERAIRE_M ? e.horsTrace + 1 : 0, erreurGps: null }));
       },
       (err) => setEtat((e) => ({ ...e, erreurGps: err.code === 1 ? "Position refusée : autorisez-la dans le navigateur." : "Position introuvable pour l'instant." })),
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
@@ -97,7 +104,7 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
       navigator.geolocation.clearWatch(id);
       envoyerTrajet();
     };
-  }, [it, source, envoyerTrajet]);
+  }, [it, source, depart, envoyerTrajet]);
 
   const pause = useCallback(() => {
     pauseRef.current = true;
@@ -113,6 +120,8 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
   /** Nouvel itinéraire calculé depuis la position actuelle : on repart de son début. */
   const recommencer = useCallback(() => {
     sRef.current = 0;
+    changement.current = true;
+    setDepart((n) => n + 1);
     setEtat((e) => ({ ...e, s: 0, ecartM: 0, horsTrace: 0 }));
   }, []);
 

@@ -1,7 +1,7 @@
 // Vitesses apprises : chaque trajet GPS corrige l'hypothèse de vitesse du type de voie emprunté.
 // Apprentissage statistique (moyenne bayésienne), pas un modèle de langage : peu de mesures = on reste près de l'hypothèse.
 import { reglagesApprentissage as r, vitessesParVoie } from "../config/reglages";
-import type { Graphe } from "./graphe";
+import { facteurLimitation, type Graphe } from "./graphe";
 import { distanceM, type Position } from "./geo";
 
 /** Cumul par type de voie. Ni agent, ni date, ni position : on ne peut pas retrouver un trajet. */
@@ -41,11 +41,13 @@ export function mesurer(points: PointTrajet[], graphe: Graphe): Mesures {
     immobileS = 0;
     const milieu: Position = [(a.p[0] + b.p[0]) / 2, (a.p[1] + b.p[1]) / 2];
     const proche = graphe.tronconProche(milieu, r.rayonVoieM);
-    const voie = proche && graphe.troncons[proche.index].categorie;
-    if (!voie || voie === "pedestrian" || !(voie in vitessesParVoie)) continue; // zone piétonne : souvent à pied
+    const rue = proche && graphe.troncons[proche.index];
+    const voie = rue?.categorie;
+    if (!rue || !voie || rue.acces_restreint || voie === "pedestrian" || !(voie in vitessesParVoie)) continue; // zone piétonne : souvent à pied
     const x = (res[voie] ??= { distanceM: 0, dureeS: 0 });
     x.distanceM += d;
-    x.dureeS += dt + attente;
+    // Ramené à la limitation habituelle du type : rouler à 60 sur une route à 80 ne dit pas qu'on roule à 60 en ville.
+    x.dureeS += (dt + attente) * facteurLimitation(voie, rue.limite_kmh);
   }
   return res;
 }

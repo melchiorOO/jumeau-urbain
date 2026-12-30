@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { abscissesArrets, cap, consigne, distanceDite, ecartCap, etatNavigation, itineraire, lienGps, manoeuvres, pointA, projeter } from "@/domaine/navigation";
+import { abscissesArrets, arriveA, cap, consigne, distanceDite, ecartCap, etatNavigation, itineraire, lienGps, manoeuvres, pointA, projeter } from "@/domaine/navigation";
 import type { Position } from "@/domaine/geo";
 
 // Un « L » : 300 m vers l'est, puis 200 m vers le nord (virage à gauche), puis 200 m vers l'est (virage à droite).
@@ -68,4 +68,11 @@ it("les liens GPS donnent la latitude puis la longitude de l'arrêt", () => {
   expect(lienGps("google", [5.4474, 43.5297])).toBe("https://www.google.com/maps/dir/?api=1&destination=43.5297%2C5.4474&travelmode=driving&dir_action=navigate");
   expect(lienGps("waze", [5.4474, 43.5297])).toBe("https://waze.com/ul?ll=43.5297%2C5.4474&navigate=yes");
   expect(lienGps("plans", [5.4474, 43.5297])).toBe("https://maps.apple.com/directions?destination=43.5297%2C5.4474&mode=driving");
+});
+
+it("arrivé à un arrêt : tout près sur le tracé, pas dans une rue éloignée", () => {
+  expect(arriveA(700, 680, 5)).toBe(true);
+  expect(arriveA(700, 690, 60)).toBe(true); // garé, l'agent marche
+  expect(arriveA(700, 700, 280)).toBe(false);
+  expect(arriveA(700, 400, 5)).toBe(false);
 });

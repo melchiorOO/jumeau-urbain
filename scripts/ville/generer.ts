@@ -12,6 +12,7 @@ import {
   type TypeEquipement,
 } from "../../src/domaine/fichier-ville";
 import { distanceM, dansPolygone, dansEmprise, type Position } from "../../src/domaine/geo";
+import { circulation } from "./circulation";
 
 const UA = "jumeau-urbain-prototype/0.1 (prototype etudiant, usage ponctuel)";
 const OVERPASS = process.env.OVERPASS_URL ?? "https://overpass-api.de/api/interpreter";
@@ -160,6 +161,7 @@ function decouperRues(elements: OsmElement[], contour: CommuneApi["contour"], zo
             de,
             a,
             zone_demo: dansEmprise(milieu, zoneDemo),
+            ...circulation(t),
           },
         });
       });
@@ -400,7 +402,7 @@ async function principal() {
     arrets = osm((t) => t.highway === "bus_stop").map(({ e, p }) => point(`osm-${e.id}`, p, e.tags!.name ?? null, "arret_bus", "osm", true));
   }
   manques.push("Rues : voies de service, chemins et pistes non chargés (seulement les voies circulées et piétonnes).");
-  manques.push("Sens uniques : repris d'OpenStreetMap, non vérifiés sur place.");
+  manques.push("Sens uniques, limitations de vitesse et voies privées : repris d'OpenStreetMap, non vérifiés sur place. Limitation absente quand elle est inconnue.");
 
   const ville: VilleJson = {
     format: "1.0",
