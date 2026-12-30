@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { corpsValide, erreur, ipDe, limiter, ok, route } from "@/serveur/api";
+import { compter, corpsValide, erreur, ipDe, limiter, ok, route, verifierLimite } from "@/serveur/api";
 import { creerJeton, DUREE_S, enteteCookie, roleDuCode, sessionDeRequete } from "@/serveur/session";
 import { listeAgents } from "@/serveur/agents";
 
@@ -12,11 +12,19 @@ export const GET = route(async (request) => {
   return ok({ role: s.role, agentId: s.agentId ?? null, nom });
 });
 
+// Codes faux, toutes adresses confondues : changer d'adresse ne donne pas plus d'essais.
+const ECHECS_MAX = 50;
+const ECHECS_FENETRE_MS = 10 * 60_000;
+
 export const POST = route(async (request) => {
   limiter(`code:${ipDe(request)}`, 10, 60_000);
   const { code } = await corpsValide(request, z.object({ code: z.string().min(1).max(40) }));
+  verifierLimite("code-echecs", ECHECS_MAX, ECHECS_FENETRE_MS);
   const acces = roleDuCode(code);
-  if (!acces) return erreur(401, "Code incorrect.");
+  if (!acces) {
+    compter("code-echecs", ECHECS_FENETRE_MS);
+    return erreur(401, "Code incorrect.");
+  }
   const { jeton } = creerJeton(acces);
   return ok({ role: acces.role, agentId: acces.agentId ?? null }, { headers: { "Set-Cookie": enteteCookie(request, jeton, DUREE_S) } });
 });

@@ -101,8 +101,13 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Limite connue : les compteurs anti-abus restent en mémoire, donc propres à chaque serveur en ligne.
 
 ## 30. Un code par agent, verrouillé sur sa page (30 déc. 2026)
-- Deux codes de démonstration : **agent `0001`**, **mairie `0000`** (`CODE_AGENT`, `CODE_MAIRIE` dans `.env` et dans les réglages Netlify, jamais dans le code).
+- Un code agent et un code mairie (`CODE_AGENT`, `CODE_MAIRIE` dans `.env` et dans les réglages Netlify, jamais dans le dépôt).
 - Le code agent ouvre **une seule page, la sienne** (agent-1) : plus de menu « Je suis… » pour choisir un autre agent. La session porte un `agentId` (`src/serveur/session.ts`), renvoyé par `/api/session` avec le nom à afficher.
 - La mairie garde les droits d'agent sans agent attitré : sur la page agent, elle garde le choix de l'agent (pour inspecter n'importe quelle tournée).
-- Plusieurs agents possibles plus tard : variable `CODES_AGENTS="0002=agent-2,…"`.
+- Plusieurs agents possibles plus tard : variable `CODES_AGENTS="code=agent-2,…"`.
 - Limite assumée : codes courts volontairement, pour la démo du jury ; à rallonger après le hackathon (sinon n'importe qui entre sur le site public).
+
+## 31. Écritures réservées aux pages du site (31 déc. 2026)
+- Toute écriture envoyée par la page d'un autre site est refusée (`refuserAutreSite`, dans l'enveloppe commune des routes).
+- Codes faux : 50 par 10 minutes, toutes adresses confondues, en plus de 10 essais par minute et par adresse. Au-delà, personne ne peut se connecter pendant quelques minutes ; les sessions ouvertes continuent.
+- L'adresse du visiteur vient seulement de l'en-tête de l'hébergeur en place.

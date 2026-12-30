@@ -51,3 +51,6 @@ next-env.d.ts
 
 # Réglages personnels de Claude Code
 /.claude/settings.local.json
+
+# Local Netlify folder
+.netlify

@@ -19,6 +19,7 @@ export function route(fn: (request: Request, ctx: { params: Promise<Record<strin
   return async (request: Request, ctx: { params: Promise<Record<string, string>> }) => {
     await connection();
     try {
+      refuserAutreSite(request);
       return await fn(request, ctx);
     } catch (e) {
       if (e instanceof ErreurApi) return erreur(e.status, e.message, e.details);
@@ -26,6 +27,25 @@ export function route(fn: (request: Request, ctx: { params: Promise<Record<strin
       return erreur(500, "Erreur interne. Réessayez dans un instant.");
     }
   };
+}
+
+/**
+ * Une page d'un autre site ne doit pas pouvoir écrire à la place du visiteur (surtout en accès libre, sans cookie).
+ * Le navigateur pose lui-même ces en-têtes ; un appel hors navigateur n'en a pas, et reste soumis aux codes.
+ */
+export function refuserAutreSite(request: Request) {
+  if (request.method === "GET" || request.method === "HEAD") return;
+  const refus = () => new ErreurApi(403, "Requête refusée : elle ne vient pas de cette page.");
+  const site = request.headers.get("sec-fetch-site");
+  if (site) {
+    if (site !== "same-origin" && site !== "none") throw refus();
+    return;
+  }
+  // En http sur le réseau local, le navigateur n'envoie que l'origine.
+  const origine = request.headers.get("origin");
+  if (!origine) return;
+  const hote = request.headers.get("host") ?? new URL(request.url).host;
+  if (!URL.canParse(origine) || new URL(origine).host !== hote) throw refus();
 }
 
 export function exiger(request: Request, role: Role): Session {
@@ -51,17 +71,29 @@ export async function corpsValide<T>(request: Request, schema: z.ZodType<T>): Pr
 const compteurs = new Map<string, { envois: number[]; oubliLe: number }>();
 const COMPTEURS_MAX = 5000;
 export function limiter(cle: string, max: number, fenetreMs: number) {
+  verifierLimite(cle, max, fenetreMs);
+  compter(cle, fenetreMs);
+}
+
+const recents = (cle: string, fenetreMs: number) => (compteurs.get(cle)?.envois ?? []).filter((t) => Date.now() - t < fenetreMs);
+
+/** Refuse si la limite est atteinte, sans rien compter : pour ne compter ensuite que les échecs. */
+export function verifierLimite(cle: string, max: number, fenetreMs: number) {
+  if (recents(cle, fenetreMs).length >= max) throw new ErreurApi(429, "Trop d'envois en peu de temps. Réessayez dans quelques minutes.");
+}
+
+export function compter(cle: string, fenetreMs: number) {
   const maintenant = Date.now();
   // Les visiteurs partis sont oubliés : la mémoire ne grossit pas sans fin.
   if (compteurs.size > COMPTEURS_MAX) for (const [c, x] of compteurs) if (x.oubliLe < maintenant) compteurs.delete(c);
-  const liste = (compteurs.get(cle)?.envois ?? []).filter((t) => maintenant - t < fenetreMs);
-  if (liste.length >= max) throw new ErreurApi(429, "Trop d'envois en peu de temps. Réessayez dans quelques minutes.");
-  compteurs.set(cle, { envois: [...liste, maintenant], oubliLe: maintenant + fenetreMs });
+  compteurs.set(cle, { envois: [...recents(cle, fenetreMs), maintenant], oubliLe: maintenant + fenetreMs });
 }
 
-/** Adresse du visiteur. Sur Netlify, seul l'en-tête posé par Netlify compte : les autres peuvent être inventés. */
+/** Vrai sur le site en ligne : ces variables sont posées par Netlify, jamais par un visiteur. */
+const surNetlify = () => Boolean(process.env.NETLIFY || process.env.SITE_ID || process.env.NETLIFY_DB_URL);
+
+/** Adresse du visiteur. Seul l'en-tête posé par l'hébergeur en place compte : les autres peuvent être inventés. */
 export function ipDe(request: Request) {
-  const netlify = request.headers.get("x-nf-client-connection-ip");
-  if (netlify) return netlify;
+  if (surNetlify()) return request.headers.get("x-nf-client-connection-ip") ?? "inconnue";
   return request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 }
