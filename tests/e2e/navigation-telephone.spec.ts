@@ -66,3 +66,30 @@ test("sorti du tracé, l'agent reçoit un nouvel itinéraire depuis sa position"
   await expect(nav.getByText(/Hors itinéraire|Nouvel itinéraire/)).toHaveCount(0);
   await expect(nav.getByText(/^\d+ arrêts?$/)).toBeVisible();
 });
+
+test("l'agent choisit son application GPS, et le téléphone la retient pour cet agent", async ({ page, context }) => {
+  // Aucune vraie application ouverte pendant le test.
+  await context.route(/waze\.com|google\.com|maps\.apple\.com/, (r) => r.fulfill({ body: "ok" }));
+  await commencerService(page);
+  await page.getByRole("button", { name: /Ma tournée/ }).click();
+  await page.getByRole("button", { name: /Proposer ma tournée/ }).click();
+  await page.getByRole("button", { name: "Valider" }).click({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Démarrer" }).click();
+  await page.getByRole("button", { name: "Simuler la conduite" }).click();
+  const nav = page.getByRole("dialog", { name: "Navigation de la tournée" });
+  await nav.getByRole("button", { name: "Ouvrir dans" }).click();
+  await expect(nav.getByRole("link", { name: "Google Maps" })).toHaveAttribute("href", /destination=43\.\d+%2C5\.\d+/);
+  await expect(nav.getByRole("link", { name: "Plans" })).toBeVisible(); // iPhone
+  await expect(nav.getByRole("link", { name: "Waze" })).toHaveAttribute("href", /^https:\/\/waze\.com\/ul\?ll=43\./);
+  const onglet = context.waitForEvent("page");
+  await nav.getByRole("link", { name: "Waze" }).click();
+  await (await onglet).close();
+
+  // On quitte, on revient : Waze est proposé directement, et on peut encore changer.
+  await nav.getByRole("button", { name: "Quitter" }).click();
+  await page.getByRole("button", { name: "Simuler la conduite" }).click();
+  await expect(nav.getByRole("link", { name: "Waze" })).toBeVisible();
+  await expect(nav.getByRole("button", { name: "Ouvrir dans" })).toHaveCount(0);
+  await nav.getByRole("button", { name: "Changer d'application GPS" }).click();
+  await expect(nav.getByRole("link", { name: "Google Maps" })).toBeVisible();
+});

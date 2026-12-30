@@ -143,6 +143,22 @@ export function etatNavigation(it: Itineraire, liste: Manoeuvre[], arretsS: numb
   };
 }
 
+/** Applications GPS du téléphone, au choix de l'agent. */
+export const applicationsGps = [
+  { id: "google", nom: "Google Maps" },
+  { id: "waze", nom: "Waze" },
+  { id: "plans", nom: "Plans" },
+] as const;
+export type ApplicationGps = (typeof applicationsGps)[number]["id"];
+
+/** Lien vers la navigation d'une application, trafic compris. Sans clé ni compte : elle ne reçoit de nous que le lieu de l'arrêt. */
+export function lienGps(app: ApplicationGps, [lon, lat]: Position): string {
+  const lieu = `${lat},${lon}`;
+  if (app === "waze") return `https://waze.com/ul?${new URLSearchParams({ ll: lieu, navigate: "yes" })}`;
+  if (app === "plans") return `https://maps.apple.com/directions?${new URLSearchParams({ destination: lieu, mode: "driving" })}`;
+  return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: lieu, travelmode: "driving", dir_action: "navigate" })}`;
+}
+
 /** Distance dite comme au volant : « 350 m », « 1,2 km », arrondie. */
 export function distanceDite(m: number): string {
   if (m < 50) return `${Math.max(10, Math.round(m / 10) * 10)} m`;

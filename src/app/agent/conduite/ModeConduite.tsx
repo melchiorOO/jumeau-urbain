@@ -19,6 +19,7 @@ import { lireDemandes, noterDemande } from "@/client/questions-passage";
 import { useConduite, ACCELERATION_SIMULATION } from "./useConduite";
 import { CarteConduite } from "./CarteConduite";
 import { CarteQuestion } from "../CarteQuestion";
+import { OuvrirDans } from "./OuvrirDans";
 import { chargerNomsDeRues } from "./nomsDeRues";
 import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 
@@ -183,9 +184,12 @@ export function ModeConduite(p: Props) {
             <Consigne m={nav.prochaine} distanceM={nav.distanceProchaineM} hors={nav.horsItineraire} sansReseau={sansReseau} />
           )}
           {suivant && !arretIci && (
-            <p className="verre flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
-              <MapPin aria-hidden size={15} /> Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="verre flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
+                <MapPin aria-hidden size={15} className="shrink-0" /> <span className="truncate">Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description}</span>
+              </p>
+              <OuvrirDans position={suivant.position} agentId={p.tournee.agentId} />
+            </div>
           )}
           {etat.erreurGps && <p role="alert" className="rounded-[12px] bg-[#fff6e8] px-3 py-2 text-sm text-[#7a3f06]">{etat.erreurGps}</p>}
         </div>
