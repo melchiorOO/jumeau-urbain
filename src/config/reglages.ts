@@ -25,6 +25,13 @@ export const reglagesSignalement = {
   rattachementEquipementM: 30,
 };
 
+/** L'habitant attend devant son écran : au-delà du total, le signalement est gardé « à vérifier » sans l'avis de l'IA. */
+export const reglagesIa = {
+  delaiEssaiMs: 12_000,
+  delaiTotalMs: 18_000,
+  pauseAvantNouvelEssaiMs: 400,
+};
+
 export const reglagesFraicheur = {
   aRevérifierApresJours: 14,
 };

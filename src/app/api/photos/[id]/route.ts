@@ -8,5 +8,5 @@ export const GET = route(async (request, { params }) => {
   const p = await lirePhoto(id);
   if (!p) return erreur(404, "Photo introuvable.");
   if (p.restreinte && s.role !== "mairie") return erreur(403, "Photo à accès restreint.");
-  return new Response(Buffer.from(p.donnees, "base64"), { headers: { "Content-Type": p.mime, "Cache-Control": "private, max-age=3600" } });
+  return new Response(Buffer.from(p.donnees, "base64"), { headers: { "Content-Type": p.mime, "Cache-Control": p.restreinte ? "private, no-store" : "private, max-age=86400, immutable" } });
 });

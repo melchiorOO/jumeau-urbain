@@ -1,11 +1,11 @@
 // Tournées : proposition par le code, modification et validation par un humain, trace de chaque décision.
 import { and, desc, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
-import { base, schema } from "../donnees/db";
+import { base, enTransaction, schema, verrouillerVille, type Base } from "../donnees/db";
 import { construireTournee, recalculerTournee, type CandidatTournee, type EntreeTournee, type ResultatTournee } from "../domaine/tournee";
 import { fraicheur, joursEntre } from "../domaine/jumeau";
 import { reglagesTournee } from "../config/reglages";
 import { ErreurApi } from "./erreurs";
-import { changerStatut, incidentsOuverts, journaliser, libellesNotification, nouvelId, scoreIncident } from "./incidents";
+import { changerStatut, incidentsOuverts, nouvelId, scoreIncident, type Auteur } from "./incidents";
 import { grapheAJour } from "./itineraires";
 import { ville } from "./ville";
 import { listeAgents } from "./agents";
@@ -51,8 +51,8 @@ export async function candidats(categories: string[] | null, maintenant = new Da
 export const jourDe = (t: { jour: string | null; creeLe: string }) => t.jour ?? dateIso(new Date(t.creeLe));
 
 /** Incidents déjà confiés à une tournée validée, d'aujourd'hui ou à venir : on ne les donne pas à quelqu'un d'autre. */
-export async function incidentsReserves(saufAgent?: string | null): Promise<Set<string>> {
-  const db = await base();
+export async function incidentsReserves(saufAgent?: string | null, tx?: Base): Promise<Set<string>> {
+  const db = tx ?? (await base());
   const validees = await db.select().from(schema.tournees).where(eq(schema.tournees.statut, "validee"));
   const aujourdhui = dateIso(new Date());
   return new Set(validees.filter((t) => jourDe(t) >= aujourdhui && (!saufAgent || t.agentId !== saufAgent)).flatMap((t) => (t.actuelle as ResultatTournee).arrets.map((a) => a.incidentId)));
@@ -86,19 +86,39 @@ export const vueTournee = (t: typeof schema.tournees.$inferSelect) => ({
   actuelle: t.actuelle as ResultatTournee, proposition: t.proposition as ResultatTournee, depot: (t.entree as { depot: Position }).depot,
 });
 
-export async function lireTournee(id: string) {
-  const db = await base();
+export async function lireTournee(id: string, tx?: Base) {
+  const db = tx ?? (await base());
   const t = (await db.select().from(schema.tournees).where(eq(schema.tournees.id, id)))[0];
   if (!t) throw new ErreurApi(404, "Tournée introuvable.");
   return t;
 }
 
+/** Décision sur une tournée : une à la fois dans la ville, tout ou rien, à partir de son état du moment. */
+async function decider<T>(id: string, fn: (tx: Base, t: typeof schema.tournees.$inferSelect) => Promise<T>): Promise<T> {
+  const { ville: slug } = await lireTournee(id);
+  return enTransaction(await base(), async (tx) => {
+    await verrouillerVille(tx, slug);
+    return fn(tx, await lireTournee(id, tx));
+  });
+}
+
+/** Prévoit ou libère des incidents. Ceux qui ont avancé entre-temps (réparés, pris en charge…) ne bougent pas. */
+async function changerPlanification(tx: Base, ids: string[], vers: "planifie" | "nouveau", auteur: Auteur, details: Record<string, unknown>) {
+  if (!ids.length) return;
+  const depuis = vers === "planifie" ? ["nouveau", "a_verifier"] : ["planifie"];
+  const l = await tx.select({ id: schema.incidents.id }).from(schema.incidents).where(and(inArray(schema.incidents.id, ids), inArray(schema.incidents.statut, depuis)));
+  for (const i of l) await changerStatut(i.id, vers, auteur, details, tx);
+}
+
+const idsArrets = (r: unknown) => (r as ResultatTournee).arrets.map((a) => a.incidentId);
+const auteurDe = (a: string): Auteur => (a === "mairie" ? "mairie" : "agent");
+
 /** L'humain déplace, retire ou ajoute un arrêt : on recalcule distance et durée, on garde la trace. */
 export async function modifier(id: string, ordreIds: string[], auteur: string) {
   const t = await lireTournee(id);
-  if (t.statut === "refusee") throw new ErreurApi(409, "Cette tournée a été refusée.");
+  if (!["proposee", "validee"].includes(t.statut)) throw new ErreurApi(409, "Cette tournée n'est plus modifiable.");
   const v = await ville(t.ville);
-  const entree = t.entree as EntreeTournee;
+  const entree = { ...(t.entree as EntreeTournee) };
   const actuelle = t.actuelle as ResultatTournee;
   const proposition = t.proposition as ResultatTournee;
   // Un arrêt ajouté à la main peut venir de n'importe quel incident ouvert.
@@ -109,41 +129,42 @@ export async function modifier(id: string, ordreIds: string[], auteur: string) {
   const r = recalculerTournee(entree, ordreIds, raisons, await grapheAJour(v));
   r.alertesAstreinte = proposition.alertesAstreinte;
   r.nonRetenus = proposition.nonRetenus.filter((n) => !ordreIds.includes(n.incidentId));
-  const db = await base();
-  await db.update(schema.tournees).set({ actuelle: r, entree }).where(eq(schema.tournees.id, id));
-  await db.insert(schema.decisions).values({ objetType: "tournee", objetId: id, proposition: { ordre: proposition.arrets.map((a) => a.incidentId) }, choix: "modifie", raison: `Ordre choisi : ${ordreIds.length} arrêts`, auteur });
-  return r;
+  return decider(id, async (tx, avant) => {
+    if (avant.statut !== t.statut) throw new ErreurApi(409, "Cette tournée vient de changer. Rechargez-la.");
+    await tx.update(schema.tournees).set({ actuelle: r, entree }).where(eq(schema.tournees.id, id));
+    await tx.insert(schema.decisions).values({ objetType: "tournee", objetId: id, proposition: { ordre: idsArrets(proposition) }, choix: "modifie", raison: `Ordre choisi : ${ordreIds.length} arrêts`, auteur });
+    if (avant.statut === "validee") {
+      const [anciens, gardes] = [idsArrets(avant.actuelle), idsArrets(r)];
+      await changerPlanification(tx, anciens.filter((x) => !gardes.includes(x)), "nouveau", auteurDe(auteur), { tournee: id, note: "Retiré de la tournée." });
+      await changerPlanification(tx, gardes.filter((x) => !anciens.includes(x)), "planifie", auteurDe(auteur), { tournee: id });
+    }
+    return r;
+  });
 }
 
 export async function valider(id: string, auteur: string, raison: string | null) {
-  const t = await lireTournee(id);
-  const actuelle = t.actuelle as ResultatTournee;
-  const proposition = t.proposition as ResultatTournee;
-  const db = await base();
-  const memeOrdre = JSON.stringify(actuelle.arrets.map((a) => a.incidentId)) === JSON.stringify(proposition.arrets.map((a) => a.incidentId));
-  await db.update(schema.tournees).set({ statut: "validee" }).where(eq(schema.tournees.id, id));
-  await db.insert(schema.decisions).values({ objetType: "tournee", objetId: id, proposition: { ordre: proposition.arrets.map((a) => a.incidentId) }, choix: memeOrdre ? "accepte" : "modifie", raison, auteur });
-  // Les incidents de la tournée passent en « planifié » ; l'habitant qui suit est prévenu.
-  const ids = actuelle.arrets.map((a) => a.incidentId);
-  if (ids.length) {
-    const incs = await db.select().from(schema.incidents).where(inArray(schema.incidents.id, ids));
-    for (const i of incs) {
-      if (!["nouveau", "a_verifier"].includes(i.statut)) continue;
-      const maj = { ...i, statut: "planifie", majLe: new Date().toISOString() };
-      await db.update(schema.incidents).set({ statut: "planifie", majLe: maj.majLe }).where(eq(schema.incidents.id, i.id));
-      await journaliser(db, maj, "planifie", auteur === "mairie" ? "mairie" : "agent", { tournee: id });
-      const codes = await db.select({ code: schema.suivis.code }).from(schema.suivis).where(eq(schema.suivis.incidentId, i.id));
-      if (codes.length) await db.insert(schema.notifications).values(codes.map((c) => ({ suiviCode: c.code, texte: libellesNotification.planifie! })));
-    }
-  }
-  return { ok: true };
+  return decider(id, async (tx, t) => {
+    if (t.statut === "validee") return { ok: true }; // double appui
+    if (t.statut !== "proposee") throw new ErreurApi(409, "Cette proposition n'est plus valable. Refaites-en une.");
+    const [choisis, proposes] = [idsArrets(t.actuelle), idsArrets(t.proposition)];
+    const reserves = await incidentsReserves(t.agentId, tx);
+    if (choisis.some((x) => reserves.has(x))) throw new ErreurApi(409, "Un arrêt vient d'être confié à un autre agent. Refaites une proposition.");
+    await tx.update(schema.tournees).set({ statut: "validee" }).where(eq(schema.tournees.id, id));
+    await tx.insert(schema.decisions).values({ objetType: "tournee", objetId: id, proposition: { ordre: proposes }, choix: choisis.join() === proposes.join() ? "accepte" : "modifie", raison, auteur });
+    // Les incidents de la tournée passent en « planifié » ; l'habitant qui suit est prévenu.
+    await changerPlanification(tx, choisis, "planifie", auteurDe(auteur), { tournee: id });
+    return { ok: true };
+  });
 }
 
 export async function refuser(id: string, auteur: string, raison: string | null) {
-  await lireTournee(id);
-  const db = await base();
-  await db.update(schema.tournees).set({ statut: "refusee" }).where(eq(schema.tournees.id, id));
-  await db.insert(schema.decisions).values({ objetType: "tournee", objetId: id, choix: "refuse", raison, auteur });
+  return decider(id, async (tx, t) => {
+    if (t.statut === "refusee") return;
+    if (!["proposee", "validee"].includes(t.statut)) throw new ErreurApi(409, "Cette tournée est déjà close.");
+    await tx.update(schema.tournees).set({ statut: "refusee" }).where(eq(schema.tournees.id, id));
+    await tx.insert(schema.decisions).values({ objetType: "tournee", objetId: id, choix: "refuse", raison, auteur });
+    if (t.statut === "validee") await changerPlanification(tx, idsArrets(t.actuelle), "nouveau", auteurDe(auteur), { tournee: id, note: "Tournée annulée." });
+  });
 }
 
 /**
@@ -163,15 +184,15 @@ export async function validerTache(id: string, incidentId: string, faite: boolea
 
 /** Fin de tournée : seules les tâches validées sont faites. Les autres restent ouvertes, prêtes à être redistribuées. */
 export async function terminer(id: string, auteur: "agent" | "mairie") {
-  const t = await lireTournee(id);
-  if (t.statut !== "validee") throw new ErreurApi(409, "Cette tournée n'est pas en cours.");
-  const db = await base();
-  const ids = (t.actuelle as ResultatTournee).arrets.map((a) => a.incidentId);
-  const incs = ids.length ? await db.select().from(schema.incidents).where(inArray(schema.incidents.id, ids)) : [];
-  const restantes = incs.filter((i) => estOuvert(i.statut));
-  await db.update(schema.tournees).set({ statut: "terminee" }).where(eq(schema.tournees.id, id));
-  for (const i of restantes) if (i.statut === "planifie") await changerStatut(i.id, "nouveau", auteur, { tournee: id, note: "Tâche non faite, à reprendre." });
-  return { faites: ids.length - restantes.length, restantes: restantes.length };
+  return decider(id, async (tx, t) => {
+    if (t.statut !== "validee") throw new ErreurApi(409, "Cette tournée n'est pas en cours.");
+    const ids = idsArrets(t.actuelle);
+    const incs = ids.length ? await tx.select({ statut: schema.incidents.statut }).from(schema.incidents).where(inArray(schema.incidents.id, ids)) : [];
+    const restantes = incs.filter((i) => estOuvert(i.statut)).length;
+    await tx.update(schema.tournees).set({ statut: "terminee" }).where(eq(schema.tournees.id, id));
+    await changerPlanification(tx, ids, "nouveau", auteur, { tournee: id, note: "Tâche non faite, à reprendre." });
+    return { faites: ids.length - restantes, restantes };
+  });
 }
 
 export async function listeTournees() {

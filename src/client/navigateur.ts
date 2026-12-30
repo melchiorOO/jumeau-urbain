@@ -5,7 +5,7 @@ const CLE = "ju_navigateur";
  * UUID v4. `crypto.randomUUID` n'existe que sur une page sûre (https ou localhost) :
  * sur le lien téléphone en http (192.168.…), il manque. `getRandomValues`, lui, existe partout.
  */
-function nouvelId(): string {
+export function nouvelId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
   const o = crypto.getRandomValues(new Uint8Array(16));
   o[6] = (o[6] & 0x0f) | 0x40; // version 4

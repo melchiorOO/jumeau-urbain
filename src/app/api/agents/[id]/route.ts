@@ -5,6 +5,6 @@ import { modifierAgent } from "@/serveur/agents";
 
 export const PATCH = route(async (request, { params }) => {
   exiger(request, "mairie");
-  await modifierAgent((await params).id, await corpsValide(request, schemaAgent));
-  return ok({ modifie: true });
+  const modifie = await modifierAgent((await params).id, await corpsValide(request, schemaAgent));
+  return ok({ modifie });
 });

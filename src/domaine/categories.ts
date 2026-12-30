@@ -74,6 +74,12 @@ export function graviteMinimaleParMots(texte: string): { graviteMin: number; mot
       mots.push(m.expression);
       graviteMin = Math.max(graviteMin, m.graviteMin);
     }
+  // Danger 5 : un câble à terre, quelle que soit la formulation (« câble électrique à terre », « câble au sol », arraché…).
+  const miseALaTerre = ["a terre", "au sol", "par terre", "arrache", "sectionne", "qui pend", "pendant", "tombe"];
+  if (contient(t, "cable") && miseALaTerre.some((x) => contient(t, x))) {
+    mots.push("cable a terre");
+    graviteMin = Math.max(graviteMin, 5);
+  }
   return { graviteMin, mots };
 }
 

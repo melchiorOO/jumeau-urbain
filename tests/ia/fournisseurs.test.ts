@@ -7,7 +7,7 @@ const bonne = { valide: true, motif_rejet: null, categorie: "voirie", descriptio
 
 function repondre(...corps: unknown[]) {
   const f = vi.fn();
-  for (const c of corps) f.mockResolvedValueOnce(c instanceof Error ? Promise.reject(c) : new Response(JSON.stringify(c), { status: 200 }));
+  for (const c of corps) f.mockImplementationOnce(async () => { if (c instanceof Error) throw c; return new Response(JSON.stringify(c), { status: 200 }); });
   vi.stubGlobal("fetch", f);
   return f;
 }
@@ -88,6 +88,38 @@ describe("Mistral", () => {
     const r = await analyserPhoto(photo);
     expect(r.valide).toBe(false);
     expect(r.motif_rejet).toBe("Aucun incident visible");
+  });
+});
+
+describe("l'habitant n'attend pas pour rien", () => {
+  beforeEach(() => vi.stubEnv("IA_FOURNISSEUR", "gemini"));
+  afterEach(() => vi.useRealTimers());
+
+  test("clé refusée : pas de second essai, signalement gardé", async () => {
+    const f = vi.fn().mockImplementation(async () => new Response("", { status: 403 }));
+    vi.stubGlobal("fetch", f);
+    const r = await analyserPhoto(photo);
+    expect(f).toHaveBeenCalledTimes(1);
+    expect(r.erreur).toContain("Gemini 403");
+  });
+
+  test("service saturé (429) : un second essai", async () => {
+    const f = vi.fn().mockResolvedValueOnce(new Response("", { status: 429 })).mockResolvedValueOnce(new Response(JSON.stringify(gemini(bonne)), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    expect((await analyserPhoto(photo)).fournisseur).toBe("gemini");
+    expect(f).toHaveBeenCalledTimes(2);
+  });
+
+  test("les deux essais tiennent dans le délai total", async () => {
+    const delais: number[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => { delais.push(ms); return new AbortController().signal; });
+    let t = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => t);
+    vi.stubGlobal("fetch", vi.fn().mockImplementation(async () => { t += delais.at(-1)!; throw new Error("délai dépassé"); }));
+    const r = await analyserPhoto(photo);
+    expect(delais).toEqual([12_000, 6_000]);
+    expect(r.erreur).toMatch(/IA indisponible/);
+    vi.restoreAllMocks();
   });
 });
 

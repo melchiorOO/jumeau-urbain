@@ -6,22 +6,28 @@ import type { Incident } from "./incidents";
 
 export async function versionDonnees(slug: string): Promise<string> {
   const db = await base();
-  const r = await db
-    .select({ n: sql<number>`count(*)::int`, m: sql<string>`coalesce(max(${schema.incidents.majLe})::text, '')` })
+  // La somme des dates bouge à chaque modification, même enregistrée dans le désordre ; un maximum en raterait.
+  const [r] = await db
+    .select({
+      n: sql<number>`count(*)::int`,
+      m: sql<string>`coalesce(sum(extract(epoch from ${schema.incidents.majLe})), 0)::text`,
+      p: sql<number>`(select count(*)::int from ${schema.passages})`,
+    })
     .from(schema.incidents)
     .where(eq(schema.incidents.ville, slug));
-  const p = await db.select({ n: sql<number>`count(*)::int` }).from(schema.passages);
-  return `${r[0].n}-${r[0].m}-${p[0].n}`;
+  return `${r.n}-${r.m}-${r.p}`;
+}
+
+/** Nombre de passages d'agents par incident. */
+export async function passagesParIncident(): Promise<Map<string, number>> {
+  const db = await base();
+  const l = await db.select({ id: schema.passages.incidentId, n: sql<number>`count(*)::int` }).from(schema.passages).groupBy(schema.passages.incidentId);
+  return new Map(l.map((p) => [p.id, p.n]));
 }
 
 /** Santé de chaque tronçon observé. Les autres sont « non observés ». */
-export async function santeParTroncon(incidents: Incident[], maintenant = new Date()): Promise<Record<string, SanteTroncon>> {
-  const db = await base();
-  const passages = await db
-    .select({ incidentId: schema.passages.incidentId, n: sql<number>`count(*)::int` })
-    .from(schema.passages)
-    .groupBy(schema.passages.incidentId);
-  const parIncident = new Map(passages.map((p) => [p.incidentId, p.n]));
+export async function santeParTroncon(incidents: Incident[], maintenant = new Date(), passages?: Map<string, number>): Promise<Record<string, SanteTroncon>> {
+  const parIncident = passages ?? (await passagesParIncident());
   const groupes = new Map<string, { incidents: Incident[]; passages: number }>();
   for (const i of incidents) {
     if (!i.tronconId || i.statut === "rejete") continue;

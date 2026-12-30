@@ -90,3 +90,19 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 ## 28. Couleurs « Lavande et blé » (30 déc. 2026)
 - Remplace « Chocolat et ciel » (section 27). Nom, logo, police et formes ne changent pas.
 - Orange « à vérifier » plus soutenu (`#DB5F0A`) et axes de la carte plus pâles, pour ne pas les confondre avec le blé. Itinéraire en violet.
+
+## 29. Back-end plus solide et plus fluide (30 déc. 2026)
+- Signalements simultanés du même problème : traités un par un dans la ville, donc un seul incident. L'analyse de la photo reste hors de cette file.
+- Tout ou rien : une panne au milieu d'un signalement, d'une tournée ou d'une distribution n'enregistre rien à moitié.
+- Même envoi reçu deux fois (coupure de réseau) : le téléphone garde un numéro d'envoi, le serveur rend la même réponse et le même code de suivi.
+- Tournées : seule une proposition peut être validée ; un incident ne peut pas être confié à deux agents ; un arrêt retiré d'une tournée validée redevient disponible.
+- IA : 12 s par essai, 18 s en tout (`reglagesIa`), pas de second essai si la clé est refusée. Au-delà, le signalement est gardé « à vérifier ».
+- Écrans : la demande suivante attend la réponse de la précédente, et s'arrête quand la page est cachée.
+- Limite connue : les compteurs anti-abus restent en mémoire, donc propres à chaque serveur en ligne.
+
+## 30. Un code par agent, verrouillé sur sa page (30 déc. 2026)
+- Deux codes de démonstration : **agent `0001`**, **mairie `0000`** (`CODE_AGENT`, `CODE_MAIRIE` dans `.env` et dans les réglages Netlify, jamais dans le code).
+- Le code agent ouvre **une seule page, la sienne** (agent-1) : plus de menu « Je suis… » pour choisir un autre agent. La session porte un `agentId` (`src/serveur/session.ts`), renvoyé par `/api/session` avec le nom à afficher.
+- La mairie garde les droits d'agent sans agent attitré : sur la page agent, elle garde le choix de l'agent (pour inspecter n'importe quelle tournée).
+- Plusieurs agents possibles plus tard : variable `CODES_AGENTS="0002=agent-2,…"`.
+- Limite assumée : codes courts volontairement, pour la démo du jury ; à rallonger après le hackathon (sinon n'importe qui entre sur le site public).

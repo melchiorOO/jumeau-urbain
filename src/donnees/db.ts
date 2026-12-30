@@ -6,6 +6,7 @@ import { mkdirSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { drizzle as drizzlePglite, type PgliteDatabase } from "drizzle-orm/pglite";
 import { migrate as migratePglite } from "drizzle-orm/pglite/migrator";
+import { sql } from "drizzle-orm";
 import * as schema from "./schema";
 
 export type Base = PgliteDatabase<typeof schema>;
@@ -30,7 +31,9 @@ async function ouvrir(): Promise<Base> {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const reserve = new Pool({ connectionString: adresse, max: 5 });
+    const reserve = new Pool({ connectionString: adresse, max: 5, keepAlive: true, connectionTimeoutMillis: 10_000 });
+    // Une connexion au repos coupée par l'hébergeur ne doit pas arrêter le serveur : la réserve en rouvre une.
+    reserve.on("error", (e) => console.error("[base] connexion au repos perdue :", e.message));
     const client = await reserve.connect();
     try {
       await client.query("select pg_advisory_lock($1)", [VERROU_MIGRATIONS]);
@@ -55,6 +58,19 @@ export function base(): Promise<Base> {
     throw e;
   });
   return global_.__base;
+}
+
+/**
+ * Tout ou rien : si une étape échoue, aucune n'est gardée. Dans `fn`, utiliser SEULEMENT `tx`, jamais `base()` :
+ * PGlite n'a qu'une connexion, un second accès attendrait sans fin.
+ */
+export function enTransaction<T>(db: Base, fn: (tx: Base) => Promise<T>): Promise<T> {
+  return db.transaction((tx) => fn(tx as unknown as Base));
+}
+
+/** Un seul à la fois par ville jusqu'à la fin de la transaction : deux signalements simultanés voient le même incident. */
+export async function verrouillerVille(tx: Base, slug: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(${VERROU_MIGRATIONS}, hashtext(${slug}))`);
 }
 
 /** Ferme la base (scripts uniquement). */

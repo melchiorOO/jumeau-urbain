@@ -1,7 +1,7 @@
 // Gemini (mode « gemini ») : modèle Flash courant, nom dans GEMINI_MODELE (à vérifier dans la doc de Google).
 // Le texte de l'habitant est passé comme une donnée, jamais comme une consigne.
 import { CONSIGNE_IA, type EntreeAnalyse, type ResultatAnalyse } from "./analyse";
-import { avecDelaiEtUnEssai, lireReponseModele } from "./appel";
+import { avecDelaiEtUnEssai, ErreurFournisseur, lireReponseModele } from "./appel";
 import { codesCategories } from "../domaine/categories";
 
 // Schéma JSON standard (champ responseJsonSchema ; responseSchema est déprécié dans la doc de Google).
@@ -39,7 +39,7 @@ export async function analyser(e: EntreeAnalyse): Promise<ResultatAnalyse> {
   };
   return avecDelaiEtUnEssai(async (signal) => {
     const r = await fetch(url, { method: "POST", signal, headers: { "Content-Type": "application/json", "x-goog-api-key": cle }, body: JSON.stringify(corps) });
-    if (!r.ok) throw new Error(`Gemini ${r.status}`);
+    if (!r.ok) throw new ErreurFournisseur("Gemini", r.status);
     const json = (await r.json()) as { candidates?: { content?: { parts?: { text?: string }[] } }[] };
     const texte = json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? "").join("") ?? "";
     return lireReponseModele(texte, "gemini");

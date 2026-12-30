@@ -1,6 +1,6 @@
 // Fiche complète d'un incident pour les agents et la mairie : rue, équipement, santé de la rue,
 // journal, passages, première analyse et histoire du lieu (incidents voisins, résolus compris).
-import { and, eq, ne } from "drizzle-orm";
+import { and, between, eq, ne, or } from "drizzle-orm";
 import { base, schema } from "../donnees/db";
 import { distanceM, type Position } from "../domaine/geo";
 import { ErreurApi } from "./erreurs";
@@ -11,6 +11,8 @@ import { vueAgent } from "./vues";
 /** Rayon de « l'histoire du lieu » : les incidents du même tronçon ou à moins de cette distance. */
 const RAYON_HISTOIRE_M = 50;
 const MAX_HISTOIRE = 12;
+/** Un peu plus que le rayon, en degrés (France métropolitaine) : la base n'envoie que les voisins possibles. */
+const MARGE_DEGRES = 0.001;
 
 type ReponseIaStockee = { fournisseur?: string; simulee?: boolean; erreur?: string } | null;
 
@@ -26,7 +28,14 @@ export async function ficheIncident(id: string) {
     db.select().from(schema.passages).where(eq(schema.passages.incidentId, id)),
     // Première analyse reçue pour cet incident (réponse d'origine conservée).
     db.select().from(schema.signalements).where(eq(schema.signalements.incidentId, id)).orderBy(schema.signalements.creeLe).limit(1),
-    db.select().from(schema.incidents).where(and(eq(schema.incidents.ville, inc.ville), ne(schema.incidents.id, id))),
+    db.select().from(schema.incidents).where(and(
+      eq(schema.incidents.ville, inc.ville),
+      ne(schema.incidents.id, id),
+      or(
+        inc.tronconId ? eq(schema.incidents.tronconId, inc.tronconId) : undefined,
+        and(between(schema.incidents.lon, inc.lon - MARGE_DEGRES, inc.lon + MARGE_DEGRES), between(schema.incidents.lat, inc.lat - MARGE_DEGRES, inc.lat + MARGE_DEGRES)),
+      ),
+    )),
   ]);
   const voisins = autres.filter((x) => (inc.tronconId && x.tronconId === inc.tronconId) || distanceM([x.lon, x.lat], ici) < RAYON_HISTOIRE_M);
   const troncon = inc.tronconId ? v.tronconsParId.get(inc.tronconId) : undefined;
@@ -43,7 +52,10 @@ export async function ficheIncident(id: string) {
     equipement: equipement ? { nom: equipement.properties.nom, type: equipement.properties.type } : null,
     lieuSensible: inc.lieuSensibleNom ? { nom: inc.lieuSensibleNom, distanceM: inc.lieuSensibleDistanceM } : null,
     sante,
-    evenements: evenements.map((e) => ({ type: e.type, date: e.date, statut: e.statut, gravite: e.gravite, auteur: e.auteur, commentaire: (e.details as { commentaire?: string } | null)?.commentaire ?? null })),
+    evenements: evenements.map((e) => {
+      const d = e.details as { commentaire?: string; message?: string } | null;
+      return { type: e.type, date: e.date, statut: e.statut, gravite: e.gravite, auteur: e.auteur, commentaire: d?.commentaire ?? d?.message ?? null };
+    }),
     passages: passages.map((p) => ({ reponse: p.reponse, date: p.date })),
     analyse: rIa
       ? { fournisseur: rIa.fournisseur ?? "simulation", simulee: rIa.simulee ?? true, erreur: rIa.erreur ?? null, categorieIa: premier?.categorieIa ?? null, categorieConfirmee: premier?.categorieConfirmee ?? null }

@@ -1,19 +1,23 @@
 // Réponse d'un agent à « Toujours là ? ». Le serveur refait les contrôles (distance, vitesse, 24 h).
-import { asc, desc, eq } from "drizzle-orm";
-import { base, schema } from "../donnees/db";
+import { asc, eq } from "drizzle-orm";
+import { base, enTransaction, schema, type Base } from "../donnees/db";
 import { distanceM, type Position } from "../domaine/geo";
 import { effetPassage, peutDemander, type ReponsePassage } from "../domaine/passages";
 import { transitionAutorisee, type Statut } from "../domaine/statuts";
 import { ErreurApi } from "./erreurs";
-import { changerStatut, journaliser } from "./incidents";
+import { changerStatut, incidentVerrouille, journaliser } from "./incidents";
 
-export async function enregistrerPassage(e: { incidentId: string; reponse: ReponsePassage; position: Position; vitesseKmh: number | null; sessionAgent: string; conduite?: boolean }, maintenant = new Date()) {
-  const db = await base();
-  const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, e.incidentId)))[0];
-  if (!inc) throw new ErreurApi(404, "Incident introuvable.");
+interface EntreePassage { incidentId: string; reponse: ReponsePassage; position: Position; vitesseKmh: number | null; sessionAgent: string; conduite?: boolean }
+
+export async function enregistrerPassage(e: EntreePassage, maintenant = new Date()) {
+  return enTransaction(await base(), (tx) => appliquerPassage(tx, e, maintenant));
+}
+
+async function appliquerPassage(db: Base, e: EntreePassage, maintenant: Date) {
+  const inc = await incidentVerrouille(db, e.incidentId);
   if (inc.statut === "resolu" || inc.statut === "rejete") throw new ErreurApi(409, "Cet incident est déjà clos.");
   const precedents = await db.select().from(schema.passages).where(eq(schema.passages.incidentId, inc.id)).orderBy(asc(schema.passages.date));
-  const dernier = (await db.select({ date: schema.passages.date }).from(schema.passages).where(eq(schema.passages.incidentId, inc.id)).orderBy(desc(schema.passages.date)).limit(1))[0];
+  const dernier = precedents.at(-1);
   const controle = peutDemander({ distanceM: distanceM(e.position, [inc.lon, inc.lat]), vitesseKmh: e.vitesseKmh, derniereQuestion: dernier?.date ?? null, maintenant, conduite: e.conduite });
   if (!controle.ok) throw new ErreurApi(409, `Question non posée : ${controle.raison}.`);
 
@@ -29,7 +33,7 @@ export async function enregistrerPassage(e: { incidentId: string; reponse: Repon
   } else {
     await journaliser(db, inc, "passage_non", "agent");
     const vers: Statut = effet === "resolu" ? "resolu" : "peut_etre_repare";
-    if (vers !== statut && transitionAutorisee(statut, vers)) await changerStatut(inc.id, vers, "agent", { raison: effet === "resolu" ? "Deux passages sans voir le problème" : "Un passage sans voir le problème" });
+    if (vers !== statut && transitionAutorisee(statut, vers)) await changerStatut(inc.id, vers, "agent", { raison: effet === "resolu" ? "Deux passages sans voir le problème" : "Un passage sans voir le problème" }, db);
   }
   return { effet };
 }

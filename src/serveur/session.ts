@@ -4,8 +4,14 @@ import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 export type Role = "agent" | "mairie";
 export interface Session {
   role: Role;
+  agentId?: string; // pour un agent : la seule page qu'il ouvre, celle de son code. Absent pour la mairie.
   id: string; // identifiant de session non nominatif (sert aux passages, jamais à classer un agent)
   exp: number;
+}
+/** Ce qu'un code ouvre : un rôle, et pour un agent la page qui est la sienne. */
+export interface Acces {
+  role: Role;
+  agentId?: string;
 }
 
 export const NOM_COOKIE = "ju_session";
@@ -21,8 +27,8 @@ function signer(charge: string) {
   return createHmac("sha256", secret()).update(charge).digest("base64url");
 }
 
-export function creerJeton(role: Role): { jeton: string; session: Session } {
-  const session: Session = { role, id: randomUUID().slice(0, 8), exp: Math.floor(Date.now() / 1000) + DUREE_S };
+export function creerJeton(acces: Acces): { jeton: string; session: Session } {
+  const session: Session = { role: acces.role, agentId: acces.agentId, id: randomUUID().slice(0, 8), exp: Math.floor(Date.now() / 1000) + DUREE_S };
   const charge = Buffer.from(JSON.stringify(session)).toString("base64url");
   return { jeton: `${charge}.${signer(charge)}`, session };
 }
@@ -43,16 +49,34 @@ export function lireJeton(jeton: string | undefined | null): Session | null {
   }
 }
 
-/** Compare un code saisi aux codes de .env, en temps constant. */
-export function roleDuCode(code: string): Role | null {
-  const egal = (a: string, b: string | undefined) => {
+/**
+ * Codes agent supplémentaires : CODES_AGENTS="0002=agent-2,0003=agent-3".
+ * Chaque code ouvre la page d'un seul agent. CODE_AGENT (code unique) ouvre celui de CODE_AGENT_ID (défaut agent-1).
+ */
+function codesAgents(): [string, string][] {
+  return (process.env.CODES_AGENTS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((p) => {
+      const i = p.indexOf("=");
+      return [p.slice(0, i).trim(), p.slice(i + 1).trim()] as [string, string];
+    })
+    .filter(([c, a]) => c && a);
+}
+
+/** Compare un code saisi aux codes de .env, en temps constant. Un code agent dit aussi quelle page il ouvre. */
+export function roleDuCode(code: string): Acces | null {
+  const c = code.trim();
+  const egal = (b: string | undefined) => {
     if (!b) return false;
-    const x = Buffer.from(a.trim());
+    const x = Buffer.from(c);
     const y = Buffer.from(b);
     return x.length === y.length && timingSafeEqual(x, y);
   };
-  if (egal(code, process.env.CODE_MAIRIE)) return "mairie";
-  if (egal(code, process.env.CODE_AGENT)) return "agent";
+  if (egal(process.env.CODE_MAIRIE)) return { role: "mairie" };
+  for (const [code2, agentId] of codesAgents()) if (egal(code2)) return { role: "agent", agentId };
+  if (egal(process.env.CODE_AGENT)) return { role: "agent", agentId: process.env.CODE_AGENT_ID || "agent-1" };
   return null;
 }
 
