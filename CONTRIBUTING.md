@@ -8,7 +8,7 @@ Pas besoin de connaître tout le projet : choisis une zone, lis son guide, amél
 3. Dans un terminal :
 ```bash
 gh auth login
-gh repo clone __DEPOT__
+gh repo clone melchiorOO/jumeau-urbain
 cd jumeau-urbain
 npm install
 npm run dev
@@ -53,6 +53,6 @@ GitHub vérifie chaque pull request tout seul. Quand c'est vert, on fusionne.
 | [`pages`](equipe/zones/pages.md) | Pages d'information et textes |
 | [`socle`](equipe/zones/socle.md) | Socle commun : base, serveur, réglages |
 
-[Voir qui travaille sur quoi en ce moment](https://github.com/__DEPOT__/issues?q=is%3Aissue+is%3Aopen+label%3Azone+label%3A%22en+cours%22)
+[Voir qui travaille sur quoi en ce moment](https://github.com/melchiorOO/jumeau-urbain/issues?q=is%3Aissue+is%3Aopen+label%3Azone+label%3A%22en+cours%22)
 
 Une zone bloquée par quelqu'un qui n'y travaille plus ? Demande-lui de la rendre, ou retire son nom de l'issue de la zone.
