@@ -3,13 +3,19 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { chargerMaplibre, styleDeFond, ATTRIBUTION } from "./maplibre";
-import { peindreTheme, themeActif } from "./themes";
+import { themeActif } from "./themes";
+import { chargerCommune, habillerFond, limitesCarte, type Commune } from "./commune";
+import { dansPolygone } from "@/domaine/geo";
+
+const dehors = (p: [number, number], c: Commune | null) => !!c && !dansPolygone(p, c.geometry);
 
 export function CartePosition({ position, onChange, hauteur = 220 }: { position: [number, number]; onChange: (p: [number, number]) => void; hauteur?: number }) {
   const conteneur = useRef<HTMLDivElement>(null);
   const carte = useRef<import("maplibre-gl").Map | null>(null);
   const repere = useRef<import("maplibre-gl").Marker | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
+  const [commune, setCommune] = useState<Commune | null>(null);
+  const hors = dehors(position, commune);
   const rappel = useRef(onChange);
   useEffect(() => {
     rappel.current = onChange;
@@ -19,11 +25,12 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
     let annule = false;
     (async () => {
       try {
-        const [m, fond] = await Promise.all([chargerMaplibre(), styleDeFond()]);
+        const [m, fond, contour] = await Promise.all([chargerMaplibre(), styleDeFond(), chargerCommune()]);
         if (annule || !conteneur.current) return;
-        const c = new m.Map({ container: conteneur.current, style: fond.style, center: position, zoom: 16.5, attributionControl: false });
-        c.on("load", () => peindreTheme(c, themeActif()));
+        setCommune(contour);
+        const c = new m.Map({ container: conteneur.current, style: habillerFond(fond.style, themeActif(), contour), center: position, zoom: 16.5, attributionControl: false, ...limitesCarte(contour) });
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
+        c.once("load", () => c.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
         c.addControl(new m.NavigationControl({ showCompass: false }), "top-right");
         const r = new m.Marker({ draggable: true, color: "#FF7A59" }).setLngLat(position).addTo(c);
         r.on("dragend", () => {
@@ -60,5 +67,10 @@ export function CartePosition({ position, onChange, hauteur = 220 }: { position:
   }, [position]);
 
   if (erreur) return <p className="rounded-[12px] bg-fond-2 p-3 text-texte-2">{erreur}</p>;
-  return <div ref={conteneur} style={{ height: hauteur }} className="w-full overflow-hidden rounded-[12px] border border-bordure" aria-label="Carte : touchez pour placer le repère" role="application" />;
+  return (
+    <div>
+      <div ref={conteneur} style={{ height: hauteur }} className="w-full overflow-hidden rounded-[12px] border border-bordure" aria-label="Carte : touchez pour placer le repère" role="application" />
+      {hors && <p role="status" className="mt-2 text-base font-semibold text-[#7a3f06]">Ce point est hors d&apos;Aix-en-Provence. Placez le repère dans la commune.</p>}
+    </div>
+  );
 }

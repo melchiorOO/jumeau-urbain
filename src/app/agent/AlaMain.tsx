@@ -1,5 +1,5 @@
 "use client";
-// Tournée « à la main » : l'agent choisit lui-même ses arrêts autour de lui, l'outil calcule l'ordre.
+// Tournée « à la main » : l'agent choisit lui-même ses arrêts parmi les incidents ouverts, l'outil calcule l'ordre.
 import { useState } from "react";
 import { Check, Plus, Route as IconeRoute } from "lucide-react";
 import { appeler } from "@/client/api";
@@ -9,10 +9,9 @@ import type { Tournee } from "@/composants/EditeurTournee";
 import { couleurGravite } from "@/client/couleurs";
 import { iconeDe } from "@/composants/icones-categories";
 
-const RAYON_M = 1500;
 const MAX_ARRETS = 6;
 
-export function AlaMain({ incidents, position, centre, onIncident, onCree }: { incidents: IncidentVueAgent[]; position: Position | null; centre: Position; onIncident: (id: string) => void; onCree: (t: Tournee) => void }) {
+export function AlaMain({ incidents, agentId, position, centre, onIncident, onCree }: { incidents: IncidentVueAgent[]; agentId: string | null; position: Position | null; centre: Position; onIncident: (id: string) => void; onCree: (t: Tournee) => void }) {
   const [choisis, setChoisis] = useState<string[]>([]);
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -20,7 +19,6 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
   const proches = incidents
     .filter((i) => i.statut !== "resolu" && i.statut !== "rejete" && i.gravite < 5)
     .map((i) => ({ i, d: distanceM(depuis, i.position) }))
-    .filter((x) => x.d <= RAYON_M)
     .sort((a, b) => a.d - b.d)
     .slice(0, 40);
   const basculer = (id: string) => setChoisis((l) => (l.includes(id) ? l.filter((x) => x !== id) : l.length >= MAX_ARRETS ? l : [...l, id]));
@@ -29,7 +27,7 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Ma tournée à la main", heureDebut: new Date().toTimeString().slice(0, 5), depot: depuis } });
+      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "À la main", agentId, heureDebut: new Date().toTimeString().slice(0, 5), depot: depuis } });
       await appeler(`/api/tournees/${r.id}`, { method: "PATCH", json: { action: "ordre", ordreIds: choisis } });
       onCree(await appeler<Tournee>(`/api/tournees/${r.id}`));
       setChoisis([]);
@@ -44,11 +42,11 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
     <div className="space-y-3">
       <div>
         <h2 className="text-xl">À la main</h2>
-        <p className="text-texte-2">Jusqu&apos;à {MAX_ARRETS} arrêts, remis dans l&apos;ordre le plus court.</p>
+        <p>Jusqu&apos;à {MAX_ARRETS} arrêts.</p>
       </div>
-      {proches.length === 0 && <p className="rounded-[12px] bg-fond-2 p-4">Rien d&apos;ouvert dans un rayon de 1,5 km.</p>}
+      {proches.length === 0 && <p className="text-lg">Aucun incident ouvert.</p>}
       <ul className="space-y-2">
-        {proches.map(({ i, d }) => {
+        {proches.map(({ i }) => {
           const Icone = iconeDe(i.categorie);
           const pris = choisis.includes(i.id);
           return (
@@ -57,7 +55,6 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-legere" style={{ background: couleurGravite(i.gravite) }}><Icone aria-hidden size={20} strokeWidth={2.2} /></span>
                 <span className="min-w-0">
                   <span className="block truncate text-lg font-semibold leading-snug">{i.titre ?? i.description}</span>
-                  <span className="chiffres block text-sm text-texte-2">{Math.round(d)} m</span>
                 </span>
               </button>
               <button

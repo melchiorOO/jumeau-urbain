@@ -1,16 +1,21 @@
 // Tournées : proposition par le code, modification et validation par un humain, trace de chaque décision.
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, lte, ne, or } from "drizzle-orm";
 import { base, schema } from "../donnees/db";
 import { construireTournee, recalculerTournee, type CandidatTournee, type EntreeTournee, type ResultatTournee } from "../domaine/tournee";
 import { fraicheur, joursEntre } from "../domaine/jumeau";
 import { reglagesTournee } from "../config/reglages";
 import { ErreurApi } from "./erreurs";
-import { incidentsOuverts, journaliser, libellesNotification, nouvelId, scoreIncident } from "./incidents";
+import { changerStatut, incidentsOuverts, journaliser, libellesNotification, nouvelId, scoreIncident } from "./incidents";
 import { ville } from "./ville";
+import { listeAgents } from "./agents";
+import { lireReglagesTournees } from "./reglages-tournees";
+import { dateIso } from "../domaine/emploi-du-temps";
+import { estOuvert } from "../domaine/statuts";
 import type { Position } from "../domaine/geo";
 
 export interface DemandeTournee {
   equipe: string;
+  agentId?: string | null; // l'agent qui se propose une tournée ; son nom devient celui de la tournée
   heureDebut: string;
   dureeMin: number;
   categories: string[] | null; // service de l'équipe ; null : tous
@@ -41,20 +46,44 @@ export async function candidats(categories: string[] | null, maintenant = new Da
     });
 }
 
+/** Jour d'une tournée : celui prévu, sinon celui de sa création. */
+export const jourDe = (t: { jour: string | null; creeLe: string }) => t.jour ?? dateIso(new Date(t.creeLe));
+
+/** Incidents déjà confiés à une tournée validée, d'aujourd'hui ou à venir : on ne les donne pas à quelqu'un d'autre. */
+export async function incidentsReserves(saufAgent?: string | null): Promise<Set<string>> {
+  const db = await base();
+  const validees = await db.select().from(schema.tournees).where(eq(schema.tournees.statut, "validee"));
+  const aujourdhui = dateIso(new Date());
+  return new Set(validees.filter((t) => jourDe(t) >= aujourdhui && (!saufAgent || t.agentId !== saufAgent)).flatMap((t) => (t.actuelle as ResultatTournee).arrets.map((a) => a.incidentId)));
+}
+
 export async function proposer(d: DemandeTournee) {
   const v = await ville();
+  const { depot, arretsMax } = await lireReglagesTournees();
+  const reserves = await incidentsReserves(d.agentId);
+  const agent = d.agentId ? (await listeAgents()).find((a) => a.id === d.agentId) : undefined;
+  const liste = (await candidats(d.categories)).filter((c) => !reserves.has(c.id));
   const entree: EntreeTournee = {
-    depot: d.depot ?? v.ville.centre,
+    depot: d.depot ?? depot.position,
     heureDebut: d.heureDebut,
     dureeDisponibleMin: d.dureeMin,
-    candidats: await candidats(d.categories),
+    candidats: liste,
+    arretsMax,
+    // Peu d'incidents : inutile d'en écarter un parce qu'il fait un détour.
+    sansLimiteDetour: liste.filter((c) => c.gravite < 5).length <= arretsMax,
   };
   const r = construireTournee(entree, v.graphe);
   const db = await base();
   const id = nouvelId();
-  await db.insert(schema.tournees).values({ id, ville: v.slug, equipe: d.equipe, statut: "proposee", entree: { ...entree, demande: d }, proposition: r, actuelle: r });
+  await db.insert(schema.tournees).values({ id, ville: v.slug, equipe: agent?.nom ?? d.equipe, statut: "proposee", entree: { ...entree, demande: d }, proposition: r, actuelle: r, agentId: agent?.id ?? null, jour: dateIso(new Date()) });
   return { id, resultat: r, depot: entree.depot };
 }
+
+/** Ce que les écrans reçoivent d'une tournée. */
+export const vueTournee = (t: typeof schema.tournees.$inferSelect) => ({
+  id: t.id, equipe: t.equipe, agentId: t.agentId, jour: jourDe(t), statut: t.statut, creeLe: t.creeLe,
+  actuelle: t.actuelle as ResultatTournee, proposition: t.proposition as ResultatTournee, depot: (t.entree as { depot: Position }).depot,
+});
 
 export async function lireTournee(id: string) {
   const db = await base();
@@ -116,15 +145,45 @@ export async function refuser(id: string, auteur: string, raison: string | null)
   await db.insert(schema.decisions).values({ objetType: "tournee", objetId: id, choix: "refuse", raison, auteur });
 }
 
-export async function listeTournees() {
+/**
+ * L'agent valide une tâche dès qu'elle est faite : l'incident passe en « résolu » tout de suite.
+ * L'état d'une tâche EST celui de son incident, il n'est noté nulle part ailleurs. `faite: false` annule une erreur.
+ */
+export async function validerTache(id: string, incidentId: string, faite: boolean, auteur: "agent" | "mairie") {
+  const t = await lireTournee(id);
+  if (t.statut !== "validee") throw new ErreurApi(409, "Cette tournée n'est pas en cours.");
+  if (!(t.actuelle as ResultatTournee).arrets.some((a) => a.incidentId === incidentId)) throw new ErreurApi(404, "Cette tâche n'est pas dans la tournée.");
   const db = await base();
-  return db.select().from(schema.tournees).orderBy(desc(schema.tournees.creeLe)).limit(20);
+  const inc = (await db.select({ statut: schema.incidents.statut }).from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
+  if (!inc) throw new ErreurApi(404, "Incident introuvable.");
+  if (faite === estOuvert(inc.statut)) await changerStatut(incidentId, faite ? "resolu" : "nouveau", auteur, { tournee: id });
+  return { faite };
 }
 
-export async function tourneeDuJour(equipe?: string) {
+/** Fin de tournée : seules les tâches validées sont faites. Les autres restent ouvertes, prêtes à être redistribuées. */
+export async function terminer(id: string, auteur: "agent" | "mairie") {
+  const t = await lireTournee(id);
+  if (t.statut !== "validee") throw new ErreurApi(409, "Cette tournée n'est pas en cours.");
   const db = await base();
-  const toutes = await db.select().from(schema.tournees).where(eq(schema.tournees.statut, "validee")).orderBy(desc(schema.tournees.creeLe)).limit(10);
-  return (equipe ? toutes.find((t) => t.equipe === equipe) : null) ?? toutes[0] ?? null;
+  const ids = (t.actuelle as ResultatTournee).arrets.map((a) => a.incidentId);
+  const incs = ids.length ? await db.select().from(schema.incidents).where(inArray(schema.incidents.id, ids)) : [];
+  const restantes = incs.filter((i) => estOuvert(i.statut));
+  await db.update(schema.tournees).set({ statut: "terminee" }).where(eq(schema.tournees.id, id));
+  for (const i of restantes) if (i.statut === "planifie") await changerStatut(i.id, "nouveau", auteur, { tournee: id, note: "Tâche non faite, à reprendre." });
+  return { faites: ids.length - restantes.length, restantes: restantes.length };
+}
+
+export async function listeTournees() {
+  const db = await base();
+  return db.select().from(schema.tournees).where(ne(schema.tournees.statut, "remplacee")).orderBy(desc(schema.tournees.creeLe)).limit(50);
+}
+
+/** La tournée en cours d'un agent, sinon la dernière validée. Une tournée prévue un autre jour attend son jour. */
+export async function tourneeDuJour(agentId?: string) {
+  const db = await base();
+  const t = schema.tournees;
+  const toutes = await db.select().from(t).where(and(eq(t.statut, "validee"), or(isNull(t.jour), lte(t.jour, dateIso(new Date()))))).orderBy(desc(t.creeLe)).limit(50);
+  return (agentId ? toutes.find((x) => x.agentId === agentId) : toutes[0]) ?? null;
 }
 
 export const DUREE_PAR_DEFAUT = reglagesTournee.dureeParDefautMin;

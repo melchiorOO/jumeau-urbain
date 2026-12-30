@@ -2,14 +2,19 @@
 // Espace mairie : le jumeau plein écran et des panneaux blancs (jumeau, décider, tournées, simulateur…).
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Layers, Route as IconeRoute, History } from "lucide-react";
+import { Layers, LayoutList, Network, Route as IconeRoute, History } from "lucide-react";
 import { AccesProtege } from "@/composants/AccesProtege";
 import { EnTete } from "@/composants/EnTete";
 import { BadgeDemo } from "@/composants/BadgeDemo";
-import { FicheIncident } from "@/composants/FicheIncident";
+import { FicheIncident } from "@/composants/fiche/FicheIncident";
 import { useJumeau } from "@/client/useJumeau";
-import { couchesParDefaut, type Couches } from "@/composants/carte/CarteJumeau";
-import { PanneauJumeau, filtrer, filtresParDefaut, type Filtres } from "./PanneauJumeau";
+import type { Couches } from "@/composants/carte/CarteJumeau";
+import { PanneauJumeau } from "./PanneauJumeau";
+import { PanneauCategories } from "./PanneauCategories";
+import { PanneauAgents } from "./PanneauAgents";
+import { Assistant } from "./Assistant";
+import { CommandesCarte } from "./CommandesCarte";
+import { filtrer, type Filtre } from "./filtres";
 import { FicheTroncon } from "./FicheTroncon";
 import { PanneauTournees } from "./PanneauTournees";
 import { PanneauDecider } from "./PanneauDecider";
@@ -19,20 +24,26 @@ import { PanneauOrganismes } from "./PanneauOrganismes";
 import { PanneauVilles } from "./PanneauVilles";
 import { PanneauAVerifier } from "./PanneauAVerifier";
 import { PanneauHistorique } from "./PanneauHistorique";
-import { CurseurTemps, useEtatALaDate } from "./CurseurTemps";
 import type { Position } from "@/domaine/geo";
 import { estOuvert } from "@/domaine/statuts";
 
 const CarteJumeau = dynamic(() => import("@/composants/carte/CarteJumeau").then((m) => m.CarteJumeau), { ssr: false });
 
-// Trois entrées seulement (retour du 30 déc. 2026). Les autres panneaux restent dans le code, hors menu.
+// Cinq entrées, l'historique toujours en dernier (retours V2). Les autres panneaux restent dans le code, hors menu.
 export const vues = [
   { id: "jumeau", libelle: "Jumeau", icone: Layers },
+  { id: "categories", libelle: "Catégories", icone: LayoutList },
+  { id: "agents", libelle: "Agents", icone: Network },
   { id: "tournees", libelle: "Tournées", icone: IconeRoute },
   { id: "historique", libelle: "Historique", icone: History },
 ] as const;
 // Hors menu, encore ouverts par l'adresse (#impact…) pour ne rien perdre en attendant sa décision.
 const vuesCachees = ["decider", "simulateur", "impact", "organismes", "villes", "verifier"] as const;
+const rien: Couches = { sante: false, incidents: false, chaleur: false, pics: false, equipements: false, zones: false, passages: false, historique: false };
+const couchesJumeau: Couches = { ...rien, incidents: true, chaleur: true, sante: true };
+const couchesApercu: Couches = { ...rien, incidents: true };
+const couchesHistorique: Couches = { ...rien, historique: true, sante: true };
+
 export type Vue = (typeof vues)[number]["id"] | (typeof vuesCachees)[number];
 
 export function EspaceMairie() {
@@ -47,15 +58,13 @@ export function EspaceMairie() {
 function Mairie() {
   const [vue, setVue] = useState<Vue>("jumeau");
   const { incidents, sante, nouveaux, erreur, charge, rafraichir } = useJumeau();
-  const [couches, setCouches] = useState<Couches>(couchesParDefaut);
-  const [filtres, setFiltres] = useState<Filtres>(filtresParDefaut);
+  const [filtre, setFiltre] = useState<Filtre>("ouverts");
   const [incidentChoisi, setIncidentChoisi] = useState<string | null>(null);
   const [tronconChoisi, setTronconChoisi] = useState<string | null>(null);
   // Petit écran : vue 2D, plus légère. Ce composant ne s'affiche qu'au navigateur (après la vérification du code).
   const [vue3D, setVue3D] = useState(() => typeof window === "undefined" || !window.matchMedia("(max-width: 640px)").matches);
-  const [trace, setTrace] = useState<{ trace: Position[]; ids: string[]; arrets: { position: Position; ordre: number }[] } | null>(null);
+  const [trace, setTrace] = useState<{ trace: Position[]; ids: string[]; arrets: { position: Position; ordre: number }[]; depot?: Position } | null>(null);
   const [centre, setCentre] = useState<Position | undefined>(undefined);
-  const temps = useEtatALaDate(incidents);
   const dangers = useMemo(() => incidents.filter((i) => i.gravite >= 5 && estOuvert(i.statut)).length, [incidents]);
 
   // Vue choisie gardée dans l'adresse (#decider) : lien direct depuis la page /demo.
@@ -78,12 +87,11 @@ function Mairie() {
   const apercu = vue === "tournees" && trace && trace.ids.length > 0 ? trace : null;
   const affiches = useMemo(() => {
     if (apercu) return incidents.filter((i) => apercu.ids.includes(i.id));
-    const base = temps.actif ? temps.incidents : incidents;
-    return filtrer(base, filtres, vue === "historique");
-  }, [incidents, filtres, temps.actif, temps.incidents, vue, apercu]);
-  const couchesEffectives: Couches = apercu
-    ? { sante: false, incidents: true, chaleur: false, pics: false, equipements: false, zones: false, passages: false, historique: false }
-    : vue === "historique" ? { ...couches, historique: true, incidents: false, chaleur: false, sante: true } : couches;
+    if (vue === "historique") return incidents.filter((i) => i.statut === "resolu");
+    return filtrer(incidents, vue === "jumeau" ? filtre : "ouverts");
+  }, [incidents, filtre, vue, apercu]);
+  // « Tous » montre aussi les incidents réparés, en petits points verts.
+  const couches = useMemo<Couches>(() => (apercu ? couchesApercu : vue === "historique" ? couchesHistorique : { ...couchesJumeau, historique: vue === "jumeau" && filtre === "tous" }), [apercu, vue, filtre]);
   const cadrage = useMemo(() => (apercu ? apercu.arrets.map((a) => a.position) : null), [apercu]);
 
   function choisirIncident(id: string) {
@@ -93,12 +101,19 @@ function Mairie() {
     if (i) setCentre(i.position);
   }
 
+  // Onglet « Agents » : pas de carte (elle reste chargée, cachée, pour revenir sans attendre).
+  const sansCarte = vue === "agents" && !incidentChoisi && !tronconChoisi;
+
   const panneau = () => {
     if (incidentChoisi) return <FicheIncident key={incidentChoisi} id={incidentChoisi} onFermer={() => setIncidentChoisi(null)} onChange={rafraichir} />;
     if (tronconChoisi) return <FicheTroncon id={tronconChoisi} sante={sante[tronconChoisi] ?? null} incidents={incidents.filter((i) => i.tronconId === tronconChoisi)} onFermer={() => setTronconChoisi(null)} onIncident={choisirIncident} />;
     switch (vue) {
       case "jumeau":
-        return <PanneauJumeau incidents={incidents} affiches={affiches} couches={couches} setCouches={setCouches} filtres={filtres} setFiltres={setFiltres} vue3D={vue3D} setVue3D={setVue3D} onIncident={choisirIncident} />;
+        return <PanneauJumeau incidents={incidents} affiches={affiches} filtre={filtre} />;
+      case "categories":
+        return <PanneauCategories incidents={incidents} onIncident={choisirIncident} />;
+      case "agents":
+        return <PanneauAgents />;
       case "tournees":
         return <PanneauTournees incidents={incidents} onIncident={choisirIncident} onTrace={setTrace} />;
       case "historique":
@@ -125,7 +140,7 @@ function Mairie() {
           <button
             key={id}
             onClick={() => { setIncidentChoisi(null); setTronconChoisi(null); changerVue(id); }}
-            className={`appui flex flex-1 items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-sm font-semibold lg:flex-none lg:flex-col lg:gap-1 lg:px-1 lg:py-2.5 lg:text-[11px] ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
+            className={`appui flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 py-1.5 text-[11px] font-semibold lg:flex-none lg:py-2.5 ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
             aria-current={vue === id ? "page" : undefined}
           >
             <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${vue === id ? "bg-corail text-marine" : ""}`}>
@@ -138,20 +153,21 @@ function Mairie() {
           </button>
         ))}
       </nav>
-      <section aria-label="Panneau" className={`order-2 min-h-0 shrink-0 overflow-y-auto border-bordure bg-white transition-[width] duration-300 ease-out lg:order-none lg:max-h-none lg:border-r ${vue === "historique" && !incidentChoisi ? "max-h-[62svh] lg:w-[min(760px,58vw)]" : "max-h-[45svh] lg:w-[420px]"}`}>
+      <section aria-label="Panneau" className={`order-2 min-h-0 shrink-0 overflow-y-auto border-bordure bg-white transition-[width] duration-300 ease-out lg:order-none lg:max-h-none lg:border-r ${sansCarte ? "flex-1" : vue === "historique" && !incidentChoisi ? "max-h-[62svh] lg:w-[min(760px,58vw)]" : "max-h-[45svh] lg:w-[420px]"}`}>
         {erreur && <p role="alert" className="m-3 rounded-[12px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
         {!charge && !erreur && <p className="p-4 text-texte-2">Chargement des incidents…</p>}
-        {charge && <div key={incidentChoisi ?? tronconChoisi ?? vue} className="monte">{panneau()}</div>}
+        {charge && <div key={incidentChoisi ?? tronconChoisi ?? vue} className="monte pb-20 lg:pb-0">{panneau()}</div>}
       </section>
-      <div className={`relative order-1 flex-1 lg:order-none lg:min-h-0 ${vue === "historique" ? "min-h-[38svh]" : "min-h-[55svh]"}`}>
+      <div className={`relative order-1 flex-1 lg:order-none lg:min-h-0 ${sansCarte ? "hidden" : ""} ${vue === "historique" ? "min-h-[38svh]" : "min-h-[55svh]"}`}>
         <CarteJumeau
           incidents={affiches}
-          sante={temps.actif ? temps.sante : sante}
-          couches={couchesEffectives}
+          sante={sante}
+          couches={couches}
           selection={incidentChoisi}
           nouveaux={nouveaux}
           trace={trace?.trace}
           arretsTournee={trace?.arrets}
+          depot={trace?.depot}
           vue3D={vue3D}
           centre={centre}
           cadrer={cadrage}
@@ -159,9 +175,9 @@ function Mairie() {
           onTroncon={(id) => { setIncidentChoisi(null); setTronconChoisi(id); }}
         />
         <div className="pointer-events-none absolute top-3 left-3 z-10"><BadgeDemo className="pointer-events-auto shadow-legere" /></div>
-        {vue === "jumeau" && <CurseurTemps temps={temps} />}
-        {apercu && <p className="verre pointer-events-none absolute top-12 left-1/2 -translate-x-1/2 rounded-full px-4 py-2 text-sm font-semibold">Aperçu : seuls les arrêts de la tournée sont affichés</p>}
+        <CommandesCarte vue3D={vue3D} onVue3D={setVue3D} {...(vue === "jumeau" && { filtre, onFiltre: setFiltre })} />
       </div>
+      <Assistant onIncident={choisirIncident} />
     </main>
   );
 }

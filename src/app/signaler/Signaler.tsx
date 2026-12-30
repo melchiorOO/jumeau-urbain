@@ -9,7 +9,7 @@ import { idNavigateur } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
 import { flouterPourEnvoi } from "@/client/floutage";
 import { MasquerZone } from "./MasquerZone";
-import { BoutonEnvoyer } from "@/composants/mouvement/BoutonEnvoyer";
+import { BoutonGlisser } from "@/composants/mouvement/BoutonGlisser";
 import { categories } from "@/domaine/categories";
 import { exemplesPhotos } from "@/ia/exemples";
 import { PointsChaleur } from "@/composants/mouvement/PointsChaleur";
@@ -248,7 +248,7 @@ export function Signaler() {
             {b.position && <CartePosition position={b.position} onChange={(p) => garder({ ...b, position: p, source: "manuelle" })} />}
             <RechercheAdresse onChoix={(p) => garder({ ...b, position: p, source: "manuelle" })} proche={b.position ?? CENTRE_PAR_DEFAUT} />
           </div>
-          <BoutonEnvoyer envoi={occupe} reessayer={!!message} disabled={!b.position} onClick={envoyer} />
+          <BoutonGlisser libelle="Glisser pour signaler" libelleAccessible="Envoyer le signalement" occupe={occupe} disabled={!b.position} onFini={envoyer} />
           <button className="bouton-discret w-full text-base" onClick={() => { localStorage.removeItem(CLE_BROUILLON); setB(vide); setMessage(null); setEtape("photo"); }}>
             Recommencer avec une autre photo
           </button>

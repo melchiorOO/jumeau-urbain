@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { session, signaler } from "./outils";
+import { glisser, session, signaler } from "./outils";
 
 test("l'habitant signale en 3 étapes, sans jamais voir la gravité", async ({ page, context }) => {
   await context.grantPermissions(["geolocation"]);
@@ -7,7 +7,14 @@ test("l'habitant signale en 3 étapes, sans jamais voir la gravité", async ({ p
   await page.goto("/signaler");
   await page.getByRole("button", { name: /photo d'exemple/ }).click();
   await page.getByRole("button", { name: /Nid-de-poule/ }).click();
-  await page.getByRole("button", { name: "Envoyer" }).click();
+  // Un glissement incomplet n'envoie rien.
+  let envois = 0;
+  page.on("request", (r) => { if (r.method() === "POST" && r.url().endsWith("/api/signalements")) envois++; });
+  await expect(page.getByText("Glisser pour signaler").first()).toBeVisible();
+  await glisser(page, 0.7);
+  await page.waitForTimeout(600);
+  expect(envois).toBe(0);
+  await glisser(page);
   await expect(page.getByText(/On a compris/)).toBeVisible({ timeout: 20_000 });
   await expect(page.getByText("Analyse simulée", { exact: false })).toBeVisible();
   await expect(page.getByText(/gravité/i)).toHaveCount(0);
@@ -27,8 +34,13 @@ test("la réponse à l'habitant ne contient ni gravité ni score", async ({ requ
 test("droits : pas de carte sans code, l'agent n'a pas accès aux décisions de la mairie", async ({ request }) => {
   expect((await request.get("/api/incidents")).status()).toBe(401);
   expect((await request.get("/api/decisions")).status()).toBe(401);
+  expect((await request.get("/api/agents")).status()).toBe(401);
   await session(request, "agent");
   expect((await request.get("/api/incidents")).status()).toBe(200);
+  // L'agent voit les noms, jamais les emplois du temps des collègues ; assistant et distribution sont à la mairie.
+  expect(JSON.stringify(await (await request.get("/api/agents")).json())).not.toMatch(/horaires|activites/);
+  expect((await request.post("/api/assistant", { data: { question: "Qui est disponible ?" } })).status()).toBe(403);
+  expect((await request.post("/api/tournees/distribuer", { data: { jour: "2027-01-07", agentIds: null } })).status()).toBe(403);
   expect((await request.get("/api/decisions")).status()).toBe(403);
   expect((await request.get("/api/rejetes")).status()).toBe(403);
   expect((await request.get("/api/ia")).status()).toBe(403);

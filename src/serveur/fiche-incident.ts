@@ -43,7 +43,7 @@ export async function ficheIncident(id: string) {
     equipement: equipement ? { nom: equipement.properties.nom, type: equipement.properties.type } : null,
     lieuSensible: inc.lieuSensibleNom ? { nom: inc.lieuSensibleNom, distanceM: inc.lieuSensibleDistanceM } : null,
     sante,
-    evenements: evenements.map((e) => ({ type: e.type, date: e.date, statut: e.statut, gravite: e.gravite, auteur: e.auteur })),
+    evenements: evenements.map((e) => ({ type: e.type, date: e.date, statut: e.statut, gravite: e.gravite, auteur: e.auteur, commentaire: (e.details as { commentaire?: string } | null)?.commentaire ?? null })),
     passages: passages.map((p) => ({ reponse: p.reponse, date: p.date })),
     analyse: rIa
       ? { fournisseur: rIa.fournisseur ?? "simulation", simulee: rIa.simulee ?? true, erreur: rIa.erreur ?? null, categorieIa: premier?.categorieIa ?? null, categorieConfirmee: premier?.categorieConfirmee ?? null }

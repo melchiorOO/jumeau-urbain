@@ -131,7 +131,35 @@ export const tournees = pgTable("tournees", {
   proposition: jsonb("proposition").notNull(), // ce que l'IA a proposé
   actuelle: jsonb("actuelle").notNull(), // après modifications humaines
   avancement: integer("avancement").notNull().default(0),
+  agentId: text("agent_id"), // tournée distribuée à un agent (null : proposée par une équipe pour elle-même)
+  jour: text("jour"), // « AAAA-MM-JJ » ; null : le jour de sa création
 });
+
+// Agents et emplois du temps, saisis par la mairie.
+export const agents = pgTable("agents", {
+  id: text("id").primaryKey(),
+  ville: text("ville").notNull(),
+  nom: text("nom").notNull(),
+  metier: text("metier").notNull(),
+  services: jsonb("services").notNull(), // codes de catégories
+  horaires: jsonb("horaires").notNull(), // { jours: [1..7], debut, fin }
+  origine: text("origine").notNull(), // synthetique (démo) ou mairie
+});
+
+export const activites = pgTable(
+  "activites",
+  {
+    id: text("id").primaryKey(),
+    agentId: text("agent_id").notNull(),
+    titre: text("titre").notNull(),
+    jours: jsonb("jours"), // récurrente : jours de la semaine (1 = lundi) ; null si ponctuelle
+    date: text("date"), // ponctuelle : « AAAA-MM-JJ »
+    debut: text("debut").notNull(),
+    fin: text("fin").notNull(),
+    origine: text("origine").notNull(),
+  },
+  (t) => [index("activites_agent").on(t.agentId)],
+);
 
 export const decisions = pgTable("decisions", {
   id: serial("id").primaryKey(),

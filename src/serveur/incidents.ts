@@ -337,16 +337,17 @@ export async function changerStatut(incidentId: string, vers: Statut, auteur: Au
 }
 
 /** Correction de la catégorie ou de la gravité par un agent (la réponse de l'IA reste dans le signalement). */
-export async function corrigerIncident(incidentId: string, champs: { categorie?: string; gravite?: number }, auteur: Auteur) {
+export async function corrigerIncident(incidentId: string, champs: { categorie?: string; gravite?: number; description?: string }, auteur: Auteur, details?: Record<string, unknown>) {
   const db = await base();
   const v = await ville();
   const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
   if (!inc) throw new ErreurApi(404, "Incident introuvable.");
-  const maj: Incident = { ...inc, ...champs, majLe: new Date().toISOString() };
+  const donnes = Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined));
+  const maj: Incident = { ...inc, ...donnes, majLe: new Date().toISOString() };
   if (champs.categorie && champs.categorie !== inc.categorie) {
     const r = rattacher(v, champs.categorie, [inc.lon, inc.lat]);
     const routage = router(v.organismes, { categorie: champs.categorie, voie_departementale: r.voieDepartementale });
-    Object.assign(maj, { equipementId: r.equipementId, organismeId: routage.organismeId, organismeNom: routage.organismeNom, organismeAConfirmer: routage.aConfirmer, horsMairie: routage.horsMairie, description: infoCategorie(champs.categorie)?.libelle ?? inc.description });
+    Object.assign(maj, { equipementId: r.equipementId, organismeId: routage.organismeId, organismeNom: routage.organismeNom, organismeAConfirmer: routage.aConfirmer, horsMairie: routage.horsMairie, description: champs.description ?? infoCategorie(champs.categorie)?.libelle ?? inc.description });
     if (inc.statut === "a_verifier") maj.statut = "nouveau";
   }
   const sc = scoreIncident(maj);
@@ -354,7 +355,7 @@ export async function corrigerIncident(incidentId: string, champs: { categorie?:
   maj.explication = sc.explication;
   const { id, ...reste } = maj;
   await db.update(schema.incidents).set(reste).where(eq(schema.incidents.id, id));
-  await journaliser(db, maj, champs.gravite && champs.gravite > inc.gravite ? "aggrave" : "corrige", auteur, { avant: { categorie: inc.categorie, gravite: inc.gravite }, apres: champs });
+  await journaliser(db, maj, champs.gravite && champs.gravite > inc.gravite ? "aggrave" : "corrige", auteur, { avant: { categorie: inc.categorie, gravite: inc.gravite, description: inc.description }, apres: champs, ...details });
   return maj;
 }
 

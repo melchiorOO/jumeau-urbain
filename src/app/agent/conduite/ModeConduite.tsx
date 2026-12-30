@@ -1,20 +1,22 @@
 "use client";
 // Mode navigation de l'agent : carte vue du véhicule, consigne du prochain virage, arrivée aux arrêts,
-// et « Toujours là ? » à chaque incident croisé sur la route.
+// et une question à chaque incident croisé sur la route.
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Undo2, Flag, Pause, Play, X, MapPin, FileText, ChevronRight, LocateFixed } from "lucide-react";
+import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Undo2, Flag, Pause, Play, X, MapPin, FileText, Check, ChevronRight, LocateFixed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { Position } from "@/domaine/geo";
 import { abscissesArrets, consigne, distanceDite, etatNavigation, itineraire, manoeuvres, projeter, type Manoeuvre, type TypeManoeuvre } from "@/domaine/navigation";
-import { reglagesTournee } from "@/config/reglages";
+import { missionDe } from "@/domaine/types-incident";
+import { estOuvert } from "@/domaine/statuts";
+import { terminerTournee, validerTache } from "@/client/tournee";
+import { toast } from "sonner";
 import { envoyerOuGarder } from "@/client/file-attente";
 import { lireDemandes, noterDemande } from "@/client/questions-passage";
-import { heureDite } from "@/client/dates";
 import { useConduite, ACCELERATION_SIMULATION } from "./useConduite";
 import { CarteConduite } from "./CarteConduite";
-import { AlerteEnRoute } from "./AlerteEnRoute";
+import { CarteQuestion } from "../CarteQuestion";
 import { chargerNomsDeRues } from "./nomsDeRues";
 import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 
@@ -24,6 +26,7 @@ const fleches: Record<TypeManoeuvre, LucideIcon> = {
 const ECART_ROUTE_M = 30; // un incident à moins de 30 m de l'itinéraire est « sur la route »
 const ALERTE_AVANT_M = 150; // la question apparaît 150 m avant
 const ARRIVEE_M = 25;
+const DUREE_QUESTION_MS = 10_000;
 
 interface Props {
   tournee: Tournee;
@@ -31,6 +34,7 @@ interface Props {
   session: string;
   source: "simulation" | "gps";
   onQuitter: () => void;
+  onSurPlace: (id: string) => void;
   onIncident: (id: string) => void;
   onChange: () => void;
 }
@@ -52,6 +56,7 @@ export function ModeConduite(p: Props) {
   const positionsArrets = useMemo(() => arrets.map((a) => parId.get(a.incidentId)?.position).filter((x): x is Position => !!x), [arrets, parId]);
   const arretsS = useMemo(() => abscissesArrets(it, positionsArrets), [it, positionsArrets]);
   const [arretsFaits, setArretsFaits] = useState(0);
+  const [occupe, setOccupe] = useState(false);
   const objectif = arretsFaits < arretsS.length ? arretsS[arretsFaits] : null;
   const { etat, pause, reprendre } = useConduite(it, objectif, p.source);
   const nav = etatNavigation(it, liste, arretsS, etat.s, etat.ecartM, arretsFaits);
@@ -74,7 +79,6 @@ export function ModeConduite(p: Props) {
   }, []);
   const [demandes, setDemandes] = useState<Record<string, string>>(lireDemandes);
   const [vus, setVus] = useState<Set<string>>(() => new Set());
-  const [merci, setMerci] = useState<string | null>(null);
   const alerte = useMemo(() => {
     return surLaRoute
       .filter(({ i, s }) => !vus.has(i.id) && s - etat.s <= ALERTE_AVANT_M && s - etat.s > -40 && (!demandes[i.id] || maintenant - new Date(demandes[i.id]).getTime() > 24 * 3_600_000))
@@ -87,13 +91,11 @@ export function ModeConduite(p: Props) {
     const { i } = alerte;
     fermerAlerte(i.id);
     setDemandes((d) => noterDemande(d, i.id));
-    setMerci(reponse === "oui" ? "Merci : toujours là, c'est noté." : "Merci : noté « plus là ».");
-    setTimeout(() => setMerci(null), 2500);
     try {
-      await envoyerOuGarder("/api/passages", "POST", { incidentId: i.id, reponse, position: etat.position, vitesseKmh: etat.vitesseKmh, sessionAgent: p.session, conduite: true }, `« Toujours là ? » : ${reponse}`);
+      await envoyerOuGarder("/api/passages", "POST", { incidentId: i.id, reponse, position: etat.position, vitesseKmh: etat.vitesseKmh, sessionAgent: p.session, conduite: true }, `${i.description} : ${reponse === "oui" ? "toujours là" : "plus là"}`);
       p.onChange();
     } catch (e) {
-      setMerci((e as Error).message);
+      toast.error((e as Error).message);
     }
   }
 
@@ -106,9 +108,32 @@ export function ModeConduite(p: Props) {
     reprendre(k < arretsS.length ? arretsS[k] : null);
   }
 
-  // Heure d'arrivée : route restante à la vitesse moyenne, plus le temps sur place des arrêts restants.
-  const minutesRestantes = nav.restantM / ((reglagesTournee.vitesseMoyenneKmh * 1000) / 60) + arrets.slice(arretsFaits).reduce((t, a) => t + a.dureeInterventionMin, 0);
-  const arrivee = new Date(maintenant + minutesRestantes * 60_000);
+  /** Valide la tâche de l'arrêt : c'est enregistré tout de suite, même si la tournée s'arrête là. */
+  async function valider(id: string) {
+    setOccupe(true);
+    try {
+      await validerTache(p.tournee.id, id, true);
+      p.onChange();
+      arretSuivant();
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setOccupe(false);
+    }
+  }
+  async function terminer() {
+    setOccupe(true);
+    try {
+      await terminerTournee(p.tournee.id);
+      p.onChange();
+      p.onQuitter();
+    } catch (e) {
+      toast.error((e as Error).message);
+      setOccupe(false);
+    }
+  }
+  const faites = arrets.filter((a) => !estOuvert(parId.get(a.incidentId)?.statut ?? "nouveau")).length;
+  const restants = arrets.length - arretsFaits;
 
   const incidentArret = arretIci ? parId.get(arretIci.incidentId) : null;
   const suivant = nav.arretSuivant !== null ? parId.get(arrets[nav.arretSuivant]?.incidentId) : null;
@@ -130,7 +155,7 @@ export function ModeConduite(p: Props) {
           )}
           {suivant && !arretIci && (
             <p className="verre flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
-              <MapPin aria-hidden size={15} /> Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description} · {distanceDite(nav.distanceArretM ?? 0)}
+              <MapPin aria-hidden size={15} /> Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description}
             </p>
           )}
           {etat.erreurGps && <p role="alert" className="rounded-[12px] bg-[#fff6e8] px-3 py-2 text-sm text-[#7a3f06]">{etat.erreurGps}</p>}
@@ -150,8 +175,7 @@ export function ModeConduite(p: Props) {
 
         {/* Pop-up façon Waze, au-dessus de la barre du bas. */}
         <div className="absolute inset-x-3 bottom-10 z-20 mx-auto max-w-[480px] space-y-2">
-          {merci && <p role="status" className="apparait w-fit rounded-full bg-dock px-4 py-2 font-semibold text-white shadow-moyenne">{merci}</p>}
-          {alerte && !arretIci && <AlerteEnRoute key={alerte.i.id} incident={alerte.i} distanceM={Math.max(0, alerte.s - etat.s)} onRepondre={repondre} onIgnorer={() => fermerAlerte(alerte.i.id)} />}
+          {alerte && !arretIci && <CarteQuestion key={alerte.i.id} incident={alerte.i} dureeMs={DUREE_QUESTION_MS} onRepondre={repondre} onIgnorer={() => fermerAlerte(alerte.i.id)} />}
         </div>
       </div>
 
@@ -159,31 +183,25 @@ export function ModeConduite(p: Props) {
       {arretIci && incidentArret ? (
         <section aria-labelledby="t-arrivee" className="apparait relative z-20 -mt-6 rounded-t-[28px] bg-white p-4 shadow-forte">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-sm font-semibold text-correct">Vous êtes arrivé · arrêt {arretsFaits + 1} sur {arrets.length}</p>
-            <button className="-mt-1 -mr-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-fond-2" onClick={p.onQuitter} aria-label="Quitter la navigation"><X aria-hidden size={18} /></button>
+            <h2 id="t-arrivee" className="text-3xl leading-tight">{incidentArret.titre ?? incidentArret.description}</h2>
+            <button className="-mt-1 -mr-1 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-fond-2" onClick={p.onQuitter} aria-label="Quitter la navigation"><X aria-hidden size={18} /></button>
           </div>
-          <h2 id="t-arrivee" className="mt-0.5 text-2xl leading-tight">{incidentArret.titre ?? incidentArret.description}</h2>
-          <p className="mt-1 line-clamp-2 text-texte-2">{arretIci.raison}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <button className="bouton-secondaire min-h-14" onClick={() => p.onIncident(arretIci.incidentId)}><FileText aria-hidden size={20} /> Ouvrir la fiche</button>
-            <button className="bouton-principal min-h-14" onClick={arretSuivant}>{arretsFaits + 1 < arrets.length ? "Arrêt suivant" : "Retour au dépôt"} <ChevronRight aria-hidden size={20} /></button>
+          <p className="mt-1 text-lg">{missionDe(incidentArret)} et prendre une photo.</p>
+          <button className="bouton-secondaire mt-3 min-h-14 w-full" onClick={() => { p.onSurPlace(arretIci.incidentId); p.onIncident(arretIci.incidentId); }}><FileText aria-hidden size={20} /> Ouvrir la fiche</button>
+          <div className="mt-2 grid grid-cols-[1fr_1.4fr] gap-2">
+            <button className="bouton-secondaire min-h-14" onClick={arretSuivant} disabled={occupe}>{estOuvert(incidentArret.statut) ? "Pas fait" : "Continuer"} <ChevronRight aria-hidden size={20} /></button>
+            <button className="bouton-principal min-h-14" onClick={() => valider(arretIci.incidentId)} disabled={occupe || !estOuvert(incidentArret.statut)}><Check aria-hidden size={20} /> {estOuvert(incidentArret.statut) ? "C'est fait" : "Fait"}</button>
           </div>
         </section>
       ) : fini ? (
         <section aria-labelledby="t-fin" className="apparait relative z-20 -mt-6 rounded-t-[28px] bg-white p-4 shadow-forte">
           <h2 id="t-fin" className="text-2xl">Tournée terminée</h2>
-          <p className="text-texte-2">{arrets.length} arrêts, {distanceDite(it.longueur)} parcourus.</p>
-          <button className="bouton-principal mt-3 min-h-14 w-full" onClick={p.onQuitter}>Fermer la navigation</button>
+          <p className="mt-1 text-lg">{faites} tâche{faites > 1 ? "s" : ""} faite{faites > 1 ? "s" : ""} sur {arrets.length}.{faites < arrets.length && " Les autres restent ouvertes."}</p>
+          <button className="bouton-principal mt-3 min-h-14 w-full" onClick={terminer} disabled={occupe}>Terminer ma tournée</button>
         </section>
       ) : (
         <footer className="relative z-20 -mt-6 flex items-center gap-3 rounded-t-[28px] bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-forte">
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-texte-2">Arrivée prévue</p>
-            <p className="text-3xl leading-none font-bold"><ChiffreAnime valeur={heureDite(arrivee)} /></p>
-            <p className="chiffres mt-1 truncate text-sm text-texte-2">
-              {Math.round(minutesRestantes)} min · {distanceDite(nav.restantM)} · {arrets.length - arretsFaits} arrêt{arrets.length - arretsFaits > 1 ? "s" : ""} restant{arrets.length - arretsFaits > 1 ? "s" : ""}
-            </p>
-          </div>
+          <p className="min-w-0 flex-1 text-2xl leading-none font-bold"><ChiffreAnime valeur={restants} /> arrêt{restants > 1 ? "s" : ""}</p>
           {p.source === "simulation" && (
             <button className="flex h-14 w-14 items-center justify-center rounded-full bg-fond-2" onClick={() => (etat.enPause ? reprendre() : pause())} aria-label={etat.enPause ? "Reprendre" : "Pause"}>
               {etat.enPause ? <Play aria-hidden size={22} /> : <Pause aria-hidden size={22} />}

@@ -1,98 +1,96 @@
 "use client";
-// Tournées : proposer celle du jour, la prévisualiser (le reste de la carte s'efface), la valider.
-import { quandDit } from "@/client/dates";
+// Tournées : choisir le jour et les agents, proposer une tournée à chacun, suivre tout ce qui est distribué.
 import { useCallback, useEffect, useState } from "react";
-import { Route as IconeRoute, ChevronLeft, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronLeft, MapPin, Route as IconeRoute } from "lucide-react";
 import { appeler } from "@/client/api";
-import { EditeurTournee, km, duree, type Tournee, type traceDe } from "@/composants/EditeurTournee";
+import { EditeurTournee, type Tournee, type traceDe } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
-import { categories } from "@/domaine/categories";
+import type { NomAgent } from "@/client/agent";
+import { dateIso } from "@/domaine/emploi-du-temps";
+import type { ReglagesTournees } from "@/serveur/reglages-tournees";
+import { ReglagesDistribution } from "./ReglagesDistribution";
+import { TableauTournees } from "./TableauTournees";
 
-const statuts: Record<string, [string, string]> = {
-  proposee: ["à valider", "bg-corail-pale text-[#a5391b]"],
-  validee: ["validée", "bg-[#e6f6ec] text-correct"],
-  refusee: ["refusée", "bg-fond-2 text-texte-2"],
-};
+interface Bilan { nbTournees: number; distribues: number; nonDistribues: number; disponibles: string[]; indisponibles: { nom: string; raison: string }[] }
 
-export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void; onTrace: (t: ReturnType<typeof traceDe> | null) => void }) {
+export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void; onTrace: (t: (ReturnType<typeof traceDe> & { depot: Tournee["depot"] }) | null) => void }) {
   const [liste, setListe] = useState<Tournee[]>([]);
+  const [agents, setAgents] = useState<NomAgent[]>([]);
+  const [exclus, setExclus] = useState<string[]>([]);
+  const [reglages, setReglages] = useState<ReglagesTournees | null>(null);
+  const [jour, setJour] = useState(() => dateIso(new Date()));
+  const [bilan, setBilan] = useState<Bilan | null>(null);
   const [choisie, setChoisie] = useState<Tournee | null>(null);
-  const [equipe, setEquipe] = useState("Équipe 1");
-  const [heure, setHeure] = useState("08:00");
-  const [dureeH, setDureeH] = useState(2.5);
-  const [service, setService] = useState<string>("tous");
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
+
   const charger = useCallback(() => appeler<Tournee[]>("/api/tournees").then(setListe).catch((e) => setErreur(e.message)), []);
   useEffect(() => {
     charger();
+    appeler<NomAgent[]>("/api/agents?noms").then(setAgents).catch((e) => setErreur(e.message));
+    appeler<ReglagesTournees>("/api/reglages-tournees").then(setReglages).catch((e) => setErreur(e.message));
   }, [charger]);
 
-  async function creer(e?: React.FormEvent) {
-    e?.preventDefault();
+  const choisis = agents.filter((a) => !exclus.includes(a.id));
+  async function tenter(action: () => Promise<unknown>) {
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe, heureDebut: heure, dureeMin: Math.round(dureeH * 60), categories: service === "tous" ? null : [service] } });
-      setChoisie(await appeler<Tournee>(`/api/tournees/${r.id}`));
-      charger();
-    } catch (err) {
-      setErreur((err as Error).message);
+      await action();
+      await charger();
+    } catch (e) {
+      setErreur((e as Error).message);
     } finally {
       setOccupe(false);
     }
   }
+  const distribuer = () => tenter(async () => setBilan(await appeler<Bilan>("/api/tournees/distribuer", { method: "POST", json: { jour, agentIds: exclus.length ? choisis.map((a) => a.id) : null } })));
+  const toutValider = (aValider: Tournee[]) => tenter(async () => {
+    for (const t of aValider) await appeler(`/api/tournees/${t.id}`, { method: "PATCH", json: { action: "valider", raison: null } });
+  });
 
   if (choisie)
     return (
       <div className="space-y-3 p-4 pb-0">
         <button className="bouton-discret -ml-2 px-2" onClick={() => { setChoisie(null); onTrace(null); charger(); }}><ChevronLeft aria-hidden size={18} /> Toutes les tournées</button>
-        <h1 className="text-2xl">{choisie.statut === "proposee" ? "Aperçu avant validation" : "Tournée"}</h1>
-        <EditeurTournee tournee={choisie} incidents={incidents} onChange={(t) => { setChoisie(t); charger(); }} onIncident={onIncident} onTrace={onTrace} />
+        <h1 className="text-2xl">{choisie.statut === "proposee" ? "À valider" : "Tournée"}</h1>
+        <EditeurTournee tournee={choisie} incidents={incidents} onChange={(t) => { setChoisie(t); charger(); }} onIncident={onIncident} onTrace={(t) => onTrace(t && { ...t, depot: choisie.depot })} />
       </div>
     );
 
   return (
-    <div className="space-y-5 p-4">
+    <div className="space-y-6 p-4">
       <h1 className="text-2xl">Tournées</h1>
-      <form onSubmit={creer} className="space-y-3">
-        <button className="bouton-principal w-full py-4 text-lg" disabled={occupe}>
-          <IconeRoute aria-hidden /> {occupe ? "Calcul de la tournée…" : "Proposer la tournée du jour"}
-        </button>
-        <details className="rounded-[12px] bg-fond-2 p-3">
-          <summary className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><SlidersHorizontal aria-hidden size={16} /> Réglages</summary>
-          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <label>Équipe<input className="champ mt-1 bg-white py-2" value={equipe} onChange={(e) => setEquipe(e.target.value)} maxLength={40} /></label>
-            <label>Service<select className="champ mt-1 bg-white py-2" value={service} onChange={(e) => setService(e.target.value)}><option value="tous">Tous</option>{categories.map((c) => <option key={c.code} value={c.code}>{c.court}</option>)}</select></label>
-            <label>Début<input type="time" className="champ mt-1 bg-white py-2" value={heure} onChange={(e) => setHeure(e.target.value)} /></label>
-            <label>Durée (h)<input type="number" min={1} max={8} step={0.5} className="champ mt-1 bg-white py-2" value={dureeH} onChange={(e) => setDureeH(Number(e.target.value))} /></label>
-          </div>
-        </details>
-      </form>
-      {erreur && <p role="alert" className="text-danger">{erreur}</p>}
-      <section aria-labelledby="t-liste-tournees">
-        <h2 id="t-liste-tournees" className="mb-2 text-base">Récentes</h2>
-        {liste.length === 0 ? (
-          <p className="text-sm text-texte-2">Aucune tournée pour l&apos;instant.</p>
-        ) : (
-          <ul className="space-y-2">
-            {liste.map((t) => {
-              const [libelle, classe] = statuts[t.statut] ?? [t.statut, "bg-fond-2"];
-              return (
-                <li key={t.id}>
-                  <button className="carte group flex w-full items-center gap-3 p-3 text-left transition-shadow hover:shadow-moyenne" onClick={() => setChoisie(t)}>
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-center gap-2"><span className="font-semibold">{t.equipe}</span><span className={`etiquette ${classe}`}>{libelle}</span></span>
-                      <span className="chiffres block text-sm text-texte-2">{t.actuelle.arrets.length} arrêts · {km(t.actuelle.distanceTotaleM)} · {duree(t.actuelle.dureeTotaleMin)} · {quandDit(t.creeLe)}</span>
-                    </span>
-                    <ChevronRight aria-hidden size={18} className="text-texte-2" />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+      <section aria-label="Distribuer" className="space-y-4">
+        {reglages && (
+          <p className="flex items-start gap-2"><MapPin aria-hidden size={20} className="mt-0.5 shrink-0" /><span>Départ : <strong>{reglages.depot.nom}</strong>{reglages.depot.provisoire && ", adresse à définir (centre-ville en attendant)"}</span></p>
         )}
+        <label className="block font-semibold">Jour<input type="date" className="champ mt-1 font-normal" value={jour} min={dateIso(new Date())} onChange={(e) => { setJour(e.target.value); setBilan(null); }} /></label>
+        <fieldset>
+          <legend className="font-semibold">Pour qui ?</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Choix actif={exclus.length === 0} onClick={() => setExclus(exclus.length ? [] : agents.map((a) => a.id))}>Tous</Choix>
+            {agents.map((a) => <Choix key={a.id} actif={!exclus.includes(a.id)} onClick={() => setExclus((l) => (l.includes(a.id) ? l.filter((x) => x !== a.id) : [...l, a.id]))}>{a.nom}</Choix>)}
+          </div>
+        </fieldset>
+        <button className="bouton-principal w-full py-4 text-lg" onClick={distribuer} disabled={occupe || !choisis.length || !jour}><IconeRoute aria-hidden /> {occupe ? "Calcul…" : "Proposer les tournées"}</button>
+        {bilan && (
+          <div role="status" className="space-y-1 rounded-[18px] bg-fond-2 p-4">
+            <p className="font-semibold">{bilan.nbTournees} tournée{bilan.nbTournees > 1 ? "s" : ""} proposée{bilan.nbTournees > 1 ? "s" : ""}, {bilan.distribues} arrêt{bilan.distribues > 1 ? "s" : ""}.</p>
+            {bilan.nonDistribues > 0 && <p>{bilan.nonDistribues} incident{bilan.nonDistribues > 1 ? "s" : ""} sans agent disponible.</p>}
+            {bilan.disponibles.length > 0 && <p>Disponibles : {bilan.disponibles.join(", ")}.</p>}
+            {bilan.indisponibles.map((x) => <p key={x.nom}>{x.nom} : {x.raison}.</p>)}
+          </div>
+        )}
+        {reglages && <ReglagesDistribution reglages={reglages} onChange={setReglages} />}
+        <p className="etiquette bg-fond-2">Répartition calculée par des règles, sans IA</p>
       </section>
+      {erreur && <p role="alert" className="text-danger">{erreur}</p>}
+      <TableauTournees tournees={liste.filter((t) => t.statut !== "refusee")} incidents={incidents} occupe={occupe} onChoisir={setChoisie} onToutValider={toutValider} />
     </div>
   );
+}
+
+function Choix({ actif, onClick, children }: { actif: boolean; onClick: () => void; children: React.ReactNode }) {
+  return <button type="button" aria-pressed={actif} onClick={onClick} className={`appui min-h-11 rounded-full px-4 font-semibold ${actif ? "bg-marine text-white" : "bg-fond-2"}`}>{children}</button>;
 }

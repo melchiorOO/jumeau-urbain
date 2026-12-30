@@ -163,6 +163,7 @@
   transition: translate var(--duree-lente) var(--courbe-rebond), scale var(--duree-lente) var(--courbe-rebond), opacity 180ms ease;
 }
 .dock-arc[data-ouvert] .dock-action[data-position="gauche"] { translate: calc(-50% - 74px) calc(-50% - 92px); }
+.dock-arc[data-ouvert] .dock-action[data-position="haut"] { translate: -50% calc(-50% - 178px); transition-delay: 20ms; }
 .dock-arc[data-ouvert] .dock-action[data-position="droite"] { translate: calc(-50% + 74px) calc(-50% - 92px); transition-delay: 40ms; }
 .dock-plus {
   transition: rotate var(--duree) var(--courbe-douce);
@@ -177,3 +178,24 @@
     border-color: var(--color-bordure);
   }
 }
+
+/* Bouton à glisser : un reflet parcourt le texte de gauche à droite et montre le sens du geste. */
+@keyframes reflet {
+  from { mask-position: 130% 0; }
+  to { mask-position: -30% 0; }
+}
+.glisser-texte {
+  mask-image: linear-gradient(100deg, #000 40%, rgb(0 0 0 / 0.45) 50%, #000 60%);
+  mask-size: 250% 100%;
+  animation: reflet 2.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .glisser-texte { animation: none; mask-image: none; }
+}
+
+/* Temps qui reste avant que la question au passage s'efface seule. */
+@keyframes compte-a-rebours {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+.compte-a-rebours { animation: compte-a-rebours linear forwards; }

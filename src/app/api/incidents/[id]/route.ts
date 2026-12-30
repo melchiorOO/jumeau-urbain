@@ -14,7 +14,7 @@ export const GET = route(async (request, { params }) => {
 
 const schemaAction = z.discriminatedUnion("action", [
   z.object({ action: z.literal("prendre") }),
-  z.object({ action: z.literal("repare"), photoId: z.string().uuid().nullable().default(null) }),
+  z.object({ action: z.literal("repare"), photoId: z.string().uuid().nullable().default(null), commentaire: z.string().trim().max(300).default("") }),
   z.object({ action: z.literal("corriger"), categorie: z.enum(codesCategories).optional(), gravite: z.number().int().min(1).max(5).optional() }),
   z.object({ action: z.literal("transmettre") }),
   z.object({ action: z.literal("rejeter"), raison: z.string().max(200) }),
@@ -34,7 +34,7 @@ export const PATCH = route(async (request, { params }) => {
       break;
     case "repare":
       // Photo demandée ; sans photo, l'incident passe en « peut-être réparé » (à confirmer par un autre passage).
-      inc = await changerStatut(id, a.photoId ? "resolu" : "peut_etre_repare", auteur, { photoReparationId: a.photoId ?? undefined });
+      inc = await changerStatut(id, a.photoId ? "resolu" : "peut_etre_repare", auteur, { photoReparationId: a.photoId ?? undefined, ...(a.commentaire && { commentaire: a.commentaire }) });
       break;
     case "corriger":
       inc = await corrigerIncident(id, { categorie: a.categorie, gravite: a.gravite }, auteur);

@@ -56,3 +56,15 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Liens du document « DA UI pour l'app » réécrits sans nouvelle bibliothèque, chacun à un endroit : arc du « + » de l'agent (beUI arc-dock, gooey plus menu), « Envoyer » qui décolle (send-button), « Refaire une proposition » qui tourne (refresh-button), éclat au clic sur « Toujours là » et « Réparé » (click-burst), chiffres qui roulent (number pop-in), pastille de dangers sur le menu mairie (notification badge), clé masquée sur /dev (password-reveal), calendrier des actions dans l'Historique (heat-calendar), notifications foncées empilées (toast-stack), points qui chauffent pendant l'envoi de la photo (heat-word). Non appliqués : signature, note vocale (nouvelles fonctions), lien « studio » (illisible sans navigateur).
 - Mouvement commun dans `src/app/mouvement.css` : appui en 80 ms, retour en 160 ms, courbe douce, rebond seulement pour ce qui « arrive » ; tout est coupé avec « réduire les animations ».
 - Back-end : les routes ne touchent plus la base, la logique est dans `src/serveur/` (fiche-incident, liste-incidents, suivi, rejetes, demo, décisions). Carte du code : `docs/ARCHITECTURE.md`.
+
+## 26. Retours V2 (30 déc. 2026, prioritaires sur les consignes plus anciennes)
+- Cartes : seule la commune est visible (masque opaque, `src/composants/carte/commune.ts`), palette « vif » plus contrastée. Le style est peint avant la création de la carte. Remplace la marge estompée du § 22.
+- Bouton à glisser (`mouvement/BoutonGlisser.tsx`) : envoi de l'habitant, « Start My Shift », fin de réparation. N'agit qu'au bout ; un vrai bouton équivalent sert au clavier et aux lecteurs d'écran.
+- Agent : plus d'onglet « Autour de moi » ; titres seuls dans la tournée ; brief avant départ ; tâches validées une par une. « Terminer » ne supprime rien : le reste redevient distribuable.
+- La distance avant le prochain virage reste affichée en conduite : sans elle, le guidage ne sert à rien. Les autres kilomètres et durées ont disparu des tournées.
+- Fiche : « Santé de la rue » et « Historique » repliés. « Pourquoi cette priorité » replié aussi, côté mairie seulement.
+- Mairie : Jumeau, Catégories, Agents, Tournées, Historique. Le curseur de temps et les couches à cocher sont retirés.
+- Démo réduite à 5 incidents et 6 agents fictifs (« Agent 1 » à « Agent 6 »). Local de départ provisoire (centre-ville), à définir avec le client.
+- Simulé par des règles, et écrit à l'écran : analyse de la description de l'agent (`domaine/description-terrain.ts`), assistant (`domaine/assistant.ts`), répartition des tournées (`domaine/distribution.ts`).
+- Dictée : reconnaissance vocale du navigateur, en https ou sur localhost seulement ; ailleurs, micro du clavier. Le navigateur peut envoyer le son à son éditeur : à revoir avec le DPO.
+- Non construit, à la demande de l'équipe : détection des arrêts par les capteurs du téléphone.

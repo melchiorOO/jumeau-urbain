@@ -8,17 +8,17 @@ export const metadata: Metadata = { title: "Démo pas à pas" };
 
 type Ecran = "telephone" | "ordinateur";
 const etapes: { role: string; ecran: Ecran; texte: string; lien: string; libelle: string; pret: boolean }[] = [
-  { role: "Mairie", ecran: "ordinateur", texte: "Le jumeau s'ouvre sur Aix. Les rues sont colorées selon leur état, les pics 3D montrent où se concentre le danger.", lien: "/mairie", libelle: "Ouvrir le jumeau", pret: true },
-  { role: "Habitant", ecran: "telephone", texte: "Photo d'un trou, « ça fait trois semaines », envoi, puis « Oui, c'est ça ».", lien: "/signaler", libelle: "Signaler", pret: true },
+  { role: "Mairie", ecran: "ordinateur", texte: "Le jumeau s'ouvre sur la commune : la carte, les chiffres, et les filtres « Ouverts », « À vérifier », « Tous ».", lien: "/mairie", libelle: "Ouvrir le jumeau", pret: true },
+  { role: "Habitant", ecran: "telephone", texte: "Photo d'un trou, « ça fait trois semaines », glisser pour signaler, puis « Oui ».", lien: "/signaler", libelle: "Signaler", pret: true },
   { role: "Mairie", ecran: "ordinateur", texte: "Le point apparaît en quelques secondes. La fiche donne la gravité, l'organisme et l'explication de la priorité.", lien: "/mairie", libelle: "Voir la carte", pret: true },
   { role: "Habitant", ecran: "telephone", texte: "Un second signalement tout près, depuis un autre navigateur : même incident, compteur à 2, priorité recalculée.", lien: "/signaler", libelle: "Signaler à nouveau", pret: true },
-  { role: "Mairie", ecran: "ordinateur", texte: "« Décider » propose une tournée. On retire un arrêt : distance et durée changent. On valide.", lien: "/mairie#decider", libelle: "Décider", pret: true },
-  { role: "Agent", ecran: "telephone", texte: "La tournée est sur son téléphone. « Simuler un trajet » le fait avancer.", lien: "/agent", libelle: "Ouvrir l'espace agent", pret: true },
-  { role: "Agent", ecran: "telephone", texte: "À l'arrêt près d'un ancien incident : « Toujours là ? », « Non ». La mairie voit « Peut-être réparé ».", lien: "/agent", libelle: "Simuler un trajet", pret: true },
+  { role: "Mairie", ecran: "ordinateur", texte: "On propose une tournée à tous les agents : ceux qui ne travaillent pas sont écartés. On valide tout.", lien: "/mairie#tournees", libelle: "Ouvrir les tournées", pret: true },
+  { role: "Agent", ecran: "telephone", texte: "« Start My Shift », puis la tournée est sur son téléphone, avec un brief avant le départ.", lien: "/agent", libelle: "Ouvrir l'espace agent", pret: true },
+  { role: "Agent", ecran: "telephone", texte: "« Simuler un trajet » passe devant un incident : « Toujours là » ou « Plus là ». La mairie voit la réponse.", lien: "/agent", libelle: "Simuler un trajet", pret: true },
   { role: "Capteur", ecran: "telephone", texte: "On rejoue un trajet. Le ralentisseur est ignoré ; au troisième passage, « Nid-de-poule probable » apparaît.", lien: "/agent", libelle: "Pas encore construit", pret: false },
-  { role: "Agent", ecran: "telephone", texte: "« Réparé » avec photo. L'incident rejoint l'historique, la santé de la rue remonte.", lien: "/agent", libelle: "Ouvrir l'espace agent", pret: true },
+  { role: "Agent", ecran: "telephone", texte: "« Réparer (photo) » : photo, commentaire, glisser pour terminer. L'incident rejoint l'historique.", lien: "/agent", libelle: "Ouvrir l'espace agent", pret: true },
   { role: "Habitant", ecran: "telephone", texte: "La page de suivi montre la prise en charge puis la réparation. Le lien est donné à la fin du signalement.", lien: "/signaler", libelle: "Signaler pour obtenir un suivi", pret: true },
-  { role: "Mairie", ecran: "ordinateur", texte: "Curseur de temps sur 6 mois, puis une rue à pannes répétées : « Étudier une réfection ».", lien: "/mairie#decider", libelle: "Décider (année)", pret: true },
+  { role: "Mairie", ecran: "ordinateur", texte: "« Qui est disponible samedi matin ? » : l'assistant (simulé) répond avec les données de la plateforme.", lien: "/mairie", libelle: "Ouvrir l'assistant", pret: true },
   { role: "Simulateur", ecran: "ordinateur", texte: "Une équipe contre deux, trois stratégies comparées.", lien: "/mairie#simulateur", libelle: "Pas encore construit", pret: false },
   { role: "Villes", ecran: "ordinateur", texte: "Import d'une deuxième ville en trois clics.", lien: "/mairie#villes", libelle: "Pas encore construit", pret: false },
 ];

@@ -1,0 +1,38 @@
+// Ce que le téléphone de l'agent retient : qui il est, et si son service est commencé.
+import { useEffect, useState } from "react";
+import { appeler } from "./api";
+
+const CLE_AGENT = "ju_agent";
+const CLE_SERVICE = "ju_service_commence";
+
+export interface NomAgent { id: string; nom: string }
+
+/** Agent choisi sur ce téléphone (pas de compte pour l'instant). Par défaut, le premier de la liste. */
+export function useAgentCourant() {
+  const [agents, setAgents] = useState<NomAgent[]>([]);
+  const [choisi, setChoisi] = useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(CLE_AGENT)));
+  useEffect(() => {
+    appeler<NomAgent[]>("/api/agents?noms").then(setAgents).catch(() => setAgents([]));
+  }, []);
+  const agentId = agents.some((a) => a.id === choisi) ? choisi : agents[0]?.id ?? null;
+  return {
+    agents,
+    agentId,
+    choisir: (id: string) => {
+      localStorage.setItem(CLE_AGENT, id);
+      setChoisi(id);
+    },
+  };
+}
+
+/** Le service dure le temps de l'onglet : recharger la page ne redemande pas de glisser, relancer l'app si. */
+export function useServiceCommence() {
+  const [commence, setCommence] = useState(() => typeof window !== "undefined" && sessionStorage.getItem(CLE_SERVICE) === "1");
+  return {
+    commence,
+    commencer: () => {
+      sessionStorage.setItem(CLE_SERVICE, "1");
+      setCommence(true);
+    },
+  };
+}

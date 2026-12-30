@@ -20,6 +20,8 @@ export interface EntreeTournee {
   dureeDisponibleMin: number;
   candidats: CandidatTournee[];
   arretsMax?: number; // par défaut reglagesTournee.arretsMax
+  /** Arrêts déjà choisis (répartis entre agents, ou trop peu nombreux pour trier) : aucun n'est écarté pour son détour. */
+  sansLimiteDetour?: boolean;
 }
 
 export interface ArretTournee {
@@ -141,7 +143,7 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   const ajouterSiSurLeChemin = (k: number, type: "mineur" | "reverif") => {
     const { pos, surcout } = meilleureInsertion(ordre, k, m);
     const c = cands[k - 1];
-    if (ordre.length > 0 && surcout > reglagesTournee.detourRaisonnableM) {
+    if (!e.sansLimiteDetour && ordre.length > 0 && surcout > reglagesTournee.detourRaisonnableM) {
       nonRetenus.push({ incidentId: c.id, raison: `Détour trop long (${Math.round(surcout)} m).` });
       return;
     }

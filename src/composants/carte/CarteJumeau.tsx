@@ -4,8 +4,9 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as CarteML, MapLayerMouseEvent } from "maplibre-gl";
-import { chargerMaplibre, styleDeFond, ATTRIBUTION, elargir, voileHorsCommune } from "./maplibre";
-import { peindreTheme, themeActif } from "./themes";
+import { chargerMaplibre, styleDeFond, ATTRIBUTION } from "./maplibre";
+import { themeActif } from "./themes";
+import { chargerCommune, habillerFond, limitesCarte } from "./commune";
 import { ajouterEpingles, idEpingle, niveauDeGravite } from "./epingles";
 import { poidsDanger } from "@/domaine/hexagones";
 import { classeSante, type SanteTroncon } from "@/domaine/jumeau";
@@ -41,6 +42,8 @@ export interface PropsCarte {
   hauteur?: string;
   /** Positions à cadrer (aperçu d'une tournée). */
   cadrer?: Position[] | null;
+  /** Local d'où partent les tournées. */
+  depot?: Position | null;
 }
 
 type Fc = GeoJSON.FeatureCollection;
@@ -74,50 +77,35 @@ export function CarteJumeau(p: PropsCarte) {
     let annule = false;
     (async () => {
       try {
-        const [m, fond, troncons, equipements, arrets, infos, contour] = await Promise.all([
+        const [m, fond, troncons, equipements, arrets, commune] = await Promise.all([
           chargerMaplibre(),
           styleDeFond(),
           fetch("/api/ville/troncons").then((r) => r.json() as Promise<Fc>),
           fetch("/api/ville/equipements").then((r) => r.json() as Promise<Fc>),
           fetch("/api/ville/arrets").then((r) => r.json() as Promise<Fc>),
-          fetch("/api/ville/infos").then((r) => r.json() as Promise<{ data: { emprise: [number, number, number, number] } }>).then((j) => j.data).catch(() => null),
-          fetch("/api/ville/contour").then((r) => (r.ok ? (r.json() as Promise<Fc>) : null)).catch(() => null),
+          chargerCommune(),
         ]);
         if (annule || !conteneur.current) return;
         setFondSimple(fond.simple);
+        const theme = themeActif();
         const c = new m.Map({
           container: conteneur.current,
-          style: fond.style,
+          style: habillerFond(fond.style, theme, commune),
           center: p.centre ?? [5.4474, 43.5297],
           zoom: 14.6,
           pitch: p.vue3D ? 50 : 0,
           bearing: p.vue3D ? -12 : 0,
           attributionControl: false,
           maxPitch: 70,
-          // Seulement la commune et une dizaine de kilomètres autour, pas toute la France.
-          ...(infos?.emprise ? { maxBounds: elargir(infos.emprise, 12) as [number, number, number, number], minZoom: 10 } : {}),
+          ...limitesCarte(commune),
         });
         c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
         // Mention des sources repliée au départ (bouton « i ») : elle cachait le bas de la carte sur téléphone.
         c.once("load", () => conteneur.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
         c.addControl(new m.NavigationControl({ visualizePitch: true }), "top-right");
         c.addControl(new m.ScaleControl({ unit: "metric" }), "bottom-left");
-        c.on("load", async () => {
+        c.on("style.load", async () => {
           if (annule) return;
-          // Palette de la carte (themes.ts) ; les bâtiments 3D éventuels restent discrets.
-          const theme = themeActif();
-          peindreTheme(c, theme);
-          for (const l of c.getStyle().layers ?? []) if (l.type === "fill-extrusion") c.setPaintProperty(l.id, "fill-extrusion-opacity", 0.35);
-          if (infos?.emprise) {
-            // Au-delà de la commune, la carte passe au second plan par anneaux, sans coupure nette.
-            c.addSource("voile", { type: "geojson", data: voileHorsCommune(infos.emprise) });
-            c.addLayer({ id: "voile", type: "fill", source: "voile", paint: { "fill-color": theme.fond, "fill-opacity": ["case", ["==", ["get", "km"], 10], 0.82, 0.09], "fill-antialias": false } });
-          }
-          if (contour) {
-            c.addSource("contour", { type: "geojson", data: contour });
-            c.addLayer({ id: "contour", type: "line", source: "contour", paint: { "line-color": theme.encre, "line-opacity": 0.35, "line-width": 1.5, "line-dasharray": [3, 2] } });
-          }
-
           c.addSource("troncons", { type: "geojson", data: troncons, promoteId: "id" });
           c.addLayer({
             id: "troncons-sante",
@@ -354,6 +342,26 @@ export function CarteJumeau(p: PropsCarte) {
       }
     });
   }, [prete, p.trace, p.arretsTournee]);
+
+  // 7 bis. Local de départ.
+  useEffect(() => {
+    const c = carte.current;
+    if (!prete || !c || !p.depot) return;
+    const depot = p.depot;
+    let annule = false;
+    let marqueur: import("maplibre-gl").Marker | null = null;
+    chargerMaplibre().then((m) => {
+      if (annule) return;
+      const el = document.createElement("div");
+      el.textContent = "Départ";
+      el.style.cssText = `padding:0 10px;height:26px;border-radius:13px;background:${ETAT.route};color:#fff;font:700 13px/26px 'Plus Jakarta Sans',sans-serif;box-shadow:0 0 0 2px #fff,0 2px 6px rgba(28,28,36,.3)`;
+      marqueur = new m.Marker({ element: el }).setLngLat(depot).addTo(c);
+    });
+    return () => {
+      annule = true;
+      marqueur?.remove();
+    };
+  }, [prete, p.depot]);
 
   // 8. Position de l'agent.
   useEffect(() => {

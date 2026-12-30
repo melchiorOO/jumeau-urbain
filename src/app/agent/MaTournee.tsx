@@ -1,20 +1,35 @@
 "use client";
-// Ma tournée : la tournée validée par la mairie, ou une proposition que l'agent peut garder, modifier ou refaire.
+// Ma tournée : une proposition à garder ou à modifier, puis le brief, puis les tâches à valider.
 import { useState } from "react";
-import { Route as IconeRoute, Navigation, Car } from "lucide-react";
+import { Navigation, Route as IconeRoute } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, type Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import { BoutonRafraichir } from "@/composants/mouvement/BoutonRafraichir";
+import { estOuvert } from "@/domaine/statuts";
+import { BriefMission } from "./BriefMission";
+import { TachesTournee } from "./TachesTournee";
 
-export function MaTournee({ tournee, incidents, service, onIncident, onChange, onDemarrer }: { tournee: Tournee | null; incidents: IncidentVueAgent[]; service: string; onIncident: (id: string) => void; onChange: (t: Tournee) => void; onDemarrer: (source: "gps" | "simulation") => void }) {
+interface Props {
+  tournee: Tournee | null;
+  incidents: IncidentVueAgent[];
+  agentId: string | null;
+  surPlace: ReadonlySet<string>;
+  onSurPlace: (id: string) => void;
+  onIncident: (id: string) => void;
+  onChange: (t: Tournee | null) => void;
+  onDemarrer: (source: "gps" | "simulation") => void;
+}
+
+export function MaTournee({ tournee, incidents, agentId, surPlace, onSurPlace, onIncident, onChange, onDemarrer }: Props) {
   const [occupe, setOccupe] = useState(false);
+  const [brief, setBrief] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   async function proposer() {
     setOccupe(true);
     setErreur(null);
     try {
-      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Mon équipe", heureDebut: new Date().toTimeString().slice(0, 5), categories: service === "tous" ? null : [service] } });
+      const r = await appeler<{ id: string }>("/api/tournees", { method: "POST", json: { equipe: "Mon équipe", agentId, heureDebut: new Date().toTimeString().slice(0, 5) } });
       onChange(await appeler<Tournee>(`/api/tournees/${r.id}`));
     } catch (e) {
       setErreur((e as Error).message);
@@ -22,27 +37,42 @@ export function MaTournee({ tournee, incidents, service, onIncident, onChange, o
       setOccupe(false);
     }
   }
+
+  const alerte = erreur && <p role="alert" className="text-danger">{erreur}</p>;
+  if (!tournee || tournee.statut === "refusee")
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl">Aucune tournée pour l&apos;instant</h1>
+        <button className="bouton-principal w-full py-4 text-lg" onClick={proposer} disabled={occupe}><IconeRoute aria-hidden /> {occupe ? "Calcul…" : "Proposer ma tournée"}</button>
+        {alerte}
+      </div>
+    );
+
+  if (tournee.statut === "proposee")
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl">Tournée proposée</h1>
+        <EditeurTournee tournee={tournee} incidents={incidents} onChange={onChange} grand />
+        <BoutonRafraichir libelle="Refaire une proposition" occupe={occupe} onClick={proposer} />
+        {alerte}
+      </div>
+    );
+
+  const parId = new Map(incidents.map((i) => [i.id, i]));
+  const arrets = tournee.actuelle.arrets.map((a) => parId.get(a.incidentId)).filter((i): i is IncidentVueAgent => !!i);
+  const restants = arrets.filter((i) => estOuvert(i.statut));
+  if (brief) return <BriefMission missions={restants} onPartir={onDemarrer} onRetour={() => setBrief(false)} />;
   return (
     <div className="space-y-4">
-      {tournee ? (
-        <>
-          <h1 className="text-xl">{tournee.statut === "validee" ? "Tournée du jour" : "Tournée proposée"}</h1>
-          {tournee.statut === "validee" && tournee.actuelle.trace.length > 1 && (
-            <div className="space-y-2">
-              <button className="bouton-principal min-h-14 w-full text-lg" onClick={() => onDemarrer("gps")}><Navigation aria-hidden size={20} /> Démarrer</button>
-              <button className="bouton-secondaire min-h-12 w-full" onClick={() => onDemarrer("simulation")}><Car aria-hidden size={20} /> Simuler la conduite</button>
-            </div>
-          )}
-          <EditeurTournee tournee={tournee} incidents={incidents} onChange={onChange} onIncident={onIncident} grand />
-          <BoutonRafraichir libelle="Refaire une proposition" occupe={occupe} onClick={proposer} />
-        </>
-      ) : (
-        <div className="space-y-3 rounded-[12px] bg-fond-2 p-4">
-          <p className="text-lg">Aucune tournée validée pour l&apos;instant.</p>
-          <button className="bouton-principal w-full py-4 text-lg" onClick={proposer} disabled={occupe}><IconeRoute aria-hidden /> {occupe ? "Calcul…" : "Proposer ma tournée"}</button>
-        </div>
+      <div className="flex items-baseline justify-between gap-3">
+        <h1 className="text-2xl">Ma tournée</h1>
+        <p className="chiffres text-lg font-semibold">{arrets.length} arrêt{arrets.length > 1 ? "s" : ""}</p>
+      </div>
+      {restants.length > 0 && tournee.actuelle.trace.length > 1 && (
+        <button className="bouton-principal min-h-14 w-full text-lg" onClick={() => setBrief(true)}><Navigation aria-hidden size={20} /> Démarrer</button>
       )}
-      {erreur && <p role="alert" className="text-danger">{erreur}</p>}
+      <TachesTournee tournee={tournee} arrets={arrets} surPlace={surPlace} onSurPlace={onSurPlace} onIncident={onIncident} onChange={() => onChange(tournee)} onTerminee={() => onChange(null)} />
+      {alerte}
     </div>
   );
 }

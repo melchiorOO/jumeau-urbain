@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Bibliothèques copiées telles quelles par scripts/preparer.ts.
+    "public/vendor/**",
   ]),
 ]);
 

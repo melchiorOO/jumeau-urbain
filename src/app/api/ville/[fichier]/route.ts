@@ -5,8 +5,9 @@ import { ville } from "@/serveur/ville";
 const autorises = ["troncons", "equipements", "arrets", "contour", "obstacles", "infos", "organismes"] as const;
 
 export const GET = route(async (request, { params }) => {
-  exiger(request, "agent");
   const { fichier } = await params;
+  // Le contour de la commune est public (carte de l'habitant) ; le reste demande une session.
+  if (fichier !== "contour") exiger(request, "agent");
   if (!(autorises as readonly string[]).includes(fichier)) return erreur(404, "Fichier inconnu.");
   const v = await ville();
   const cle = fichier as (typeof autorises)[number];

@@ -3,7 +3,8 @@
 // L'itinéraire déjà parcouru passe en gris, le reste en bleu ; arrêts numérotés et incidents sur la route.
 import { useEffect, useRef, useState } from "react";
 import { chargerMaplibre, styleDeFond, ATTRIBUTION, type CarteMapLibre } from "@/composants/carte/maplibre";
-import { peindreTheme, themeActif } from "@/composants/carte/themes";
+import { themeActif } from "@/composants/carte/themes";
+import { chargerCommune, habillerFond } from "@/composants/carte/commune";
 import { ajouterEpingles, idEpingle, niveauDeGravite } from "@/composants/carte/epingles";
 import { pointA, type Itineraire } from "@/domaine/navigation";
 import type { Position } from "@/domaine/geo";
@@ -47,15 +48,15 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
   useEffect(() => {
     let annule = false;
     (async () => {
-      const [m, fond] = await Promise.all([chargerMaplibre(), styleDeFond()]);
+      const [m, fond, commune] = await Promise.all([chargerMaplibre(), styleDeFond(), chargerCommune()]);
       if (annule || !conteneur.current) return;
-      const c = new m.Map({ container: conteneur.current, style: fond.style, center: depart.current.position, zoom: ZOOM_CONDUITE, pitch: INCLINAISON, bearing: depart.current.cap, maxPitch: 70, attributionControl: false, interactive: true });
+      const theme = themeActif();
+      const c = new m.Map({ container: conteneur.current, style: habillerFond(fond.style, theme, commune), center: depart.current.position, zoom: ZOOM_CONDUITE, pitch: INCLINAISON, bearing: depart.current.cap, maxPitch: 70, attributionControl: false, interactive: true });
       c.addControl(new m.AttributionControl({ compact: true, customAttribution: ATTRIBUTION }));
+      c.once("load", () => c.getContainer().querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
       c.once("load", () => conteneur.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
-      c.on("load", async () => {
+      c.on("style.load", async () => {
         if (annule) return;
-        const theme = themeActif();
-        peindreTheme(c, theme);
         if (c.getLayer("building-3d")) c.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.6);
         // Bâtiments en volume, discrets : on voit la rue comme depuis le pare-brise.
         const sources = c.getStyle().sources ?? {};
