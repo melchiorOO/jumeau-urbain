@@ -5,11 +5,13 @@ Pas besoin de connaître tout le projet : choisis une zone, lis son guide, amél
 ## Une seule fois
 1. Accepte l'invitation GitHub reçue par e-mail.
 2. Installe [Node.js](https://nodejs.org) (version 22 ou plus), [Git](https://git-scm.com) et [GitHub CLI](https://cli.github.com).
-3. Dans un terminal :
+3. Le dépôt est public : sans réglage, ton adresse e-mail le devient aussi. Sur https://github.com/settings/emails, coche « Keep my email addresses private » et « Block command line pushes that expose my email », puis copie l'adresse en `@users.noreply.github.com` affichée sur cette page.
+4. Dans un terminal (avec cette adresse à la place de `TON_ADRESSE_NOREPLY`) :
 ```bash
 gh auth login
 gh repo clone melchiorOO/jumeau-urbain
 cd jumeau-urbain
+git config user.email TON_ADRESSE_NOREPLY
 npm install
 npm run dev
 ```
