@@ -1,0 +1,6 @@
+{"titre":"Le projet en un dessin","acteur":2,"retour":"l'habitant suit l'avancée avec son code","etapes":[
+{"objet":"telephone","nom":"L'habitant signale","note":"une photo, sans créer de compte"},
+{"objet":"machine","nom":"L'IA analyse la photo","note":"type de problème et gravité"},
+{"objet":"carte","nom":"Carte de la ville","note":"réservée à la mairie et aux agents"},
+{"objet":"ecran","nom":"La mairie décide","note":"elle valide la tournée proposée","couleur":"rouge"},
+{"objet":"drapeau","nom":"L'agent répare","note":"photo à l'appui"}]}

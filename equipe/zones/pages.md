@@ -7,6 +7,7 @@ Démo pas à pas, sources, confidentialité, « et après », README et document
 - `src/app/sources/page.tsx` : données et licences
 - `src/app/confidentialite/page.tsx` : vie privée
 - `src/app/et-apres/page.tsx` : la suite du projet
+- `LANCER.md` : la notice pour voir le site, avec les dessins de `docs/dessins/`
 - `docs/DECISIONS.md` : chaque choix et sa raison
 
 La liste complète des chemins est dans `equipe/zones.json`.

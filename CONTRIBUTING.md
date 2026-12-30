@@ -1,5 +1,7 @@
 # Participer
 
+Tu veux seulement voir le site ? Va sur [LANCER.md](LANCER.md).
+
 Pas besoin de connaître tout le projet : choisis une zone, lis son guide, améliore-la, renvoie-la.
 
 ## Une seule fois

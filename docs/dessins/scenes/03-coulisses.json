@@ -1,0 +1,6 @@
+{"titre":"En coulisses : le tri d'un signalement","acteur":1,"etapes":[
+{"objet":"machine","nom":"L'IA lit la photo","note":"si elle doute : « à vérifier »"},
+{"objet":"boite","nom":"Doublons regroupés","note":"même problème à moins de 30 m"},
+{"objet":"lettre","nom":"Bon service trouvé","note":"envoi hors mairie simulé"},
+{"objet":"document","nom":"Note de priorité","note":"danger d'abord, puis lieu et nombre","couleur":"rouge"},
+{"objet":"carte","nom":"Point sur la carte","note":"visible en quelques secondes"}]}

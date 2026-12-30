@@ -1,0 +1,6 @@
+{"titre":"Côté mairie et agent : la tournée","acteur":3,"retour":"les tâches non faites sont redistribuées","etapes":[
+{"objet":"base","nom":"Problèmes à traiter","note":"danger immédiat : alerte à part (simulée)","couleur":"rouge"},
+{"objet":"machine","nom":"Tournées proposées","note":"calcul par règles, 6 arrêts au plus"},
+{"objet":"ecran","nom":"La mairie valide","note":"elle peut changer les arrêts","couleur":"rouge"},
+{"objet":"telephone","nom":"L'agent est guidé","note":"d'un arrêt à l'autre"},
+{"objet":"drapeau","nom":"Réparé, en photo","note":"gardé dans l'historique"}]}

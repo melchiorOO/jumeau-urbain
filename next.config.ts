@@ -21,8 +21,8 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          // Caméra, position et mouvement : seulement pour ce site.
-          { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), accelerometer=(self), gyroscope=(self), microphone=()" },
+          // Caméra, position, mouvement et micro (dictée de l'agent) : seulement pour ce site.
+          { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), accelerometer=(self), gyroscope=(self), microphone=(self)" },
         ],
       },
     ];

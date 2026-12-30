@@ -2,11 +2,17 @@
 
 Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un habitant photographie un incident, l'IA le classe et le place sur la carte des agents, la mairie reçoit une tournée proposée. **L'agent décide.** Preuve de concept : Aix-en-Provence.
 
+![Le projet : l'habitant signale, l'IA analyse la photo, la carte se met à jour, la mairie décide, l'agent répare](docs/dessins/01-vue-ensemble.png)
+
+## Voir le site
+
+**Suis [LANCER.md](LANCER.md)** : installation pas à pas, sans savoir coder. Sous Windows, il suffit de double-cliquer sur `LANCER.bat`. Les autres dessins expliquent [chaque partie](LANCER.md#comprendre-en-dessins).
+
 ## Participer
 
 Le projet est découpé en zones indépendantes. Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md). `npm run equipe` montre qui travaille sur quoi. Les agents IA suivent [AGENTS.md](AGENTS.md).
 
-## Lancer
+## Lancer (développement)
 
 ```bash
 npm install
