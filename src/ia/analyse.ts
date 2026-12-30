@@ -35,6 +35,9 @@ Réponds uniquement en JSON : valide, motif_rejet, categorie, description
 (10 mots maximum, neutre), gravite (1 à 5), raison_gravite, confiance (0 à 1).
 valide = false si aucun incident n'est visible ou décrit, si l'image est choquante,
 ou si la demande relève de la police.
+La catégorie désigne le problème à traiter, pas l'objet qui le porte :
+un conteneur, un mur ou un banc tagué relève de « tags » ; choisis « dechets »
+seulement si des déchets débordent ou traînent au sol.
 Si tu hésites, baisse la confiance. N'invente rien.
 Catégories possibles : ${codesCategories.join(", ")}.`;
 
