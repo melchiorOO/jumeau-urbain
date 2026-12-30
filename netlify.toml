@@ -1,0 +1,7 @@
+# Site en ligne : voir docs/MISE_EN_LIGNE.md. Les codes et le secret sont dans les réglages Netlify, jamais ici.
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "24"

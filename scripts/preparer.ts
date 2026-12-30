@@ -50,7 +50,8 @@ export function copierWorkerCarte() {
 }
 
 if (require.main === module) {
-  preparerEnv();
+  // En ligne, les réglages viennent de l'hébergeur : pas de fichier .env.
+  if (!process.env.NETLIFY) preparerEnv();
   copierWorkerCarte();
   console.log("Préparation faite : .env, worker de la carte et moteur de floutage.");
 }

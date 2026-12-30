@@ -8,6 +8,8 @@ Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un 
 
 ## Voir le site
 
+**En ligne : [miciud.netlify.app](https://miciud.netlify.app)** (mode d'emploi : [docs/MISE_EN_LIGNE.md](docs/MISE_EN_LIGNE.md)). Sur ton ordinateur :
+
 **Suis [LANCER.md](LANCER.md)** : installation pas à pas, sans savoir coder. Sous Windows, il suffit de double-cliquer sur `LANCER.bat`. Les autres dessins expliquent [chaque partie](LANCER.md#comprendre-en-dessins).
 
 L'identité (logo, couleurs, police, ton) est dans [docs/DIRECTION_ARTISTIQUE.md](docs/DIRECTION_ARTISTIQUE.md).

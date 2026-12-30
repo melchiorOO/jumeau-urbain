@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // PGlite embarque son propre moteur WebAssembly : on le laisse hors du bundle serveur.
   serverExternalPackages: ["@electric-sql/pglite", "pg"],
+  // Fichiers lus au moment de la requête : à emporter avec le serveur en ligne.
+  outputFileTracingIncludes: { "/**": ["./villes/**/*.json", "./villes/**/*.geojson", "./src/donnees/migrations/**/*"] },
+  outputFileTracingExcludes: { "/**": ["./.env*", "./.donnees/**/*", "./docs/**/*", "./tests/**/*", "./journal-nuit/**/*"] },
   turbopack: {
     rules: {
       "*.css": {

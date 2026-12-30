@@ -57,6 +57,9 @@ export function limiter(cle: string, max: number, fenetreMs: number) {
   compteurs.set(cle, liste);
 }
 
+/** Adresse du visiteur. Sur Netlify, seul l'en-tête posé par Netlify compte : les autres peuvent être inventés. */
 export function ipDe(request: Request) {
+  const netlify = request.headers.get("x-nf-client-connection-ip");
+  if (netlify) return netlify;
   return request.headers.get("cf-connecting-ip") ?? request.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "local";
 }

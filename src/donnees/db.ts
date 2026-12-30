@@ -1,5 +1,5 @@
 // Accès à la base. Sans configuration : PGlite, une base Postgres embarquée dans un dossier local.
-// Avec DATABASE_URL : un Postgres hébergé. Mêmes migrations dans les deux cas.
+// Avec DATABASE_URL, ou la base que Netlify fournit au site en ligne : un Postgres hébergé. Mêmes migrations dans les deux cas.
 // PGlite n'accepte qu'un seul processus : les scripts ne tournent pas pendant que le serveur l'utilise.
 import path from "node:path";
 import { mkdirSync } from "node:fs";
@@ -16,14 +16,30 @@ export const DOSSIER_PGLITE = process.env.PGLITE_DIR ?? path.join(process.cwd(),
 // Une seule instance par processus, y compris quand Next recharge les modules.
 const global_ = globalThis as unknown as { __base?: Promise<Base>; __pglite?: PGlite };
 
+/** Adresse du Postgres hébergé : la nôtre d'abord, sinon celle de Netlify. Aucune : base locale PGlite. */
+export function adressePostgres(env: Record<string, string | undefined> = process.env): string | null {
+  return env.DATABASE_URL || env.NETLIFY_DB_URL || null;
+}
+
+// Numéro quelconque mais fixe : en ligne, deux serveurs qui démarrent ensemble ne migrent pas en même temps.
+const VERROU_MIGRATIONS = 20270113;
+
 async function ouvrir(): Promise<Base> {
-  if (process.env.DATABASE_URL) {
+  const adresse = adressePostgres();
+  if (adresse) {
     const { Pool } = await import("pg");
     const { drizzle } = await import("drizzle-orm/node-postgres");
     const { migrate } = await import("drizzle-orm/node-postgres/migrator");
-    const db = drizzle(new Pool({ connectionString: process.env.DATABASE_URL }), { schema });
-    await migrate(db, { migrationsFolder: DOSSIER_MIGRATIONS });
-    return db as unknown as Base;
+    const reserve = new Pool({ connectionString: adresse, max: 5 });
+    const client = await reserve.connect();
+    try {
+      await client.query("select pg_advisory_lock($1)", [VERROU_MIGRATIONS]);
+      await migrate(drizzle(client), { migrationsFolder: DOSSIER_MIGRATIONS });
+    } finally {
+      await client.query("select pg_advisory_unlock($1)", [VERROU_MIGRATIONS]).catch(() => {});
+      client.release();
+    }
+    return drizzle(reserve, { schema }) as unknown as Base;
   }
   mkdirSync(path.dirname(DOSSIER_PGLITE), { recursive: true });
   const client = new PGlite(DOSSIER_PGLITE);
