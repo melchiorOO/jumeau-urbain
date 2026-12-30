@@ -1,7 +1,7 @@
 // Distribution des tournées : qui est disponible d'après les emplois du temps, puis une tournée par agent.
 // Priorité d'abord, puis optimisation des trajets (domaine/optimisation.ts) ; la mairie relit et valide.
 import { and, eq, inArray } from "drizzle-orm";
-import { base, schema } from "../donnees/db";
+import { base, enTransaction, schema } from "../donnees/db";
 import { repartir } from "../domaine/distribution";
 import { enHeure, enMinutes, premierCreneau, raisonIndisponible } from "../domaine/emploi-du-temps";
 import { matriceDistances } from "../domaine/graphe";
@@ -28,9 +28,6 @@ export async function distribuer(d: { jour: string; agentIds: string[] | null })
   const disponibles = etats.filter((x) => x.creneau);
   const indisponibles = etats.filter((x) => !x.creneau).map(({ a }) => ({ nom: a.nom, raison: raisonIndisponible(a, d.jour) }));
 
-  // Une nouvelle proposition remplace celles du même jour qui attendaient encore une validation.
-  await db.update(schema.tournees).set({ statut: "remplacee" }).where(and(eq(schema.tournees.statut, "proposee"), eq(schema.tournees.jour, d.jour), inArray(schema.tournees.agentId, choisis.map((a) => a.id))));
-
   const reserves = await incidentsReserves();
   const libres = (await candidats(null)).filter((c) => c.gravite < 5 && !reserves.has(c.id));
   const { parts, restants } = repartir(libres, disponibles.map((x) => x.a), r.mode, r.arretsMax);
@@ -53,7 +50,7 @@ export async function distribuer(d: { jour: string; agentIds: string[] | null })
   disponibles.forEach(({ a }, i) => parts.set(a.id, optimisees[i].map((k) => retenus[k - 1])));
 
   let distribues = 0;
-  let nbTournees = 0;
+  const nouvelles: (typeof schema.tournees.$inferInsert)[] = [];
   for (const { a, creneau } of disponibles) {
     const part = parts.get(a.id)!;
     if (!part.length) continue;
@@ -68,8 +65,13 @@ export async function distribuer(d: { jour: string; agentIds: string[] | null })
     const resultat = construireTournee(entree, graphe);
     if (!resultat.arrets.length) continue;
     distribues += resultat.arrets.length;
-    nbTournees++;
-    await db.insert(schema.tournees).values({ id: nouvelId(), ville: v.slug, equipe: a.nom, statut: "proposee", entree: { ...entree, fin: enHeure(enMinutes(creneau!.debut) + resultat.dureeTotaleMin) }, proposition: resultat, actuelle: resultat, agentId: a.id, jour: d.jour });
+    nouvelles.push({ id: nouvelId(), ville: v.slug, equipe: a.nom, statut: "proposee", entree: { ...entree, fin: enHeure(enMinutes(creneau!.debut) + resultat.dureeTotaleMin) }, proposition: resultat, actuelle: resultat, agentId: a.id, jour: d.jour });
   }
-  return { nbTournees, distribues, nonDistribues: libres.length - distribues, horsMetier: r.mode === "metier" ? restants.length : 0, disponibles: disponibles.map((x) => x.a.nom), indisponibles };
+  // Une nouvelle proposition remplace celles du même jour qui attendaient encore une validation. Tout ou rien :
+  // si le calcul échoue, l'ancienne distribution reste en place.
+  await enTransaction(db, async (tx) => {
+    await tx.update(schema.tournees).set({ statut: "remplacee" }).where(and(eq(schema.tournees.statut, "proposee"), eq(schema.tournees.jour, d.jour), inArray(schema.tournees.agentId, choisis.map((a) => a.id))));
+    if (nouvelles.length) await tx.insert(schema.tournees).values(nouvelles);
+  });
+  return { nbTournees: nouvelles.length, distribues, nonDistribues: libres.length - distribues, horsMetier: r.mode === "metier" ? restants.length : 0, disponibles: disponibles.map((x) => x.a.nom), indisponibles };
 }

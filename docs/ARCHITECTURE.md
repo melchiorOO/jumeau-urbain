@@ -28,7 +28,8 @@ Sens unique : une couche n'importe que celles du dessous. `src/domaine/` n'impor
 3. **Ce que chaque rôle voit est décidé dans `src/serveur/vues.ts`.** L'habitant ne reçoit jamais la gravité ni le score ; si une route de l'habitant renvoie un incident, elle passe par `vueSuivi`.
 4. **Un chiffre réglable va dans `src/config/reglages.ts`**, jamais en dur dans une règle. Les poids du score, la taille des tournées, les rayons, les vitesses y sont.
 5. **Une règle métier va dans `src/domaine/`**, avec son test dans `tests/domaine/`.
-6. **Les données inventées** portent `origine: "synthetique"` ; la carte affiche le badge « Données de démonstration ».
+6. **Plusieurs écritures liées = une transaction** : `enTransaction(db, async (tx) => …)`. À l'intérieur, tout passe par `tx`, jamais par `base()` (PGlite n'a qu'une connexion : blocage assuré). Ce qui est lent (IA, calcul de trajet) se fait avant. Pour comparer puis écrire, commencer par `verrouillerVille(tx, slug)` ou `incidentVerrouille(tx, id)`.
+7. **Les données inventées** portent `origine: "synthetique"` ; la carte affiche le badge « Données de démonstration ».
 
 ## Les dossiers d'interface
 
@@ -62,3 +63,5 @@ Sens unique : une couche n'importe que celles du dessous. `src/domaine/` n'impor
 ## Base de données
 
 PGlite (Postgres dans un dossier : `PGLITE_DIR`, sinon `.donnees/pglite`) : un seul processus à la fois peut l'ouvrir. Arrêter le serveur avant un `next build` qui la lit, et donner un dossier différent à chaque serveur lancé en même temps. Avec `DATABASE_URL`, le même code parle à un vrai Postgres. Schéma : `src/donnees/schema.ts`, migrations : `npm run db:generer`.
+
+Tests du serveur : `tests/serveur/`, sur une base temporaire. Avec `ESSAI_PG=<adresse d'un Postgres jetable>`, ils tournent sur un vrai Postgres (ils vident les tables ; un fichier à la fois, une base par fichier).

@@ -5,6 +5,7 @@ import { recevoirSignalement } from "@/serveur/incidents";
 import { verifierPhoto } from "@/serveur/photos";
 
 const schemaEnvoi = z.object({
+  envoiId: z.string().uuid().nullable().default(null),
   photo: z.string().max(700_000).nullable(),
   exempleId: z.string().max(60).nullable(),
   texte: z.string().max(500).default(""),
@@ -21,6 +22,7 @@ export const POST = route(async (request) => {
   limiter(`signal-nav:${e.navigateurId}`, 15, 10 * 60_000);
   const photo = e.photo ? verifierPhoto(e.photo) : null;
   const r = await recevoirSignalement({
+    envoiId: e.envoiId,
     photoBase64: photo?.base64 ?? null,
     mime: photo?.mime ?? null,
     exempleId: e.exempleId,

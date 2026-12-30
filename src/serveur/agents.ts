@@ -35,11 +35,14 @@ async function agentExistant(db: Base, id: string) {
   return a;
 }
 
-export async function modifierAgent(id: string, champs: { nom?: string; horaires?: Horaires }) {
+/** Renvoie vrai seulement si un champ connu a réellement changé (sinon la réponse ne doit pas prétendre le contraire). */
+export async function modifierAgent(id: string, champs: { nom?: string; horaires?: Horaires }): Promise<boolean> {
   const db = await base();
   await agentExistant(db, id);
   const donnes = Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined));
-  if (Object.keys(donnes).length) await db.update(schema.agents).set(donnes).where(eq(schema.agents.id, id));
+  if (!Object.keys(donnes).length) return false;
+  await db.update(schema.agents).set(donnes).where(eq(schema.agents.id, id));
+  return true;
 }
 
 export async function ajouterActivite(agentId: string, a: Omit<Activite, "id" | "agentId">) {
@@ -50,7 +53,12 @@ export async function ajouterActivite(agentId: string, a: Omit<Activite, "id" | 
   return { id };
 }
 
-export async function retirerActivite(agentId: string, id: string) {
+/** Renvoie vrai seulement si une activité a réellement été supprimée (id et agent concordants). */
+export async function retirerActivite(agentId: string, id: string): Promise<boolean> {
   const db = await base();
-  await db.delete(schema.activites).where(and(eq(schema.activites.id, id), eq(schema.activites.agentId, agentId)));
+  const retirees = await db
+    .delete(schema.activites)
+    .where(and(eq(schema.activites.id, id), eq(schema.activites.agentId, agentId)))
+    .returning({ id: schema.activites.id });
+  return retirees.length > 0;
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { Camera, ImageIcon, MapPin, Check, Pencil, Search, Images, UserX, ScanFace } from "lucide-react";
 import { appeler, ErreurAppel } from "@/client/api";
-import { idNavigateur } from "@/client/navigateur";
+import { idNavigateur, nouvelId } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
 import { flouterPourEnvoi } from "@/client/floutage";
 import { MasquerZone } from "./MasquerZone";
@@ -24,6 +24,7 @@ const CLE_BROUILLON = "ju_brouillon";
 
 type Etape = "photo" | "detail" | "confirmation" | "merci";
 interface Brouillon {
+  envoiId?: string; // renvoyé tel quel après une coupure : le serveur reconnaît l'envoi et ne le compte qu'une fois
   photo: string | null; // base64 JPEG
   apercu: string | null; // data URL pour l'affichage
   exempleId: string | null;
@@ -120,7 +121,7 @@ export function Signaler() {
       const canevas = canevasDepuis(img);
       const floute = await flouterPourEnvoi(canevas);
       const photo = await versJpeg(floute.canevas);
-      const d: Brouillon = { ...vide, photo, apercu: `data:image/jpeg;base64,${photo}`, position: exif, source: exif ? "exif" : "navigateur", floutageOk: floute.ok, visages: floute.visages };
+      const d: Brouillon = { ...vide, envoiId: nouvelId(), photo, apercu: `data:image/jpeg;base64,${photo}`, position: exif, source: exif ? "exif" : "navigateur", floutageOk: floute.ok, visages: floute.visages };
       garder(d);
       setEtape("detail");
       demanderPosition(d);
@@ -137,7 +138,7 @@ export function Signaler() {
     try {
       const img = await chargerImage(ex.fichier);
       const photo = await versJpeg(canevasDepuis(img, 1200));
-      const d: Brouillon = { ...vide, photo, apercu: `data:image/jpeg;base64,${photo}`, exempleId: id, floutageOk: true };
+      const d: Brouillon = { ...vide, envoiId: nouvelId(), photo, apercu: `data:image/jpeg;base64,${photo}`, exempleId: id, floutageOk: true };
       garder(d);
       setExemples(false);
       setEtape("detail");
@@ -154,7 +155,7 @@ export function Signaler() {
     try {
       const r = await appeler<Reponse>("/api/signalements", {
         method: "POST",
-        json: { photo: b.photo, exempleId: b.exempleId, texte: b.texte, position: b.position, sourcePosition: b.source, navigateurId: idNavigateur(), contact: null, floutageOk: b.floutageOk },
+        json: { envoiId: b.envoiId ?? null, photo: b.photo, exempleId: b.exempleId, texte: b.texte, position: b.position, sourcePosition: b.source, navigateurId: idNavigateur(), contact: null, floutageOk: b.floutageOk },
       });
       localStorage.removeItem(CLE_BROUILLON);
       setReponse(r);

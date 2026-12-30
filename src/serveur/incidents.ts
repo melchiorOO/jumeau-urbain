@@ -1,7 +1,7 @@
 // Chaîne de traitement d'un signalement et cycle de vie d'un incident (sections 9 et 10).
 import { randomUUID, randomBytes } from "node:crypto";
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import { base, schema, type Base } from "../donnees/db";
+import { base, enTransaction, schema, verrouillerVille, type Base } from "../donnees/db";
 import { appliquerMotsSecurite, categorie as infoCategorie, relevePolice } from "../domaine/categories";
 import { trouverDoublon, dejaSignaleRecemment, lieuSensibleLePlusProche, phraseLieu } from "../domaine/regles-signalement";
 import { calculerScore, compterSignalements } from "../domaine/score";
@@ -93,6 +93,7 @@ export function rattacher(v: VilleChargee, categorie: string, pos: Position) {
 }
 
 export interface EntreeSignalement {
+  envoiId?: string | null; // choisi par le téléphone : le même envoi reçu deux fois ne compte qu'une fois
   photoBase64: string | null;
   mime: string | null;
   exempleId: string | null;
@@ -119,6 +120,22 @@ export type ReponseHabitant =
       transmisA: string | null;
     };
 
+/** Réponse déjà donnée à cet envoi (réseau coupé avant qu'elle arrive), pour le même navigateur seulement. */
+async function reponseDejaDonnee(db: Base, envoiId: string, navigateurId: string): Promise<ReponseHabitant | "pris_par_un_autre" | null> {
+  const sig = (await db.select().from(schema.signalements).where(eq(schema.signalements.id, envoiId)))[0];
+  if (!sig) return null;
+  if (sig.navigateurId !== navigateurId || !sig.suiviCode) return "pris_par_un_autre";
+  const inc = sig.incidentId ? (await db.select().from(schema.incidents).where(eq(schema.incidents.id, sig.incidentId)))[0] : null;
+  return reponseEnregistre(sig.id, sig.suiviCode, (sig.reponseIa ?? {}) as Partial<ResultatAnalyse>, inc ?? null);
+}
+
+function reponseEnregistre(signalementId: string, suiviCode: string, analyse: Partial<ResultatAnalyse>, inc: Incident | null): ReponseHabitant {
+  const commun = { etat: "enregistre" as const, signalementId, suiviCode, analyseSimulee: analyse.simulee ?? true };
+  if (!analyse.valide) return { ...commun, categorie: null, libelle: null, message: "Merci, votre signalement est enregistré. Il sera vérifié par un agent.", transmisA: null };
+  const code = analyse.categorie ?? null;
+  return { ...commun, categorie: code, libelle: (code && infoCategorie(code)?.libelle) || null, message: "Merci, votre signalement est enregistré.", transmisA: inc?.horsMairie ? inc.organismeNom : null };
+}
+
 /** Réception d'un signalement d'habitant. La réponse ne contient JAMAIS gravité, score ni données d'autres personnes. */
 export async function recevoirSignalement(e: EntreeSignalement): Promise<ReponseHabitant> {
   const db = await base();
@@ -131,11 +148,26 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
     return { etat: "police", message: "Cette plateforme ne traite pas ce type de demande." };
   }
 
+  const connue = e.envoiId ? await reponseDejaDonnee(db, e.envoiId, e.navigateurId) : null;
+  if (connue && connue !== "pris_par_un_autre") return connue;
+
+  // L'IA peut prendre plusieurs secondes : elle passe avant la transaction, pour ne faire attendre personne.
   const analyse = await analyserPhoto({ photoBase64: e.photoBase64, mime: e.mime, texte: e.texte, exempleId: e.exempleId, floutageOk: e.floutageOk });
+  return enTransaction(db, async (tx) => {
+    await verrouillerVille(tx, v.slug);
+    return enregistrerSignalement(tx, v, e, analyse);
+  });
+}
+
+async function enregistrerSignalement(db: Base, v: VilleChargee, e: EntreeSignalement, analyse: ResultatAnalyse): Promise<ReponseHabitant> {
+  // Le même envoi a pu arriver pendant l'analyse de la photo.
+  const connue = e.envoiId ? await reponseDejaDonnee(db, e.envoiId, e.navigateurId) : null;
+  if (connue && connue !== "pris_par_un_autre") return connue;
+  const signalementId = e.envoiId && !connue ? e.envoiId : nouvelId();
   const categorieIa = analyse.valide ? analyse.categorie : null;
 
   // 24 h : même navigateur, même incident probable → pas de nouveau compte, et la photo n'est pas gardée.
-  if (analyse.valide && categorieIa) {
+  if (categorieIa) {
     const doublon = await doublonPour(db, v.slug, categorieIa, e.position);
     if (doublon && (await dejaSignalePar(db, doublon.id, e.navigateurId))) {
       return { etat: "deja_signale", message: "Vous avez déjà signalé ce problème aujourd'hui. Vous pourrez le refaire demain." };
@@ -146,9 +178,7 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
   if (photoId)
     await db.insert(schema.photos).values({ id: photoId, mime: e.mime!, donnees: e.photoBase64!, taille: Math.round((e.photoBase64!.length * 3) / 4), restreinte: !analyse.valide });
 
-  const signalementId = nouvelId();
   const suiviCode = codeSuivi();
-
   await db.insert(schema.signalements).values({
     id: signalementId, ville: v.slug, photoId, texte: e.texte, lon: e.position[0], lat: e.position[1], sourcePosition: e.sourcePosition,
     navigateurId: e.navigateurId, categorieIa, reponseIa: analyse, origine: e.origine ?? "terrain",
@@ -156,22 +186,9 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
   });
   await db.insert(schema.suivis).values({ code: suiviCode, signalementId, contact: e.contact });
 
-  if (!analyse.valide) {
-    // Photo hors sujet ou choquante : dossier à part, accès restreint, pas d'incident sur le jumeau.
-    return { etat: "enregistre", signalementId, suiviCode, categorie: null, libelle: null, analyseSimulee: analyse.simulee, message: "Merci, votre signalement est enregistré. Il sera vérifié par un agent.", transmisA: null };
-  }
-  const inc = await rattacherSignalement(db, v, signalementId, categorieIa ?? CATEGORIE_A_CLASSER, analyse);
-  const info = categorieIa ? infoCategorie(categorieIa) : null;
-  return {
-    etat: "enregistre",
-    signalementId,
-    suiviCode,
-    categorie: categorieIa,
-    libelle: info?.libelle ?? null,
-    analyseSimulee: analyse.simulee,
-    message: "Merci, votre signalement est enregistré.",
-    transmisA: inc.horsMairie ? inc.organismeNom : null,
-  };
+  // Photo hors sujet ou choquante : dossier à part, accès restreint, pas d'incident sur le jumeau.
+  const inc = analyse.valide ? await rattacherSignalement(db, v, signalementId, categorieIa ?? CATEGORIE_A_CLASSER, analyse) : null;
+  return reponseEnregistre(signalementId, suiviCode, analyse, inc);
 }
 
 async function doublonPour(db: Base, slug: string, categorie: string, pos: Position) {
@@ -266,9 +283,17 @@ export async function rattacherSignalement(db: Base, v: VilleChargee, signalemen
 }
 
 /** L'habitant confirme ou corrige le type. S'il corrige, on refait les étapes 7 à 9. La réponse d'origine de l'IA est gardée. */
-export async function confirmerType(signalementId: string, navigateurId: string, categorie: string): Promise<{ ok: true; transmisA: string | null } | { ok: false; message: string }> {
-  const db = await base();
+export async function confirmerType(signalementId: string, navigateurId: string, categorie: string): Promise<Confirmation> {
   const v = await ville();
+  return enTransaction(await base(), async (tx) => {
+    await verrouillerVille(tx, v.slug);
+    return appliquerConfirmation(tx, v, signalementId, navigateurId, categorie);
+  });
+}
+
+type Confirmation = { ok: true; transmisA: string | null } | { ok: false; message: string };
+
+async function appliquerConfirmation(db: Base, v: VilleChargee, signalementId: string, navigateurId: string, categorie: string): Promise<Confirmation> {
   const sig = (await db.select().from(schema.signalements).where(eq(schema.signalements.id, signalementId)))[0];
   if (!sig || sig.navigateurId !== navigateurId) throw new ErreurApi(404, "Signalement introuvable.");
   await db.update(schema.signalements).set({ categorieConfirmee: categorie }).where(eq(schema.signalements.id, signalementId));
@@ -276,7 +301,7 @@ export async function confirmerType(signalementId: string, navigateurId: string,
   if (ancien && ancien.categorie === categorie) {
     // Confirmé par l'habitant : la confiance remonte au seuil si elle était basse.
     if (ancien.statut === "a_verifier" && ancien.confiance < reglagesSignalement.seuilConfiance && ancien.nbSignalements === 1) {
-      await db.update(schema.incidents).set({ confiance: reglagesSignalement.seuilConfiance, statut: ancien.horsMairie ? "transmis" : "nouveau" }).where(eq(schema.incidents.id, ancien.id));
+      await db.update(schema.incidents).set({ confiance: reglagesSignalement.seuilConfiance, statut: ancien.horsMairie ? "transmis" : "nouveau", majLe: new Date().toISOString() }).where(eq(schema.incidents.id, ancien.id));
     }
     return { ok: true, transmisA: ancien.horsMairie ? ancien.organismeNom : null };
   }
@@ -308,7 +333,7 @@ async function detacher(db: Base, inc: Incident, signalementId: string) {
     await journaliser(db, maj, "type_corrige", "habitant", { signalementId });
   } else {
     const nb = compterSignalements(navs.map((x) => x.n));
-    await db.update(schema.incidents).set({ nbSignalements: nb }).where(eq(schema.incidents.id, inc.id));
+    await db.update(schema.incidents).set({ nbSignalements: nb, majLe: new Date().toISOString() }).where(eq(schema.incidents.id, inc.id));
   }
 }
 
@@ -318,12 +343,21 @@ export const libellesNotification: Partial<Record<Statut, string>> = {
   resolu: "C'est réparé. Merci pour votre signalement !",
 };
 
-/** Changement de statut par un agent ou la mairie, avec contrôle des transitions et journal. */
-export async function changerStatut(incidentId: string, vers: Statut, auteur: Auteur, details?: Record<string, unknown>) {
-  const db = await base();
-  const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
+/** L'incident, réservé jusqu'à la fin de la transaction : deux gestes simultanés passent l'un après l'autre. */
+export async function incidentVerrouille(tx: Base, id: string): Promise<Incident> {
+  const inc = (await tx.select().from(schema.incidents).where(eq(schema.incidents.id, id)).for("update"))[0];
   if (!inc) throw new ErreurApi(404, "Incident introuvable.");
+  return inc;
+}
+
+/** Changement de statut par un agent ou la mairie, avec contrôle des transitions et journal. */
+export async function changerStatut(incidentId: string, vers: Statut, auteur: Auteur, details?: Record<string, unknown>, tx?: Base): Promise<Incident> {
+  if (!tx) return enTransaction(await base(), (t) => changerStatut(incidentId, vers, auteur, details, t));
+  const db = tx;
+  const inc = await incidentVerrouille(db, incidentId);
   if (!transitionAutorisee(inc.statut as Statut, vers)) throw new ErreurApi(409, `Passage de « ${inc.statut} » à « ${vers} » non autorisé.`);
+  const texte = libellesNotification[vers];
+  if (vers === inc.statut && !details?.photoReparationId) return inc; // déjà fait (double appui) : ni journal, ni message en double
   const maintenant = new Date().toISOString();
   const maj: Partial<Incident> = { statut: vers, majLe: maintenant };
   if (vers === "resolu") maj.resoluLe = maintenant;
@@ -331,17 +365,18 @@ export async function changerStatut(incidentId: string, vers: Statut, auteur: Au
   await db.update(schema.incidents).set(maj).where(eq(schema.incidents.id, incidentId));
   const apres = { ...inc, ...maj };
   await journaliser(db, apres, vers === "resolu" ? "repare" : vers, auteur, details);
-  const texte = libellesNotification[vers];
   if (texte && vers !== inc.statut) await notifierSuivis(db, incidentId, texte);
   return apres;
 }
 
 /** Correction de la catégorie ou de la gravité par un agent (la réponse de l'IA reste dans le signalement). */
 export async function corrigerIncident(incidentId: string, champs: { categorie?: string; gravite?: number; description?: string }, auteur: Auteur, details?: Record<string, unknown>) {
-  const db = await base();
   const v = await ville();
-  const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
-  if (!inc) throw new ErreurApi(404, "Incident introuvable.");
+  return enTransaction(await base(), (tx) => appliquerCorrection(tx, v, incidentId, champs, auteur, details));
+}
+
+async function appliquerCorrection(db: Base, v: VilleChargee, incidentId: string, champs: { categorie?: string; gravite?: number; description?: string }, auteur: Auteur, details?: Record<string, unknown>) {
+  const inc = await incidentVerrouille(db, incidentId);
   const donnes = Object.fromEntries(Object.entries(champs).filter(([, v]) => v !== undefined));
   const maj: Incident = { ...inc, ...donnes, majLe: new Date().toISOString() };
   if (champs.categorie && champs.categorie !== inc.categorie) {
@@ -378,26 +413,25 @@ export async function evenementsDe(ids: string[]) {
 
 /** Un nid-de-poule repéré par un capteur, vu et confirmé par un agent : il devient un incident ordinaire. */
 export async function confirmerCapteur(incidentId: string, auteur: Auteur) {
-  const db = await base();
-  const avant = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
-  if (!avant) throw new ErreurApi(404, "Incident introuvable.");
-  const maintenant = new Date().toISOString();
-  const maj = { statut: "nouveau", confiance: 0.8, derniereConfirmation: maintenant, majLe: maintenant };
-  await db.update(schema.incidents).set(maj).where(eq(schema.incidents.id, incidentId));
-  const apres = { ...avant, ...maj };
-  await journaliser(db, apres, "confirme", auteur, { source: "capteur confirmé par un agent" });
-  return apres;
+  return enTransaction(await base(), async (tx) => {
+    const avant = await incidentVerrouille(tx, incidentId);
+    const maintenant = new Date().toISOString();
+    const maj = { statut: "nouveau", confiance: 0.8, derniereConfirmation: maintenant, majLe: maintenant };
+    await tx.update(schema.incidents).set(maj).where(eq(schema.incidents.id, incidentId));
+    const apres = { ...avant, ...maj };
+    await journaliser(tx, apres, "confirme", auteur, { source: "capteur confirmé par un agent" });
+    return apres;
+  });
 }
 
 /** Journal complet de la ville, colonnes courtes : il nourrit le curseur de temps de la mairie. */
 export async function evenementsVille(slug: string) {
-  const ids = (await tousIncidents(slug)).map((i) => i.id);
-  if (ids.length === 0) return [];
   const db = await base();
   const e = schema.evenements;
   return db
     .select({ i: e.incidentId, t: e.type, d: e.date, s: e.statut, g: e.gravite, n: e.nbSignalements })
     .from(e)
-    .where(inArray(e.incidentId, ids))
+    .innerJoin(schema.incidents, eq(schema.incidents.id, e.incidentId))
+    .where(eq(schema.incidents.ville, slug))
     .orderBy(e.date);
 }

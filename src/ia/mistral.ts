@@ -1,7 +1,7 @@
 // Mistral (mode « mistral ») : modèle de vision courant, nom dans MISTRAL_MODELE (à vérifier dans la doc de Mistral).
 // API payante à l'usage : ne l'activer qu'en connaissance de cause.
 import { CONSIGNE_IA, type EntreeAnalyse, type ResultatAnalyse } from "./analyse";
-import { avecDelaiEtUnEssai, lireReponseModele } from "./appel";
+import { avecDelaiEtUnEssai, ErreurFournisseur, lireReponseModele } from "./appel";
 
 export async function analyser(e: EntreeAnalyse): Promise<ResultatAnalyse> {
   const cle = process.env.MISTRAL_API_KEY;
@@ -24,7 +24,7 @@ export async function analyser(e: EntreeAnalyse): Promise<ResultatAnalyse> {
   };
   return avecDelaiEtUnEssai(async (signal) => {
     const r = await fetch("https://api.mistral.ai/v1/chat/completions", { method: "POST", signal, headers: { "Content-Type": "application/json", Authorization: `Bearer ${cle}` }, body: JSON.stringify(corps) });
-    if (!r.ok) throw new Error(`Mistral ${r.status}`);
+    if (!r.ok) throw new ErreurFournisseur("Mistral", r.status);
     const json = (await r.json()) as { choices?: { message?: { content?: string } }[] };
     return lireReponseModele(json.choices?.[0]?.message?.content ?? "", "mistral");
   });

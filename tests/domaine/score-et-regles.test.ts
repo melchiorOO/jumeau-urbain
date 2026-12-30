@@ -54,6 +54,13 @@ describe("mots de sécurité et police", () => {
     expect(appliquerMotsSecurite(1, "Plaque d'égout OUVERTE").gravite).toBe(5);
     expect(appliquerMotsSecurite(1, "odeur de gaz").gravite).toBe(5);
   });
+  test("câble à terre = danger 5 quelle que soit la formulation", () => {
+    expect(appliquerMotsSecurite(3, "cable electrique a terre sur le trottoir").gravite).toBe(5);
+    expect(appliquerMotsSecurite(2, "un câble au sol").gravite).toBe(5);
+    expect(appliquerMotsSecurite(2, "câble arraché qui pend").gravite).toBe(5);
+    // un câble simplement mentionné, sans mise à la terre, ne monte pas au-delà de 4
+    expect(appliquerMotsSecurite(2, "cable un peu abîmé en hauteur").gravite).toBe(4);
+  });
   test("ne baissent jamais la gravité", () => {
     expect(appliquerMotsSecurite(5, "rien de grave, une fuite minuscule").gravite).toBe(5);
     expect(appliquerMotsSecurite(3, "joli banc").gravite).toBe(3);

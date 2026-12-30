@@ -25,10 +25,15 @@ export function useJumeau(actif = true) {
   const [charge, setCharge] = useState(false);
   const version = useRef<string | null>(null);
   const connus = useRef<Set<string> | null>(null);
+  const demande = useRef(0);
+  const recue = useRef(0);
 
   const rafraichir = useCallback(async () => {
+    const numero = ++demande.current;
     try {
       const r = await appeler<Reponse>(`/api/incidents${version.current ? `?version=${encodeURIComponent(version.current)}` : ""}`);
+      if (numero < recue.current) return; // réponse en retard : une plus récente est déjà affichée
+      recue.current = numero;
       setErreur(null);
       if (r.inchange || !r.incidents) return;
       version.current = r.version;
@@ -47,11 +52,22 @@ export function useJumeau(actif = true) {
 
   useEffect(() => {
     if (!actif) return;
-    const premier = setTimeout(rafraichir, 0);
-    const t = setInterval(rafraichir, INTERVALLE_MS);
+    // La demande suivante attend la réponse : rien ne s'empile si le réseau est lent. Page cachée : pause.
+    let arrete = false;
+    let minuteur: ReturnType<typeof setTimeout>;
+    const boucle = async () => {
+      if (!document.hidden) await rafraichir();
+      if (!arrete) minuteur = setTimeout(boucle, INTERVALLE_MS);
+    };
+    const auRetour = () => {
+      if (!document.hidden) void rafraichir();
+    };
+    minuteur = setTimeout(boucle, 0);
+    document.addEventListener("visibilitychange", auRetour);
     return () => {
-      clearTimeout(premier);
-      clearInterval(t);
+      arrete = true;
+      clearTimeout(minuteur);
+      document.removeEventListener("visibilitychange", auRetour);
     };
   }, [actif, rafraichir]);
 

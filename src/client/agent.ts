@@ -7,18 +7,30 @@ const CLE_AGENT = "ju_agent";
 const CLE_SERVICE = "ju_service_commence";
 
 export interface NomAgent { id: string; nom: string }
+interface Moi { role: "agent" | "mairie"; agentId: string | null; nom: string | null }
 
-/** Agent choisi sur ce téléphone (pas de compte pour l'instant). Par défaut, le premier de la liste. */
+/**
+ * Qui est l'agent sur cette page. Un code agent ouvre une seule page, la sienne : le nom est verrouillé, pas de choix.
+ * La mairie (droits d'agent, sans agent attitré) garde le choix, pour voir n'importe quelle tournée.
+ */
 export function useAgentCourant() {
+  const [moi, setMoi] = useState<Moi | null | undefined>(undefined);
   const [agents, setAgents] = useState<NomAgent[]>([]);
   const [choisi, setChoisi] = useState<string | null>(() => (typeof window === "undefined" ? null : localStorage.getItem(CLE_AGENT)));
   useEffect(() => {
-    appeler<NomAgent[]>("/api/agents?noms").then(setAgents).catch(() => setAgents([]));
+    appeler<Moi | null>("/api/session").then((s) => setMoi(s ?? null)).catch(() => setMoi(null));
   }, []);
-  const agentId = agents.some((a) => a.id === choisi) ? choisi : agents[0]?.id ?? null;
+  const verrouille = moi?.role === "agent" && !!moi.agentId;
+  useEffect(() => {
+    if (moi && !verrouille) appeler<NomAgent[]>("/api/agents?noms").then(setAgents).catch(() => setAgents([]));
+  }, [moi, verrouille]);
+  const agentId = verrouille ? moi!.agentId : (agents.some((a) => a.id === choisi) ? choisi : agents[0]?.id ?? null);
+  const nom = verrouille ? moi!.nom : agents.find((a) => a.id === agentId)?.nom ?? null;
   return {
-    agents,
+    verrouille,
+    agents: verrouille ? [] : agents,
     agentId,
+    nom,
     choisir: (id: string) => {
       localStorage.setItem(CLE_AGENT, id);
       setChoisi(id);

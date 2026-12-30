@@ -48,13 +48,15 @@ export async function corpsValide<T>(request: Request, schema: z.ZodType<T>): Pr
 }
 
 // Limitation simple en mémoire : suffisante pour un seul serveur de démonstration.
-const compteurs = new Map<string, number[]>();
+const compteurs = new Map<string, { envois: number[]; oubliLe: number }>();
+const COMPTEURS_MAX = 5000;
 export function limiter(cle: string, max: number, fenetreMs: number) {
   const maintenant = Date.now();
-  const liste = (compteurs.get(cle) ?? []).filter((t) => maintenant - t < fenetreMs);
+  // Les visiteurs partis sont oubliés : la mémoire ne grossit pas sans fin.
+  if (compteurs.size > COMPTEURS_MAX) for (const [c, x] of compteurs) if (x.oubliLe < maintenant) compteurs.delete(c);
+  const liste = (compteurs.get(cle)?.envois ?? []).filter((t) => maintenant - t < fenetreMs);
   if (liste.length >= max) throw new ErreurApi(429, "Trop d'envois en peu de temps. Réessayez dans quelques minutes.");
-  liste.push(maintenant);
-  compteurs.set(cle, liste);
+  compteurs.set(cle, { envois: [...liste, maintenant], oubliLe: maintenant + fenetreMs });
 }
 
 /** Adresse du visiteur. Sur Netlify, seul l'en-tête posé par Netlify compte : les autres peuvent être inventés. */

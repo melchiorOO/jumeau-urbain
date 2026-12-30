@@ -57,7 +57,7 @@ function Agent() {
   const pos = usePosition();
   const [choisi, setChoisi] = useState<string | null>(null);
   const [tournee, setTournee] = useState<Tournee | null>(null);
-  const { agents, agentId, choisir: choisirAgent } = useAgentCourant();
+  const { agents, agentId, nom, verrouille, choisir: choisirAgent } = useAgentCourant();
   const [arrives, setArrives] = useState<ReadonlySet<string>>(new Set());
   const [session] = useState(() => (typeof window === "undefined" ? "agent" : `agent-${idNavigateur().slice(0, 8)}`));
 
@@ -114,9 +114,13 @@ function Agent() {
       {/* Barre flottante du haut : qui je suis, position, état du réseau. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-20 flex flex-col gap-2 md:left-auto md:w-[380px]">
         <div className="verre pointer-events-auto flex items-center gap-2 rounded-[28px] p-1.5">
-          <select className="champ min-h-12 flex-1 border-0 bg-transparent py-2 text-base font-semibold" value={agentId ?? ""} onChange={(e) => choisirAgent(e.target.value)} aria-label="Je suis">
-            {agents.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
-          </select>
+          {verrouille ? (
+            <span className="flex min-h-12 flex-1 items-center px-2 text-base font-semibold text-marine" aria-label="Je suis">{nom ?? "Mon espace"}</span>
+          ) : (
+            <select className="champ min-h-12 flex-1 border-0 bg-transparent py-2 text-base font-semibold" value={agentId ?? ""} onChange={(e) => choisirAgent(e.target.value)} aria-label="Je suis">
+              {agents.map((a) => <option key={a.id} value={a.id}>{a.nom}</option>)}
+            </select>
+          )}
           {pos.mode === "arret" ? (
             <button className="flex h-12 shrink-0 items-center gap-1.5 rounded-full bg-marine px-4 font-semibold text-white" onClick={pos.activerGps}><Navigation aria-hidden size={18} /> Ma position</button>
           ) : (

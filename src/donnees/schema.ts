@@ -56,7 +56,7 @@ export const incidents = pgTable(
     resoluLe: date("resolu_le"),
     energie: jsonb("energie"), // { type, heures_par_jour } pour les cas d'éclairage inutile
   },
-  (t) => [index("incidents_ville_statut").on(t.ville, t.statut)],
+  (t) => [index("incidents_ville_statut").on(t.ville, t.statut), index("incidents_troncon").on(t.tronconId)],
 );
 
 export const signalements = pgTable("signalements", {
@@ -76,7 +76,7 @@ export const signalements = pgTable("signalements", {
   origine: text("origine").notNull(),
   traitement: text("traitement").notNull(), // enregistre, a_verifier, police, rejete
   suiviCode: text("suivi_code"),
-});
+}, (t) => [index("signalements_incident").on(t.incidentId)]);
 
 export const evenements = pgTable(
   "evenements",
@@ -100,7 +100,7 @@ export const passages = pgTable("passages", {
   reponse: text("reponse").notNull(), // oui, non, pas_vu
   date: date("date").notNull().defaultNow(),
   sessionAgent: text("session_agent").notNull(),
-});
+}, (t) => [index("passages_incident").on(t.incidentId)]);
 
 export const sessionsCapteur = pgTable("sessions_capteur", {
   id: text("id").primaryKey(),
@@ -133,7 +133,7 @@ export const tournees = pgTable("tournees", {
   avancement: integer("avancement").notNull().default(0),
   agentId: text("agent_id"), // tournée distribuée à un agent (null : proposée par une équipe pour elle-même)
   jour: text("jour"), // « AAAA-MM-JJ » ; null : le jour de sa création
-});
+}, (t) => [index("tournees_statut").on(t.statut, t.creeLe)]);
 
 // Agents et emplois du temps, saisis par la mairie.
 export const agents = pgTable("agents", {
@@ -178,14 +178,14 @@ export const suivis = pgTable("suivis", {
   incidentId: text("incident_id"),
   contact: text("contact"), // jamais exporté
   creeLe: date("cree_le").notNull().defaultNow(),
-});
+}, (t) => [index("suivis_incident").on(t.incidentId), index("suivis_signalement").on(t.signalementId)]);
 
 export const notifications = pgTable("notifications", {
   id: serial("id").primaryKey(),
   suiviCode: text("suivi_code").notNull(),
   date: date("date").notNull().defaultNow(),
   texte: text("texte").notNull(),
-});
+}, (t) => [index("notifications_suivi").on(t.suiviCode)]);
 
 export const reglages = pgTable("reglages", {
   cle: text("cle").primaryKey(),

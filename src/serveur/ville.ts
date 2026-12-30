@@ -66,14 +66,22 @@ async function charger(slug: string, dossier: string, organismesModifies: unknow
   };
 }
 
+// La ville active ne change presque jamais, mais chaque appel la demande : gardée une minute en mémoire.
+const DUREE_VILLE_ACTIVE_MS = 60_000;
+let villeActive: { slug: string; jusqua: number } | null = null;
+
 /** Slug de la ville active. À la première utilisation, Aix est enregistrée et activée. */
 export async function slugVilleActive(): Promise<string> {
+  if (villeActive && villeActive.jusqua > Date.now()) return villeActive.slug;
   const db = await base();
-  const active = await db.select().from(schema.villes).where(eq(schema.villes.actif, true)).limit(1);
-  if (active[0]) return active[0].slug;
+  const active = await db.select({ slug: schema.villes.slug }).from(schema.villes).where(eq(schema.villes.actif, true)).limit(1);
+  if (active[0]) {
+    villeActive = { slug: active[0].slug, jusqua: Date.now() + DUREE_VILLE_ACTIVE_MS };
+    return active[0].slug;
+  }
   const existante = await db.select().from(schema.villes).where(eq(schema.villes.slug, VILLE_PAR_DEFAUT)).limit(1);
   if (existante[0]) await db.update(schema.villes).set({ actif: true }).where(eq(schema.villes.slug, VILLE_PAR_DEFAUT));
-  else await db.insert(schema.villes).values({ slug: VILLE_PAR_DEFAUT, nom: "Aix-en-Provence", actif: true, dossier: VILLE_PAR_DEFAUT });
+  else await db.insert(schema.villes).values({ slug: VILLE_PAR_DEFAUT, nom: "Aix-en-Provence", actif: true, dossier: VILLE_PAR_DEFAUT }).onConflictDoNothing();
   return VILLE_PAR_DEFAUT;
 }
 
@@ -93,4 +101,5 @@ export async function ville(slug?: string): Promise<VilleChargee> {
 
 export function oublierVille(slug: string) {
   cache.delete(slug);
+  villeActive = null;
 }
