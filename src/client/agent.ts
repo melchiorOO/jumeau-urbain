@@ -1,5 +1,6 @@
 // Ce que le téléphone de l'agent retient : qui il est, et si son service est commencé.
 import { useEffect, useState } from "react";
+import { applicationsGps, type ApplicationGps } from "@/domaine/navigation";
 import { appeler } from "./api";
 
 const CLE_AGENT = "ju_agent";
@@ -36,3 +37,11 @@ export function useServiceCommence() {
     },
   };
 }
+
+/** Application GPS préférée, retenue sur ce téléphone pour chaque agent : un téléphone peut être partagé. */
+const cleGps = (agentId: string | null) => `ju_gps_${agentId ?? "agent"}`;
+export function lireApplicationGps(agentId: string | null): ApplicationGps | null {
+  const x = typeof window === "undefined" ? null : localStorage.getItem(cleGps(agentId));
+  return applicationsGps.find((a) => a.id === x)?.id ?? null;
+}
+export const noterApplicationGps = (agentId: string | null, id: ApplicationGps) => localStorage.setItem(cleGps(agentId), id);

@@ -85,13 +85,14 @@ export function manoeuvres(it: Itineraire, nomDe: (p: Position) => string | null
   return resultat;
 }
 
-/** Projection d'un point sur l'itinéraire, en ne regardant qu'à partir de sMin (l'itinéraire peut repasser au même endroit). */
-export function projeter(it: Itineraire, p: Position, sMin = 0): { s: number; ecartM: number } {
+/** Projection d'un point sur l'itinéraire, entre sMin et sMax seulement (l'itinéraire peut repasser au même endroit). */
+export function projeter(it: Itineraire, p: Position, sMin = 0, sMax = Infinity): { s: number; ecartM: number } {
   const { trace: t, abscisses: a } = it;
   let meilleur = { s: Math.max(0, Math.min(sMin, it.longueur)), ecartM: Infinity };
   const kx = Math.cos(p[1] * RAD) * 111_320, ky = 110_540;
   for (let i = 0; i < t.length - 1; i++) {
     if (a[i + 1] < sMin) continue;
+    if (a[i] > sMax) break;
     const ax = (t[i][0] - p[0]) * kx, ay = (t[i][1] - p[1]) * ky;
     const bx = (t[i + 1][0] - p[0]) * kx, by = (t[i + 1][1] - p[1]) * ky;
     const dx = bx - ax, dy = by - ay;
@@ -140,6 +141,22 @@ export function etatNavigation(it: Itineraire, liste: Manoeuvre[], arretsS: numb
     distanceArretM: k === -1 ? null : Math.max(0, arretsS[k] - s),
     horsItineraire: ecartM > SEUIL_HORS_ITINERAIRE_M,
   };
+}
+
+/** Applications GPS du téléphone, au choix de l'agent. */
+export const applicationsGps = [
+  { id: "google", nom: "Google Maps" },
+  { id: "waze", nom: "Waze" },
+  { id: "plans", nom: "Plans" },
+] as const;
+export type ApplicationGps = (typeof applicationsGps)[number]["id"];
+
+/** Lien vers la navigation d'une application, trafic compris. Sans clé ni compte : elle ne reçoit de nous que le lieu de l'arrêt. */
+export function lienGps(app: ApplicationGps, [lon, lat]: Position): string {
+  const lieu = `${lat},${lon}`;
+  if (app === "waze") return `https://waze.com/ul?${new URLSearchParams({ ll: lieu, navigate: "yes" })}`;
+  if (app === "plans") return `https://maps.apple.com/directions?${new URLSearchParams({ destination: lieu, mode: "driving" })}`;
+  return `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: lieu, travelmode: "driving", dir_action: "navigate" })}`;
 }
 
 /** Distance dite comme au volant : « 350 m », « 1,2 km », arrondie. */

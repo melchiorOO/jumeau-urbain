@@ -1,10 +1,13 @@
 // Distribution des tournées : qui est disponible d'après les emplois du temps, puis une tournée par agent.
-// Le calcul est fait par des règles (aucune IA branchée) ; la mairie relit et valide.
+// Priorité d'abord, puis optimisation des trajets (domaine/optimisation.ts) ; la mairie relit et valide.
 import { and, eq, inArray } from "drizzle-orm";
 import { base, schema } from "../donnees/db";
 import { repartir } from "../domaine/distribution";
 import { enHeure, enMinutes, premierCreneau, raisonIndisponible } from "../domaine/emploi-du-temps";
-import { construireTournee, type EntreeTournee } from "../domaine/tournee";
+import { matriceDistances } from "../domaine/graphe";
+import { optimiserPartage } from "../domaine/optimisation";
+import { construireTournee, dureeArret, type EntreeTournee } from "../domaine/tournee";
+import { grapheAJour } from "./itineraires";
 import { listeAgents } from "./agents";
 import { ErreurApi } from "./erreurs";
 import { nouvelId } from "./incidents";
@@ -32,6 +35,23 @@ export async function distribuer(d: { jour: string; agentIds: string[] | null })
   const libres = (await candidats(null)).filter((c) => c.gravite < 5 && !reserves.has(c.id));
   const { parts, restants } = repartir(libres, disponibles.map((x) => x.a), r.mode, r.arretsMax);
 
+  const graphe = await grapheAJour(v);
+  const duree = (c: { debut: string; fin: string }) => Math.min(r.dureeMin, enMinutes(c.fin) - enMinutes(c.debut));
+
+  // Les incidents retenus sont fixés par la priorité ; l'optimisation change seulement qui y va.
+  const retenus = [...parts.values()].flat().sort((a, b) => (a.id < b.id ? -1 : 1));
+  const indice = new Map(retenus.map((c, i) => [c.id, i + 1])); // 0 = dépôt
+  const optimisees = optimiserPartage(
+    disponibles.map(({ a }) => parts.get(a.id)!.map((c) => indice.get(c.id)!)),
+    disponibles.map(({ a, creneau }) => ({ id: a.id, services: a.services, dureeMin: duree(creneau!) })),
+    ["", ...retenus.map((c) => c.categorie)],
+    r.mode,
+    matriceDistances([r.depot.position, ...retenus.map((c) => c.position)], graphe),
+    [0, ...retenus.map(dureeArret)],
+    [false, ...retenus.map((c) => c.gravite === 4)],
+  );
+  disponibles.forEach(({ a }, i) => parts.set(a.id, optimisees[i].map((k) => retenus[k - 1])));
+
   let distribues = 0;
   let nbTournees = 0;
   for (const { a, creneau } of disponibles) {
@@ -40,12 +60,12 @@ export async function distribuer(d: { jour: string; agentIds: string[] | null })
     const entree: EntreeTournee = {
       depot: r.depot.position,
       heureDebut: creneau!.debut,
-      dureeDisponibleMin: Math.min(r.dureeMin, enMinutes(creneau!.fin) - enMinutes(creneau!.debut)),
+      dureeDisponibleMin: duree(creneau!),
       candidats: part,
       arretsMax: r.arretsMax,
       sansLimiteDetour: true,
     };
-    const resultat = construireTournee(entree, v.graphe);
+    const resultat = construireTournee(entree, graphe);
     if (!resultat.arrets.length) continue;
     distribues += resultat.arrets.length;
     nbTournees++;

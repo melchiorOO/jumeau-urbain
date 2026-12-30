@@ -1,5 +1,6 @@
 // La tournée du jour (section 7.2) : ordonnée, expliquée, modifiable.
 import { dureesIntervention, reglagesTournee } from "../config/reglages";
+import { meilleurOrdre } from "./optimisation";
 import { matriceDistances, type Graphe, type MatriceDistances } from "./graphe";
 import type { Position } from "./geo";
 
@@ -44,8 +45,7 @@ export interface ResultatTournee {
   distancesApproximatives: boolean;
 }
 
-const vitesseMParMin = () => (reglagesTournee.vitesseMoyenneKmh * 1000) / 60;
-const dureeArret = (c: CandidatTournee) => (c.aReverifier && c.gravite < 4 ? dureesIntervention.reverification : dureesIntervention[c.categorie] ?? 20);
+export const dureeArret = (c: CandidatTournee) => (c.aReverifier && c.gravite < 4 ? dureesIntervention.reverification : dureesIntervention[c.categorie] ?? 20);
 
 function heurePlus(debut: string, minutes: number) {
   const [h, m] = debut.split(":").map(Number);
@@ -60,13 +60,16 @@ function evaluer(ordre: number[], cands: CandidatTournee[], m: MatriceDistances)
   for (const k of ordre) {
     const seg = m.distance(prec, k);
     dist += seg;
-    temps += seg / vitesseMParMin();
+    temps += m.duree(prec, k);
     arrivees.push(temps);
     temps += dureeArret(cands[k - 1]);
     prec = k;
   }
-  const retour = ordre.length ? m.distance(prec, 0) : 0;
-  return { dist: dist + retour, temps: temps + retour / vitesseMParMin(), arrivees };
+  if (ordre.length) {
+    dist += m.distance(prec, 0);
+    temps += m.duree(prec, 0);
+  }
+  return { dist, temps, arrivees };
 }
 
 /** Meilleure position d'insertion d'un candidat dans un ordre : surcoût en mètres. */
@@ -81,43 +84,26 @@ function meilleureInsertion(ordre: number[], k: number, m: MatriceDistances) {
   return best;
 }
 
-/** 2-opt : on n'accepte une inversion que si elle raccourcit SANS retarder un danger élevé. */
-function deuxOpt(ordre: number[], cands: CandidatTournee[], m: MatriceDistances): number[] {
-  let cur = [...ordre];
-  let ev = evaluer(cur, cands, m);
-  let ameliore = true;
-  let tours = 0;
-  while (ameliore && tours++ < 50) {
-    ameliore = false;
-    for (let i = 0; i < cur.length - 1; i++)
-      for (let j = i + 1; j < cur.length; j++) {
-        const essai = [...cur.slice(0, i), ...cur.slice(i, j + 1).reverse(), ...cur.slice(j + 1)];
-        const ev2 = evaluer(essai, cands, m);
-        if (ev2.dist >= ev.dist - 1) continue;
-        const retardeDanger = essai.some((k, idx) => {
-          if (cands[k - 1].gravite < 4) return false;
-          const avant = cur.indexOf(k);
-          return ev2.arrivees[idx] > ev.arrivees[avant] + 0.5;
-        });
-        if (retardeDanger) continue;
-        cur = essai;
-        ev = ev2;
-        ameliore = true;
-      }
-  }
-  return cur;
-}
-
 export function construireTournee(e: EntreeTournee, graphe: Graphe | null): ResultatTournee {
   const alertesAstreinte = e.candidats
     .filter((c) => c.gravite >= 5)
     .map((c) => ({ incidentId: c.id, raison: "Danger immédiat : hors tournée, alerte envoyée à l'astreinte (simulée)." }));
-  const cands = e.candidats.filter((c) => c.gravite < 5);
+  // Triés par identifiant : à égalité parfaite entre deux ordres, le résultat ne dépend pas de l'ordre d'arrivée.
+  const cands = e.candidats.filter((c) => c.gravite < 5).sort((a, b) => (a.id < b.id ? -1 : 1));
   if (cands.length === 0) return vide(e, alertesAstreinte);
 
   const m = matriceDistances([e.depot, ...cands.map((c) => c.position)], graphe);
   const arretsMax = e.arretsMax ?? reglagesTournee.arretsMax;
-  const tient = (ordre: number[]) => ordre.length <= arretsMax && evaluer(ordre, cands, m).temps <= e.dureeDisponibleMin;
+  const services = [0, ...cands.map(dureeArret)];
+  const dangers = [false, ...cands.map((c) => c.gravite === 4)];
+  const ranger = (ks: number[], poids: number) => meilleurOrdre(ks, m, services, dangers, poids);
+  /** Le trajet le plus rapide passant par ces arrêts, s'il tient dans la durée. */
+  const essayer = (ks: number[]): number[] | null => {
+    if (ks.length > arretsMax) return null;
+    if (evaluer(ks, cands, m).temps <= e.dureeDisponibleMin) return ks;
+    const rapide = ranger(ks, 0);
+    return evaluer(rapide, cands, m).temps <= e.dureeDisponibleMin ? rapide : null;
+  };
   const complet = (ordre: number[]) => ordre.length >= arretsMax;
   const raisons = new Map<number, string>();
   const nonRetenus: ResultatTournee["nonRetenus"] = [];
@@ -131,13 +117,12 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   // 1. Gravité 4 d'abord, par score décroissant, tant que la durée le permet.
   for (const k of urgents) {
     const { pos } = meilleureInsertion(ordre, k, m);
-    const essai = [...ordre.slice(0, pos), k, ...ordre.slice(pos)];
-    if (tient(essai)) {
+    const essai = essayer([...ordre.slice(0, pos), k, ...ordre.slice(pos)]);
+    if (essai) {
       ordre = essai;
       raisons.set(k, `Risque de blessure : à traiter en priorité. ${cands[k - 1].explication}.`);
     } else nonRetenus.push({ incidentId: cands[k - 1].id, raison: complet(ordre) ? `Gravité 4, mais la tournée a déjà ${arretsMax} arrêts : à prévoir dans la suivante, en premier.` : "Gravité 4, mais la durée disponible est dépassée : à prévoir demain en premier." });
   }
-  ordre = deuxOpt(ordre, cands, m);
 
   // 2. Puis les petits incidents dont le détour reste raisonnable, puis les incidents à revérifier.
   const ajouterSiSurLeChemin = (k: number, type: "mineur" | "reverif") => {
@@ -147,8 +132,8 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
       nonRetenus.push({ incidentId: c.id, raison: `Détour trop long (${Math.round(surcout)} m).` });
       return;
     }
-    const essai = [...ordre.slice(0, pos), k, ...ordre.slice(pos)];
-    if (!tient(essai)) {
+    const essai = essayer([...ordre.slice(0, pos), k, ...ordre.slice(pos)]);
+    if (!essai) {
       nonRetenus.push({ incidentId: c.id, raison: complet(ordre) ? `La tournée a déjà ${arretsMax} arrêts.` : "La durée disponible est atteinte." });
       return;
     }
@@ -162,7 +147,10 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   };
   for (const k of mineurs) ajouterSiSurLeChemin(k, "mineur");
   for (const k of aReverifier) ajouterSiSurLeChemin(k, "reverif");
-  ordre = deuxOpt(ordre, cands, m);
+
+  // 3. L'ordre final : le meilleur compromis entre conduite et attente des dangers ; s'il déborde, le plus rapide (il tient toujours).
+  const compromis = ranger(ordre, reglagesTournee.poidsAttenteDanger);
+  ordre = evaluer(compromis, cands, m).temps <= e.dureeDisponibleMin ? compromis : ranger(ordre, 0);
 
   return resultat(ordre, cands, m, e, raisons, nonRetenus, alertesAstreinte);
 }

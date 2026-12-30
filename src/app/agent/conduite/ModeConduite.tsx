@@ -1,7 +1,7 @@
 "use client";
 // Mode navigation de l'agent : carte vue du véhicule, consigne du prochain virage, arrivée aux arrêts,
 // et une question à chaque incident croisé sur la route.
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUp, ArrowUpLeft, ArrowUpRight, CornerUpLeft, CornerUpRight, Undo2, Flag, Pause, Play, X, MapPin, FileText, Check, ChevronRight, LocateFixed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { Tournee } from "@/composants/EditeurTournee";
@@ -12,11 +12,14 @@ import { missionDe } from "@/domaine/types-incident";
 import { estOuvert } from "@/domaine/statuts";
 import { terminerTournee, validerTache } from "@/client/tournee";
 import { toast } from "sonner";
+import { appeler } from "@/client/api";
+import { reglagesRecalcul } from "@/config/reglages";
 import { envoyerOuGarder } from "@/client/file-attente";
 import { lireDemandes, noterDemande } from "@/client/questions-passage";
 import { useConduite, ACCELERATION_SIMULATION } from "./useConduite";
 import { CarteConduite } from "./CarteConduite";
 import { CarteQuestion } from "../CarteQuestion";
+import { OuvrirDans } from "./OuvrirDans";
 import { chargerNomsDeRues } from "./nomsDeRues";
 import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 
@@ -40,7 +43,11 @@ interface Props {
 }
 
 export function ModeConduite(p: Props) {
-  const it = useMemo(() => itineraire(p.tournee.actuelle.trace), [p.tournee]);
+  // Après une sortie du tracé : le nouveau chemin, qui ne passe que par les arrêts à partir de `premier`.
+  const [detour, setDetour] = useState<{ trace: Position[]; premier: number } | null>(null);
+  // Une tâche cochée recharge la tournée : la clé évite de tout redessiner si le tracé n'a pas changé.
+  const cleTrace = JSON.stringify(detour?.trace ?? p.tournee.actuelle.trace);
+  const it = useMemo(() => itineraire(JSON.parse(cleTrace) as Position[]), [cleTrace]);
   const [noms, setNoms] = useState<((x: Position) => string | null) | null>(null);
   useEffect(() => {
     let annule = false;
@@ -54,13 +61,36 @@ export function ModeConduite(p: Props) {
   const parId = useMemo(() => new Map(p.incidents.map((i) => [i.id, i])), [p.incidents]);
   const arrets = p.tournee.actuelle.arrets;
   const positionsArrets = useMemo(() => arrets.map((a) => parId.get(a.incidentId)?.position).filter((x): x is Position => !!x), [arrets, parId]);
-  const arretsS = useMemo(() => abscissesArrets(it, positionsArrets), [it, positionsArrets]);
+  const premier = detour?.premier ?? 0;
+  const arretsS = useMemo(() => [...positionsArrets.slice(0, premier).map(() => 0), ...abscissesArrets(it, positionsArrets.slice(premier))], [it, positionsArrets, premier]);
   const [arretsFaits, setArretsFaits] = useState(0);
   const [occupe, setOccupe] = useState(false);
   const objectif = arretsFaits < arretsS.length ? arretsS[arretsFaits] : null;
-  const { etat, pause, reprendre } = useConduite(it, objectif, p.source);
+  const { etat, pause, reprendre, recommencer } = useConduite(it, objectif, p.source);
   const nav = etatNavigation(it, liste, arretsS, etat.s, etat.ecartM, arretsFaits);
   const [suivre, setSuivre] = useState(true);
+
+  // Hors du tracé pour de bon (plusieurs positions de suite) : nouveau chemin vers les arrêts qui restent.
+  const recalcul = useRef({ enCours: false, dernier: 0 });
+  const [sansReseau, setSansReseau] = useState(false);
+  useEffect(() => {
+    const r = recalcul.current;
+    if (p.source !== "gps" || etat.horsTrace < reglagesRecalcul.positionsHorsTrace || r.enCours) return;
+    if ((objectif ?? it.longueur) - etat.s < ARRIVEE_M) return; // garé à un arrêt : l'agent marche, il n'est pas perdu
+    if (Date.now() - r.dernier < reglagesRecalcul.delaiEntreRecalculsS * 1000) return;
+    r.enCours = true;
+    r.dernier = Date.now();
+    appeler<{ trace: Position[] }>("/api/itineraire", { method: "POST", json: { tourneeId: p.tournee.id, position: etat.position, restants: arrets.slice(arretsFaits).map((a) => a.incidentId) } })
+      .then(({ trace }) => {
+        setDetour({ trace, premier: arretsFaits });
+        setSansReseau(false);
+        recommencer();
+      })
+      .catch(() => setSansReseau(true))
+      .finally(() => {
+        r.enCours = false;
+      });
+  }, [etat.horsTrace, etat.position, etat.s, objectif, it.longueur, p.source, p.tournee.id, arrets, arretsFaits, recommencer]);
 
   // Incidents ouverts le long de la route (hors arrêts de la tournée), avec leur place sur l'itinéraire.
   const surLaRoute = useMemo(() => {
@@ -151,12 +181,15 @@ export function ModeConduite(p: Props) {
               <p className="text-2xl leading-tight font-bold">Arrêt {arretsFaits + 1} : vous êtes arrivé</p>
             </div>
           ) : (
-            <Consigne m={nav.prochaine} distanceM={nav.distanceProchaineM} hors={nav.horsItineraire} />
+            <Consigne m={nav.prochaine} distanceM={nav.distanceProchaineM} hors={nav.horsItineraire} sansReseau={sansReseau} />
           )}
           {suivant && !arretIci && (
-            <p className="verre flex w-fit items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
-              <MapPin aria-hidden size={15} /> Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description}
-            </p>
+            <div className="flex items-center justify-between gap-2">
+              <p className="verre flex min-w-0 items-center gap-2 rounded-full px-3 py-1.5 text-sm font-semibold">
+                <MapPin aria-hidden size={15} className="shrink-0" /> <span className="truncate">Arrêt {(nav.arretSuivant ?? 0) + 1} · {suivant.titre ?? suivant.description}</span>
+              </p>
+              <OuvrirDans position={suivant.position} agentId={p.tournee.agentId} />
+            </div>
           )}
           {etat.erreurGps && <p role="alert" className="rounded-[12px] bg-[#fff6e8] px-3 py-2 text-sm text-[#7a3f06]">{etat.erreurGps}</p>}
         </div>
@@ -214,13 +247,13 @@ export function ModeConduite(p: Props) {
   );
 }
 
-function Consigne({ m, distanceM, hors }: { m: Manoeuvre; distanceM: number; hors: boolean }) {
+function Consigne({ m, distanceM, hors, sansReseau }: { m: Manoeuvre; distanceM: number; hors: boolean; sansReseau: boolean }) {
   const Fleche = fleches[m.type];
   if (hors)
     return (
       <div className="rounded-[28px] bg-attention p-4 text-white shadow-forte">
-        <p className="text-xl font-bold">Hors itinéraire</p>
-        <p>Revenez sur le tracé bleu pour reprendre la tournée.</p>
+        <p className="text-xl font-bold">{sansReseau ? "Hors itinéraire" : "Nouvel itinéraire…"}</p>
+        {sansReseau && <p>Recalcul impossible pour l&apos;instant : revenez sur le tracé bleu.</p>}
       </div>
     );
   return (

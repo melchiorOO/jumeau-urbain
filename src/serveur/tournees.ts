@@ -6,6 +6,7 @@ import { fraicheur, joursEntre } from "../domaine/jumeau";
 import { reglagesTournee } from "../config/reglages";
 import { ErreurApi } from "./erreurs";
 import { changerStatut, incidentsOuverts, journaliser, libellesNotification, nouvelId, scoreIncident } from "./incidents";
+import { grapheAJour } from "./itineraires";
 import { ville } from "./ville";
 import { listeAgents } from "./agents";
 import { lireReglagesTournees } from "./reglages-tournees";
@@ -72,7 +73,7 @@ export async function proposer(d: DemandeTournee) {
     // Peu d'incidents : inutile d'en écarter un parce qu'il fait un détour.
     sansLimiteDetour: liste.filter((c) => c.gravite < 5).length <= arretsMax,
   };
-  const r = construireTournee(entree, v.graphe);
+  const r = construireTournee(entree, await grapheAJour(v));
   const db = await base();
   const id = nouvelId();
   await db.insert(schema.tournees).values({ id, ville: v.slug, equipe: agent?.nom ?? d.equipe, statut: "proposee", entree: { ...entree, demande: d }, proposition: r, actuelle: r, agentId: agent?.id ?? null, jour: dateIso(new Date()) });
@@ -105,7 +106,7 @@ export async function modifier(id: string, ordreIds: string[], auteur: string) {
   if (manquants.length) entree.candidats = [...entree.candidats, ...(await candidats(null)).filter((c) => manquants.includes(c.id))];
   const raisons: Record<string, string> = {};
   for (const a of [...proposition.arrets, ...actuelle.arrets]) raisons[a.incidentId] = a.raison;
-  const r = recalculerTournee(entree, ordreIds, raisons, v.graphe);
+  const r = recalculerTournee(entree, ordreIds, raisons, await grapheAJour(v));
   r.alertesAstreinte = proposition.alertesAstreinte;
   r.nonRetenus = proposition.nonRetenus.filter((n) => !ordreIds.includes(n.incidentId));
   const db = await base();

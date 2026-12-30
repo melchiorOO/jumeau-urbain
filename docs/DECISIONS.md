@@ -43,7 +43,7 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 ## 23. Navigation de l'agent façon Waze (30-31 déc. 2026, nuit 3)
 - Sur une tournée validée : « Démarrer » (GPS du téléphone) ou « Simuler la conduite » (démo, 30 km/h affichés, accélérée ×3, arrêt automatique à chaque arrêt).
 - Vue véhicule : carte inclinée qui tourne dans le sens de la marche, bâtiments en volume, trajet restant en bleu, fait en gris.
-- Consignes calculées sur le tracé de la tournée (virages à plus de 35°, regard 20 m avant et après), noms de rue lus dans le fichier ville. Pas de recalcul si l'agent sort du tracé : bandeau « Hors itinéraire ».
+- Consignes calculées sur le tracé de la tournée (virages à plus de 35°, regard 20 m avant et après), noms de rue lus dans le fichier ville. Si l'agent sort du tracé (3 positions GPS de suite à plus de 40 m) : nouveau chemin depuis sa position, dans le même ordre d'arrêts. Sans réseau : bandeau « Hors itinéraire ».
 - « Toujours là ? » façon Waze sur chaque incident ouvert à moins de 30 m du tracé, 150 m avant, deux boutons, s'efface en 10 s. Posé en roulant : `reglagesPassage.conduite` (rayon 250 m, 90 km/h) ; `autorisee: false` revient à la règle de la mission (rien au-dessus de 10 km/h).
 
 ## 24. Couleurs de la carte (30 déc. 2026)
@@ -65,6 +65,14 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Fiche : « Santé de la rue » et « Historique » repliés. « Pourquoi cette priorité » replié aussi, côté mairie seulement.
 - Mairie : Jumeau, Catégories, Agents, Tournées, Historique. Le curseur de temps et les couches à cocher sont retirés.
 - Démo réduite à 5 incidents et 6 agents fictifs (« Agent 1 » à « Agent 6 »). Local de départ provisoire (centre-ville), à définir avec le client.
-- Simulé par des règles, et écrit à l'écran : analyse de la description de l'agent (`domaine/description-terrain.ts`), assistant (`domaine/assistant.ts`), répartition des tournées (`domaine/distribution.ts`).
+- Simulé par des règles, et écrit à l'écran : analyse de la description de l'agent (`domaine/description-terrain.ts`), assistant (`domaine/assistant.ts`).
 - Dictée : reconnaissance vocale du navigateur, en https ou sur localhost seulement ; ailleurs, micro du clavier. Le navigateur peut envoyer le son à son éditeur : à revoir avec le DPO.
 - Non construit, à la demande de l'équipe : détection des arrêts par les capteurs du téléphone.
+
+## Trajets optimisés (30 déc. 2026)
+- Chemin entre deux points : le plus **rapide** (Dijkstra en secondes), plus le plus court. Vitesses par type de voie dans `config/reglages.ts` : des **hypothèses**. Zone piétonne au pas, donc évitée sauf si l'arrêt s'y trouve.
+- Ordre des arrêts : meilleur ordre garanti jusqu'à 10 arrêts (Held-Karp). Coût = minutes de conduite + 0,3 × minutes d'attente de chaque danger élevé (gravité 4). Au-delà de 10 : amélioration pas à pas, sans garantie.
+- Partage entre agents : la priorité choisit les incidents, puis une recherche locale échange les arrêts entre agents. Équilibre et métiers gardés. Très bonne solution, pas forcément la meilleure.
+- Vitesses apprises : en GPS réel seulement (jamais en simulation), les trajets corrigent l'hypothèse de chaque type de voie (moyenne bayésienne, `domaine/vitesses.ts`). Le serveur ne garde que des cumuls par type de voie : ni position, ni agent. C'est de l'apprentissage statistique, pas de l'IA générative.
+- Bouton « Ouvrir dans » en navigation : l'arrêt suivant s'ouvre dans Google Maps, Waze ou Plans (appareils Apple seulement), avec le trafic. Le choix est retenu sur le téléphone, pour chaque agent. Simples liens, sans clé ni frais ; notre calcul garde l'ordre des arrêts, l'application choisit le chemin. Pendant ce temps, pas de « Toujours là ? » ni de vitesses apprises. L'application reçoit le lieu de l'arrêt, et la position du téléphone selon les réglages de l'agent.
+- Non pris en compte dans notre calcul : trafic en direct, interdictions de tourner, travaux.
