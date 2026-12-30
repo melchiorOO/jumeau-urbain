@@ -53,7 +53,7 @@ export function DockAgent(p: Props) {
         <div className="flex items-center justify-between rounded-[28px] bg-dock px-2 py-2 shadow-forte">
           <Onglet libelle="Carte" icone={IconeCarte} actif={p.actif === "carte"} onClick={() => p.onOnglet("carte")} />
           <button
-            className="appui relative -my-5 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-corail text-marine ring-4 ring-dock"
+            className="appui relative -my-5 flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-corail text-marine-fonce ring-4 ring-dock"
             onClick={() => setOuvert((o) => !o)}
             aria-label="Commencer : prendre une tournée ou à la main"
             aria-expanded={ouvert}

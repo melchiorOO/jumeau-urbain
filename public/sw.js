@@ -1,5 +1,5 @@
 // Service worker minimal : le site s'ouvre même sans réseau (page de secours), l'API n'est jamais mise en cache.
-const CACHE = "miciud-v1";
+const CACHE = "miciud-v2";
 const ESSENTIEL = ["/", "/signaler", "/hors-ligne", "/icone.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {

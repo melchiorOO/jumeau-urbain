@@ -39,7 +39,7 @@ export function Assistant({ onIncident }: { onIncident: (id: string) => void }) 
 
   return (
     <>
-      <button ref={bouton} className={`appui fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-corail lg:bottom-10 lg:h-16 lg:w-auto lg:px-5 text-lg font-bold text-marine shadow-forte ${ouvert ? "invisible" : ""}`} onClick={() => setOuvert(true)}>
+      <button ref={bouton} className={`appui fixed right-4 bottom-4 z-40 flex h-14 w-14 items-center justify-center gap-2 rounded-full bg-corail lg:bottom-10 lg:h-16 lg:w-auto lg:px-5 text-lg font-bold text-marine-fonce shadow-forte ${ouvert ? "invisible" : ""}`} onClick={() => setOuvert(true)}>
         <MessageCircle aria-hidden size={24} /> <span className="sr-only lg:not-sr-only">Assistant</span>
       </button>
       {ouvert && (

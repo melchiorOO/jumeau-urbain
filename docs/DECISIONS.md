@@ -86,3 +86,7 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Carte : nouvelle palette « crème » par défaut ; « vif », « nuit » et « contraste » restent disponibles avec `?theme=`.
 - Orange gardé pour « à vérifier » : la marque n'étant pas orange, pas de confusion.
 - Les classes `marine` et `corail` gardent leur nom mais changent de couleur. L'adresse du dépôt reste `jumeau-urbain`.
+
+## 28. Couleurs « Lavande et blé » (30 déc. 2026)
+- Remplace « Chocolat et ciel » (section 27). Nom, logo, police et formes ne changent pas.
+- Orange « à vérifier » plus soutenu (`#DB5F0A`) et axes de la carte plus pâles, pour ne pas les confondre avec le blé. Itinéraire en violet.

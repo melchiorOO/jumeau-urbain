@@ -26,14 +26,14 @@ const ligne = (coords: Position[]) => ({ type: "Feature" as const, properties: {
 function elementVehicule() {
   const el = document.createElement("div");
   el.setAttribute("aria-hidden", "true");
-  el.innerHTML = `<svg width="54" height="54" viewBox="0 0 54 54"><defs><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#4a2a1a" flood-opacity=".35"/></filter></defs><circle cx="27" cy="27" r="22" fill="#fff" filter="url(#o)"/><path d="M27 10 L40 40 L27 33 L14 40 Z" fill="${ETAT.route}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
+  el.innerHTML = `<svg width="54" height="54" viewBox="0 0 54 54"><defs><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#3b2c7d" flood-opacity=".35"/></filter></defs><circle cx="27" cy="27" r="22" fill="#fff" filter="url(#o)"/><path d="M27 10 L40 40 L27 33 L14 40 Z" fill="${ETAT.route}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>`;
   return el;
 }
 
 function elementArret(ordre: number, fait: boolean) {
   const el = document.createElement("div");
   el.className = "pointer-events-none";
-  el.innerHTML = `<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;background:${fait ? "#8e8580" : "#4a2a1a"};color:#fff;font:700 14px/1 var(--font-sans),sans-serif;border:3px solid #fff;box-shadow:0 2px 6px rgb(74 42 26/.3)">${ordre}</span>`;
+  el.innerHTML = `<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:999px;background:${fait ? "#8c8798" : "#3b2c7d"};color:#fff;font:700 14px/1 var(--font-sans),sans-serif;border:3px solid #fff;box-shadow:0 2px 6px rgb(59 44 125/.3)">${ordre}</span>`;
   return el;
 }
 
@@ -67,8 +67,8 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
         await ajouterEpingles(c);
         c.addSource("faite", { type: "geojson", data: ligne([depart.current.it.trace[0]]) });
         c.addSource("restante", { type: "geojson", data: ligne(depart.current.it.trace) });
-        c.addLayer({ id: "faite", type: "line", source: "faite", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#5c4a3f" : "#c9b8a8", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
-        c.addLayer({ id: "restante-lisere", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#140c08" : "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 9, 18, 24] } });
+        c.addLayer({ id: "faite", type: "line", source: "faite", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#4b4468" : "#bdb5cf", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
+        c.addLayer({ id: "restante-lisere", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#0f0b20" : "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 9, 18, 24] } });
         c.addLayer({ id: "restante", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? ETAT.accent : ETAT.route, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
         c.addSource("incidents", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         c.addLayer({ id: "incidents", type: "symbol", source: "incidents", layout: { "icon-image": ["get", "epingle"], "icon-size": 0.85, "icon-allow-overlap": true, "icon-pitch-alignment": "viewport" } });

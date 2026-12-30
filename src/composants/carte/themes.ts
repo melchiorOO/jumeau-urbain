@@ -38,14 +38,14 @@ export interface ThemeCarte {
 export type NomTheme = "creme" | "vif" | "nuit" | "contraste";
 
 export const themes: Record<NomTheme, ThemeCarte> = {
-  // Identité MiCiud : sol crème, rues blanches bien cerclées, axes miel. Eau et parcs restent doux pour que
+  // Identité MiCiud : sol blé très pâle, rues blanches bien cerclées, bâtiments lavande, axes blé clair. Eau et parcs restent doux pour que
   // les épingles rouges, orange et vertes soient ce qu'on voit en premier.
   creme: {
     nom: "creme", libelle: "Crème", sombre: false,
-    fond: "#f3eadd", residentiel: "#f1e5d5", parc: "#c9dfae", bois: "#b2d096", sport: "#c3dfb9", cimetiere: "#d3dfbd", hopital: "#f8d9d3", ecole: "#fae6b8", eau: "#9fd3f7", sable: "#f4e3b8",
-    batiment: "#e4d5c2", batimentBord: "#d5c2ab", batiment3d: "#e8dac8",
-    rue: "#ffffff", rueBord: "#bfa88f", secondaire: "#fff0c9", principale: "#f9d892", principaleBord: "#c0924a", autoroute: "#eab66e", autorouteBord: "#a8743a", rail: "#a8998b",
-    texte: "#2b170d", texteHalo: "#ffffff", texteRue: "#5a4537", texteEau: "#1b5c92", hors: "#fbf7f1", encre: "#4a2a1a",
+    fond: "#f6f0e1", residentiel: "#f3ecda", parc: "#cfe0b4", bois: "#b9d39f", sport: "#c9e0c0", cimetiere: "#d8e1c4", hopital: "#f6dadd", ecole: "#f3e6bf", eau: "#a9cff0", sable: "#f2e6be",
+    batiment: "#e0d9e6", batimentBord: "#cdc4d8", batiment3d: "#ddd5e8",
+    rue: "#ffffff", rueBord: "#b7adc6", secondaire: "#fdf6dc", principale: "#f7e6ae", principaleBord: "#bfa566", autoroute: "#ecd183", autorouteBord: "#a68a3e", rail: "#a29bb0",
+    texte: "#261c52", texteHalo: "#ffffff", texteRue: "#4a4268", texteEau: "#1b5c92", hors: "#fbf8ef", encre: "#3b2c7d",
   },
   // Façon Waze / Plans : rues blanches bien cerclées sur un sol plus soutenu, axes jaunes et orange francs,
   // parcs et eau saturés. L'écart de clarté entre la rue et le sol est ce qui rend la carte lisible.
@@ -54,15 +54,15 @@ export const themes: Record<NomTheme, ThemeCarte> = {
     fond: "#e3e8dd", residentiel: "#dde3e9", parc: "#8fd873", bois: "#62b956", sport: "#6fcf9b", cimetiere: "#a9d49b", hopital: "#ffcdd6", ecole: "#ffe9b3", eau: "#2f9df4", sable: "#f3dc96",
     batiment: "#c9d2dc", batimentBord: "#b4c0cd", batiment3d: "#d3dbe4",
     rue: "#ffffff", rueBord: "#8f9fb0", secondaire: "#ffe46b", principale: "#ffbf1f", principaleBord: "#b97a00", autoroute: "#ff7a2f", autorouteBord: "#b94708", rail: "#7d8896",
-    texte: "#0f141a", texteHalo: "#ffffff", texteRue: "#2c3542", texteEau: "#0b4f8a", hors: "#f7f8fa", encre: "#4a2a1a",
+    texte: "#0f141a", texteHalo: "#ffffff", texteRue: "#2c3542", texteEau: "#0b4f8a", hors: "#f7f8fa", encre: "#3b2c7d",
   },
   // Sombre façon conduite de nuit : les épingles et l'itinéraire ressortent.
   nuit: {
     nom: "nuit", libelle: "Nuit", sombre: true,
-    fond: "#1f140e", residentiel: "#241812", parc: "#24331f", bois: "#202e1c", sport: "#263a28", cimetiere: "#28321f", hopital: "#40231f", ecole: "#3d301a", eau: "#173a55", sable: "#3d331f",
-    batiment: "#2e2019", batimentBord: "#3a2a21", batiment3d: "#35261d",
-    rue: "#4a382d", rueBord: "#1a100b", secondaire: "#5e4839", principale: "#80623a", principaleBord: "#1a100b", autoroute: "#a06d38", autorouteBord: "#1a100b", rail: "#4d3d33",
-    texte: "#f7e7d0", texteHalo: "#1f140e", texteRue: "#c4ae9c", texteEau: "#8fd0ff", hors: "#140c08", encre: "#f7e7d0",
+    fond: "#17122b", residentiel: "#1b1632", parc: "#1f3330", bois: "#1b2d2a", sport: "#213a35", cimetiere: "#23322f", hopital: "#3c2038", ecole: "#38301f", eau: "#173a5c", sable: "#383021",
+    batiment: "#251f40", batimentBord: "#30294f", batiment3d: "#2c2549",
+    rue: "#40386a", rueBord: "#120e22", secondaire: "#51477f", principale: "#7a6638", principaleBord: "#120e22", autoroute: "#96793a", autorouteBord: "#120e22", rail: "#443d63",
+    texte: "#f7ebcb", texteHalo: "#17122b", texteRue: "#b9b0d6", texteEau: "#8cc4f0", hors: "#0f0b20", encre: "#f7ebcb",
   },
   // Blanc net et contrasté, pour le plein soleil.
   contraste: {
@@ -70,7 +70,7 @@ export const themes: Record<NomTheme, ThemeCarte> = {
     fond: "#ffffff", residentiel: "#f3f5f9", parc: "#c5ecb0", bois: "#a7dd92", sport: "#b4e6c4", cimetiere: "#d6ebcf", hopital: "#ffd9df", ecole: "#fff0c6", eau: "#92d3ff", sable: "#fbefc8",
     batiment: "#e8ecf2", batimentBord: "#dbe0e8", batiment3d: "#e9edf3",
     rue: "#ffffff", rueBord: "#dde2ea", secondaire: "#fff4bf", principale: "#ffcc47", principaleBord: "#e6ae2a", autoroute: "#f0a35c", autorouteBord: "#b9702c", rail: "#c4cad3",
-    texte: "#4a2a1a", texteHalo: "#ffffff", texteRue: "#4d5562", texteEau: "#1b6cb0", hors: "#f0f2f5", encre: "#4a2a1a",
+    texte: "#3b2c7d", texteHalo: "#ffffff", texteRue: "#4d5562", texteEau: "#1b6cb0", hors: "#f0f2f5", encre: "#3b2c7d",
   },
 };
 

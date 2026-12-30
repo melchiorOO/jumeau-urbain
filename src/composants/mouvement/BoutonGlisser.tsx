@@ -51,7 +51,7 @@ export function BoutonGlisser({ libelle, libelleAccessible, onFini, occupe = fal
         className={`relative overflow-hidden rounded-full bg-marine select-none ${disabled ? "opacity-40" : ""}`}
         style={{ height: HAUTEUR }}
       >
-        {/* La partie parcourue se remplit de bleu ciel derrière la poignée. */}
+        {/* La partie parcourue se remplit de blé derrière la poignée. */}
         <span
           className={`absolute inset-y-0 left-0 rounded-full bg-corail ${x === null ? "transition-[width] duration-300 ease-[var(--courbe-douce)]" : ""}`}
           style={{ width: occupe ? "100%" : `${POIGNEE + 2 * MARGE + (x ?? 0)}px`, opacity: progression > 0 ? 1 : 0 }}
@@ -73,7 +73,7 @@ export function BoutonGlisser({ libelle, libelleAccessible, onFini, occupe = fal
       </div>
       <button
         type="button"
-        className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-0 focus-visible:z-10 focus-visible:flex focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-corail focus-visible:text-lg focus-visible:font-bold focus-visible:text-marine"
+        className="sr-only focus-visible:not-sr-only focus-visible:absolute focus-visible:inset-0 focus-visible:z-10 focus-visible:flex focus-visible:items-center focus-visible:justify-center focus-visible:rounded-full focus-visible:bg-corail focus-visible:text-lg focus-visible:font-bold focus-visible:text-marine-fonce"
         onClick={onFini}
         disabled={inactif}
         aria-busy={occupe}

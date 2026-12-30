@@ -19,7 +19,7 @@ const TAILLE = 72; // pixels de l'image, affichée à 36 px (pixelRatio 2)
 function svgEpingle(Icone: ComponentType<LucideProps>, couleur: string) {
   const icone = renderToStaticMarkup(createElement(Icone, { color: "#ffffff", size: 34, strokeWidth: 2.4, x: 19, y: 17 } as LucideProps));
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${TAILLE}" height="${TAILLE}" viewBox="0 0 ${TAILLE} ${TAILLE}">
-    <defs><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#4a2a1a" flood-opacity="0.28"/></filter></defs>
+    <defs><filter id="o" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#3b2c7d" flood-opacity="0.28"/></filter></defs>
     <circle cx="36" cy="34" r="28" fill="${couleur}" stroke="#ffffff" stroke-width="5" filter="url(#o)"/>
     ${icone}
   </svg>`;

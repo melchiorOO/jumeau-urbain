@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Signaler un problème dans la rue, suivre l'état de la ville.",
     start_url: "/",
     display: "standalone",
-    background_color: "#4a2a1a",
-    theme_color: "#4a2a1a",
+    background_color: "#f7ebcb",
+    theme_color: "#f7ebcb",
     lang: "fr",
     icons: [
       { src: "/icone.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },

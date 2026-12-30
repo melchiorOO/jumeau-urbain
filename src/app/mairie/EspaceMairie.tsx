@@ -143,7 +143,7 @@ function Mairie() {
             className={`appui flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-[12px] px-1 py-1.5 text-[11px] font-semibold lg:flex-none lg:py-2.5 ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
             aria-current={vue === id ? "page" : undefined}
           >
-            <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${vue === id ? "bg-corail text-marine" : ""}`}>
+            <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${vue === id ? "bg-corail text-marine-fonce" : ""}`}>
               <Icone aria-hidden size={19} />
               {id === "jumeau" && dangers > 0 && (
                 <span key={dangers} className="pastille absolute -top-1 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-dock" aria-label={`${dangers} danger(s) immédiat(s)`}>{dangers}</span>
