@@ -7,6 +7,7 @@ import { categories } from "@/domaine/categories";
 import { couleurGravite, couleurScore, ETAT } from "@/client/couleurs";
 import { iconeDe } from "@/composants/icones-categories";
 import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
+import { Segments } from "@/composants/mouvement/Segments";
 
 export interface Filtres {
   categorie: string;
@@ -93,11 +94,7 @@ export function PanneauJumeau(p: {
       </fieldset>
 
       <div className="space-y-2">
-        <div role="radiogroup" aria-label="Statut" className="grid grid-cols-3 gap-1 rounded-full bg-fond-2 p-1 text-sm font-semibold">
-          {([["ouverts", "Ouverts"], ["a_verifier", "À vérifier"], ["tous", "Tous"]] as const).map(([v, l]) => (
-            <button key={v} role="radio" aria-checked={p.filtres.statut === v} className={`rounded-full py-1.5 transition-colors ${p.filtres.statut === v ? "bg-white text-titre shadow-legere" : "text-texte-2"}`} onClick={() => p.setFiltres({ ...p.filtres, statut: v })}>{l}</button>
-          ))}
-        </div>
+        <Segments libelle="Statut" valeur={p.filtres.statut} onChange={(v) => p.setFiltres({ ...p.filtres, statut: v })} options={[{ valeur: "ouverts", libelle: "Ouverts" }, { valeur: "a_verifier", libelle: "À vérifier" }, { valeur: "tous", libelle: "Tous" }] as const} />
         <div className="grid grid-cols-2 gap-2">
           <select className="champ py-2 text-sm" value={p.filtres.categorie} onChange={(e) => p.setFiltres({ ...p.filtres, categorie: e.target.value })} aria-label="Catégorie">
             <option value="toutes">Tous les types</option>

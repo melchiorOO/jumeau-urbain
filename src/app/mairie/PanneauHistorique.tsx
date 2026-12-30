@@ -10,6 +10,7 @@ import { couleurGravite } from "@/client/couleurs";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 import { CalendrierChaleur, jourLocal } from "./CalendrierChaleur";
+import { Segments } from "@/composants/mouvement/Segments";
 
 interface Action { id: number; date: string; type: string; auteur: string; incidentId: string; description: string; categorie: string; gravite: number; origine: string }
 interface Prop { id: string; incidentId: string; titre: string; raison: string }
@@ -62,11 +63,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
           <h1 className="text-2xl">Historique</h1>
           <p className="text-sm text-texte-2"><ChiffreAnime valeur={resolus} /> réparés</p>
         </div>
-        <div role="radiogroup" aria-label="Type d'action" className="flex gap-1 rounded-full bg-fond-2 p-1 text-sm font-semibold">
-          {familles.map((f) => (
-            <button key={f.id} role="radio" aria-checked={famille === f.id} className={`rounded-full px-3 py-1.5 whitespace-nowrap transition-colors ${famille === f.id ? "bg-white text-titre shadow-legere" : "text-texte-2"}`} onClick={() => setFamille(f.id)}>{f.libelle}</button>
-          ))}
-        </div>
+        <Segments libelle="Type d'action" valeur={famille} onChange={setFamille} options={familles.map((f) => ({ valeur: f.id, libelle: f.libelle }))} />
       </div>
 
       {actions && <CalendrierChaleur dates={datesFamille} choisi={jour} onChoix={setJour} maintenant={maintenant} />}
@@ -76,7 +73,7 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
           <h2 id="t-rep" className="flex items-center gap-2 text-base"><Repeat2 aria-hidden size={18} className="text-attention" /> Pannes répétées : étudier une réfection</h2>
           <ul className="mt-1 space-y-1 text-sm">
             {repetees.map((p) => (
-              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre.replace(/^Étudier une réfection\s*:\s*/, "")}</button> <span className="text-texte-2">· {p.raison.split(/\.\s*Coûts/)[0]}</span></li>
+              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre.replace(/^Étudier une réfection\s*:\s*/, "")}</button> <span className="text-texte-2">· {p.raison.match(/\d+ réparations/)?.[0] ?? p.raison.split(/\.\s*Coûts/)[0]}</span></li>
             ))}
           </ul>
           <p className="mt-2 text-xs text-texte-2">Coûts à renseigner : hypothèses de l&apos;équipe, à remplacer par les chiffres de la mairie.</p>

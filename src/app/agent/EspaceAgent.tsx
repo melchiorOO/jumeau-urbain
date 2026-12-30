@@ -2,7 +2,7 @@
 // Espace agent (téléphone et iPad) : la carte en plein écran, un menu fixe en bas, un volet qui monte.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { Square, Navigation, X } from "lucide-react";
+import { Square, Navigation } from "lucide-react";
 import { AccesProtege } from "@/composants/AccesProtege";
 import { EnTete } from "@/composants/EnTete";
 import { BadgeDemo } from "@/composants/BadgeDemo";
@@ -22,6 +22,7 @@ import { ToujoursLa } from "./ToujoursLa";
 import { AlaMain } from "./AlaMain";
 import { ModeConduite } from "./conduite/ModeConduite";
 import { DockAgent } from "./DockAgent";
+import { VoletAgent } from "./VoletAgent";
 
 const CarteJumeau = dynamic(() => import("@/composants/carte/CarteJumeau").then((m) => m.CarteJumeau), { ssr: false });
 const CLE_SERVICE = "ju_service_agent";
@@ -116,20 +117,12 @@ function Agent() {
         </div>
       </div>
 
-      {/* Volet : monte du bas sur téléphone, flotte à gauche sur iPad et ordinateur. */}
       {volet && charge && (
-        <section aria-label={titres[volet]} key={volet} className="monte absolute inset-x-2 bottom-[6.6rem] z-20 flex max-h-[64%] flex-col rounded-[28px] bg-white shadow-forte md:inset-x-auto md:top-3 md:bottom-28 md:left-3 md:max-h-none md:w-[420px]">
-          <div className="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
-            <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-bordure md:hidden" />
-            <span />
-            <button className="mt-2 flex h-11 w-11 items-center justify-center rounded-full bg-fond-2" onClick={() => setVolet(null)} aria-label="Fermer le volet"><X aria-hidden size={20} /></button>
-          </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+        <VoletAgent key={volet} libelle={titres[volet]} onFermer={() => setVolet(null)}>
             {volet === "tournee" && <MaTournee tournee={tournee} incidents={incidents} service={service} onIncident={setChoisi} onChange={(t) => { setTournee(t); rafraichir(); }} onDemarrer={(source) => { pos.arreter(); setConduite(source); }} />}
             {volet === "autour" && <AutourDeMoi incidents={visibles} position={pos.etat?.position ?? null} onIncident={setChoisi} />}
             {volet === "main" && <AlaMain incidents={visibles} position={pos.etat?.position ?? null} centre={centreVille} onIncident={setChoisi} onCree={(t) => { setTournee(t); setVolet("tournee"); rafraichir(); }} />}
-          </div>
-        </section>
+        </VoletAgent>
       )}
       {!charge && <p className="verre absolute top-24 left-1/2 z-20 -translate-x-1/2 rounded-full px-4 py-2">Chargement…</p>}
 

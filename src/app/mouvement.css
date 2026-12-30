@@ -31,7 +31,8 @@
   to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
 }
 .monte {
-  animation: monte var(--duree-lente) var(--courbe-douce) both;
+  /* « backwards » et non « both » : une fois posé, le volet peut être déplacé par le doigt. */
+  animation: monte var(--duree-lente) var(--courbe-douce) backwards;
 }
 
 /* Pastille de notification : glisse puis gonfle (transitions.dev, notification badge). */

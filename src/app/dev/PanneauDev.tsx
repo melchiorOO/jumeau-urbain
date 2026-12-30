@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Camera, HardHat, Landmark, KeyRound, Copy, Check, FlaskConical, ShieldCheck } from "lucide-react";
 import { appeler } from "@/client/api";
 import { ChampSecret } from "@/composants/mouvement/ChampSecret";
+import { Segments } from "@/composants/mouvement/Segments";
 
 interface Etat {
   mode: { fournisseur: string; clePresente: boolean; modele: string | null; pret: boolean };
@@ -146,11 +147,7 @@ export function PanneauDev() {
               {etat.mode.pret ? " · prêt" : " · incomplet"}
             </p>
             <form onSubmit={enregistrer} className="mt-4 space-y-3">
-              <div role="radiogroup" aria-label="Fournisseur" className="grid grid-cols-3 gap-1 rounded-full bg-white p-1 text-sm font-semibold">
-                {(["gemini", "mistral", "simulation"] as const).map((f) => (
-                  <button type="button" key={f} role="radio" aria-checked={fournisseur === f} onClick={() => choisir(f)} className={`rounded-full py-2 capitalize transition-colors ${fournisseur === f ? "bg-marine text-white" : "text-texte-2"}`}>{f}</button>
-                ))}
-              </div>
+              <Segments libelle="Fournisseur" sombre fond="bg-white" valeur={fournisseur} onChange={choisir} options={[{ valeur: "gemini", libelle: "Gemini" }, { valeur: "mistral", libelle: "Mistral" }, { valeur: "simulation", libelle: "Simulation" }] as const} />
               {fournisseur !== "simulation" && (
                 <>
                   <label className="block text-sm font-semibold">
