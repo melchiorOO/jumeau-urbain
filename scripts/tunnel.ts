@@ -8,13 +8,14 @@ export function adresseTunnel(texte: string): string | null {
   return m ? m[0] : null;
 }
 
-/** cloudflared dans le PATH ou aux emplacements d'installation de winget. */
+/** Emplacements Windows écrits en win32 : le calcul est le même quel que soit le système.
+ * cloudflared dans le PATH ou aux emplacements d'installation de winget. */
 export function cheminCloudflared(env: Record<string, string | undefined> = process.env, existe: (p: string) => boolean = existsSync): string | null {
   const candidats = [
     env.CLOUDFLARED,
-    path.join(env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "cloudflared", "cloudflared.exe"),
-    path.join(env.ProgramFiles ?? "C:\\Program Files", "cloudflared", "cloudflared.exe"),
-    path.join(env.LOCALAPPDATA ?? "", "Microsoft", "WinGet", "Links", "cloudflared.exe"),
+    path.win32.join(env["ProgramFiles(x86)"] ?? "C:\\Program Files (x86)", "cloudflared", "cloudflared.exe"),
+    path.win32.join(env.ProgramFiles ?? "C:\\Program Files", "cloudflared", "cloudflared.exe"),
+    path.win32.join(env.LOCALAPPDATA ?? "", "Microsoft", "WinGet", "Links", "cloudflared.exe"),
   ].filter((x): x is string => !!x);
   for (const c of candidats) if (existe(c)) return c;
   const dossiers = (env.PATH ?? env.Path ?? "").split(path.delimiter);
