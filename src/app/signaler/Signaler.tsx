@@ -89,7 +89,8 @@ export function Signaler() {
   }
 
   function demanderPosition(base: Brouillon) {
-    if (!("geolocation" in navigator)) {
+    // Hors https (lien téléphone en http://192.168.…), le téléphone ne donne jamais la position.
+    if (!("geolocation" in navigator) || !window.isSecureContext) {
       setPositionInfo("Position non disponible : touchez la carte pour placer le repère, ou cherchez une adresse.");
       garder({ ...base, position: base.position ?? CENTRE_PAR_DEFAUT, source: "manuelle" });
       return;
