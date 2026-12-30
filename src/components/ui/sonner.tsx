@@ -11,7 +11,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       icons={{
         success: (
-          <CircleCheckIcon className="size-5 text-correct" />
+          <CircleCheckIcon className="size-5 text-[#4ade80]" />
         ),
         info: (
           <InfoIcon className="size-4" />
@@ -28,10 +28,12 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--color-fond)",
-          "--normal-text": "var(--color-texte)",
-          "--normal-border": "var(--color-bordure)",
-          "--border-radius": "10px",
+          // Notifications empilées à la DA (idée : Bencho toast-stack) : encre foncée comme le menu,
+          // les deux plus anciennes dépassent derrière et s'écartent au survol.
+          "--normal-bg": "var(--color-dock)",
+          "--normal-text": "#ffffff",
+          "--normal-border": "transparent",
+          "--border-radius": "18px",
         } as React.CSSProperties
       }
       toastOptions={{

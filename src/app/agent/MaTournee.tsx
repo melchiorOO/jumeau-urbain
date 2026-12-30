@@ -5,6 +5,7 @@ import { Route as IconeRoute, Navigation, Car } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, type Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
+import { BoutonRafraichir } from "@/composants/mouvement/BoutonRafraichir";
 
 export function MaTournee({ tournee, incidents, service, onIncident, onChange, onDemarrer }: { tournee: Tournee | null; incidents: IncidentVueAgent[]; service: string; onIncident: (id: string) => void; onChange: (t: Tournee) => void; onDemarrer: (source: "gps" | "simulation") => void }) {
   const [occupe, setOccupe] = useState(false);
@@ -33,7 +34,7 @@ export function MaTournee({ tournee, incidents, service, onIncident, onChange, o
             </div>
           )}
           <EditeurTournee tournee={tournee} incidents={incidents} onChange={onChange} onIncident={onIncident} grand />
-          <button className="bouton-discret w-full py-3" onClick={proposer} disabled={occupe}><IconeRoute aria-hidden /> Refaire une proposition</button>
+          <BoutonRafraichir libelle="Refaire une proposition" occupe={occupe} onClick={proposer} />
         </>
       ) : (
         <div className="space-y-3 rounded-[12px] bg-fond-2 p-4">

@@ -12,6 +12,8 @@ import { couleurGravite, couleurScore } from "@/client/couleurs";
 import { categories, libellesGravite } from "@/domaine/categories";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { SanteTroncon } from "@/domaine/jumeau";
+import { lancerEclat } from "@/client/eclat";
+import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 
 interface Detail {
   incident: IncidentVueAgent;
@@ -140,7 +142,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
         <div className="rounded-[12px] bg-fond-2 p-3">
           <dt className="text-sm text-texte-2">Priorité</dt>
           <dd className="text-2xl font-bold" style={{ color: couleurScore(i.score) }}>{i.score}<span className="text-base font-semibold"> / 100</span></dd>
-          <dd className="text-sm">{i.nbSignalements} signalement{i.nbSignalements > 1 ? "s" : ""}</dd>
+          <dd className="text-sm"><ChiffreAnime valeur={i.nbSignalements} /> signalement{i.nbSignalements > 1 ? "s" : ""}</dd>
         </div>
       </dl>
       <p className="rounded-[12px] bg-marine-pale p-3">{i.explication}</p>
@@ -169,7 +171,7 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
       {ouvert && (
         <div className="grid grid-cols-2 gap-2" role="group" aria-label="Actions">
           {i.statut !== "pris_en_charge" && (
-            <button className={`bouton-principal ${taille}`} onClick={() => agir({ action: "prendre" })} disabled={occupe}><Hand aria-hidden size={20} /> Prendre en charge</button>
+            <button className={`bouton-principal ${taille}`} onClick={(e) => { lancerEclat(e); agir({ action: "prendre" }); }} disabled={occupe}><Hand aria-hidden size={20} /> Prendre en charge</button>
           )}
           <input ref={input} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => repare(e.target.files?.[0])} aria-label="Photo de la réparation" />
           <button className={`bouton-principal ${taille}`} onClick={() => input.current?.click()} disabled={occupe}><Camera aria-hidden size={20} /> Réparé (photo)</button>
@@ -178,9 +180,8 @@ export function FicheIncident({ id, onFermer, onChange, grand = false }: { id: s
           {i.statut === "a_verifier" && i.origine === "capteur" && (
             <button className={`bouton-principal col-span-2 ${taille}`} onClick={() => agir({ action: "confirmer_capteur" })} disabled={occupe}><CheckCircle2 aria-hidden size={20} /> Confirmer le nid-de-poule</button>
           )}
-          <button className={`bouton-discret col-span-2 flex-col gap-0 whitespace-normal ${taille}`} onClick={() => agir({ action: "repare" })} disabled={occupe || i.statut === "peut_etre_repare"}>
+          <button className={`bouton-discret col-span-2 flex-col gap-0 whitespace-normal ${taille}`} onClick={(e) => { lancerEclat(e); agir({ action: "repare" }); }} disabled={occupe || i.statut === "peut_etre_repare"}>
             <span>Réparé sans photo</span>
-            <span className="text-sm font-normal text-texte-2">noté « peut-être réparé », à confirmer</span>
           </button>
           {i.statut === "a_verifier" && (
             <button className={`bouton-discret col-span-2 ${taille}`} onClick={() => agir({ action: "rejeter", raison: "Écarté après vérification" })} disabled={occupe}>Écarter (rien à faire)</button>

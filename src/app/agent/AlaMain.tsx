@@ -6,7 +6,7 @@ import { appeler } from "@/client/api";
 import { distanceM, type Position } from "@/domaine/geo";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { Tournee } from "@/composants/EditeurTournee";
-import { couleurGravite, couleurScore } from "@/client/couleurs";
+import { couleurGravite } from "@/client/couleurs";
 import { iconeDe } from "@/composants/icones-categories";
 
 const RAYON_M = 1500;
@@ -44,7 +44,7 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
     <div className="space-y-3">
       <div>
         <h2 className="text-xl">À la main</h2>
-        <p className="text-texte-2">Choisissez jusqu&apos;à {MAX_ARRETS} arrêts {position ? "autour de vous" : "autour du centre-ville"} ; l&apos;ordre le plus court est calculé pour vous.</p>
+        <p className="text-texte-2">Jusqu&apos;à {MAX_ARRETS} arrêts, remis dans l&apos;ordre le plus court.</p>
       </div>
       {proches.length === 0 && <p className="rounded-[12px] bg-fond-2 p-4">Rien d&apos;ouvert dans un rayon de 1,5 km.</p>}
       <ul className="space-y-2">
@@ -57,7 +57,7 @@ export function AlaMain({ incidents, position, centre, onIncident, onCree }: { i
                 <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white shadow-legere" style={{ background: couleurGravite(i.gravite) }}><Icone aria-hidden size={20} strokeWidth={2.2} /></span>
                 <span className="min-w-0">
                   <span className="block truncate text-lg font-semibold leading-snug">{i.titre ?? i.description}</span>
-                  <span className="chiffres block text-sm text-texte-2">{Math.round(d)} m · priorité <b style={{ color: couleurScore(i.score) }}>{i.score}</b></span>
+                  <span className="chiffres block text-sm text-texte-2">{Math.round(d)} m</span>
                 </span>
               </button>
               <button

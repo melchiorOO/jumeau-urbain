@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Camera, HardHat, Landmark, KeyRound, Copy, Check, FlaskConical, ShieldCheck } from "lucide-react";
 import { appeler } from "@/client/api";
+import { ChampSecret } from "@/composants/mouvement/ChampSecret";
 
 interface Etat {
   mode: { fournisseur: string; clePresente: boolean; modele: string | null; pret: boolean };
@@ -154,7 +155,7 @@ export function PanneauDev() {
                 <>
                   <label className="block text-sm font-semibold">
                     Clé API {infos?.cle && <span className="font-normal text-texte-2">(actuelle : {infos.cle})</span>}
-                    <input className="champ mt-1 bg-white font-mono" type="password" autoComplete="off" spellCheck={false} value={cle} onChange={(e) => setCle(e.target.value.trim())} placeholder={infos?.cle ? "Laisser vide pour garder l'actuelle" : "Collez la clé ici"} />
+                    <ChampSecret valeur={cle} onChange={setCle} placeholder={infos?.cle ? "Laisser vide pour garder l'actuelle" : "Collez la clé ici"} />
                   </label>
                   <label className="block text-sm font-semibold">
                     Modèle

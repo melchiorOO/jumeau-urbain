@@ -8,6 +8,7 @@ import { peutDemander, type ReponsePassage } from "@/domaine/passages";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { EtatPosition } from "@/client/usePosition";
 import { lireDemandes, noterDemande } from "@/client/questions-passage";
+import { lancerEclat } from "@/client/eclat";
 
 const effets: Record<string, string> = {
   confirme: "Merci : incident confirmé.",
@@ -82,7 +83,7 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
           <p className="text-lg text-white/90">{candidat.i.titre ?? candidat.i.description}</p>
         </div>
         <div className="grid grid-cols-[1.3fr_1fr_1fr] gap-2">
-          <button className="bouton-principal min-h-14 text-lg" onClick={() => repondre("oui")} disabled={envoi}><Check aria-hidden size={22} /> Oui</button>
+          <button className="bouton-principal min-h-14 text-lg" onClick={(e) => { lancerEclat(e); repondre("oui"); }} disabled={envoi}><Check aria-hidden size={22} /> Oui</button>
           <button className="bouton min-h-14 bg-white/12 text-lg text-white hover:bg-white/20" onClick={() => repondre("non")} disabled={envoi}><X aria-hidden size={22} /> Non</button>
           <button className="bouton min-h-14 bg-white/12 text-base text-white hover:bg-white/20" onClick={() => repondre("pas_vu")} disabled={envoi}><EyeOff aria-hidden size={20} /> Pas vu</button>
         </div>

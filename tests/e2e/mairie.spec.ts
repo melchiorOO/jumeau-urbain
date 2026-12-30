@@ -31,7 +31,7 @@ test("fiche incident : gravité, priorité expliquée, organisme, historique", a
   await page.goto("/mairie");
   await connecter(page, "mairie");
   await page.getByRole("heading", { name: /Par priorité/ }).waitFor();
-  await page.locator("ul li button").filter({ hasText: /gravité/ }).first().click();
+  await page.getByRole("region", { name: /Par priorité/ }).getByRole("button").first().click();
   await expect(page.getByText("Priorité", { exact: true })).toBeVisible();
   await expect(page.getByText("Organisme :", { exact: false }).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
@@ -50,6 +50,6 @@ test("fiche incident : la source de l'analyse est dite (simulée ou IA)", async 
   await page.goto("/mairie");
   await connecter(page, "mairie");
   await page.getByRole("heading", { name: /Par priorité/ }).waitFor();
-  await page.locator("ul li button").filter({ hasText: /gravité/ }).first().click();
+  await page.getByRole("region", { name: /Par priorité/ }).getByRole("button").first().click();
   await expect(page.getByText(/Analyse\s:/)).toBeVisible();
 });

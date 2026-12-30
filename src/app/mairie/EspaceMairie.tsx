@@ -21,6 +21,7 @@ import { PanneauAVerifier } from "./PanneauAVerifier";
 import { PanneauHistorique } from "./PanneauHistorique";
 import { CurseurTemps, useEtatALaDate } from "./CurseurTemps";
 import type { Position } from "@/domaine/geo";
+import { estOuvert } from "@/domaine/statuts";
 
 const CarteJumeau = dynamic(() => import("@/composants/carte/CarteJumeau").then((m) => m.CarteJumeau), { ssr: false });
 
@@ -55,6 +56,7 @@ function Mairie() {
   const [trace, setTrace] = useState<{ trace: Position[]; ids: string[]; arrets: { position: Position; ordre: number }[] } | null>(null);
   const [centre, setCentre] = useState<Position | undefined>(undefined);
   const temps = useEtatALaDate(incidents);
+  const dangers = useMemo(() => incidents.filter((i) => i.gravite >= 5 && estOuvert(i.statut)).length, [incidents]);
 
   // Vue choisie gardée dans l'adresse (#decider) : lien direct depuis la page /demo.
   useEffect(() => {
@@ -123,10 +125,15 @@ function Mairie() {
           <button
             key={id}
             onClick={() => { setIncidentChoisi(null); setTronconChoisi(null); changerVue(id); }}
-            className={`flex flex-1 items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-sm font-semibold transition-colors lg:flex-none lg:flex-col lg:gap-1 lg:px-1 lg:py-2.5 lg:text-[11px] ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
+            className={`appui flex flex-1 items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-sm font-semibold lg:flex-none lg:flex-col lg:gap-1 lg:px-1 lg:py-2.5 lg:text-[11px] ${vue === id ? "bg-white/12 text-white" : "text-white/60 hover:bg-white/6 hover:text-white"}`}
             aria-current={vue === id ? "page" : undefined}
           >
-            <span className={`flex h-9 w-9 items-center justify-center rounded-full transition-colors ${vue === id ? "bg-corail text-marine" : ""}`}><Icone aria-hidden size={19} /></span>
+            <span className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-colors duration-300 ${vue === id ? "bg-corail text-marine" : ""}`}>
+              <Icone aria-hidden size={19} />
+              {id === "jumeau" && dangers > 0 && (
+                <span key={dangers} className="pastille absolute -top-1 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white ring-2 ring-dock" aria-label={`${dangers} danger(s) immédiat(s)`}>{dangers}</span>
+              )}
+            </span>
             {libelle}
           </button>
         ))}
@@ -134,7 +141,7 @@ function Mairie() {
       <section aria-label="Panneau" className={`order-2 min-h-0 shrink-0 overflow-y-auto border-bordure bg-white transition-[width] duration-300 ease-out lg:order-none lg:max-h-none lg:border-r ${vue === "historique" && !incidentChoisi ? "max-h-[62svh] lg:w-[min(760px,58vw)]" : "max-h-[45svh] lg:w-[420px]"}`}>
         {erreur && <p role="alert" className="m-3 rounded-[12px] bg-[#fdf3ea] p-3 text-sm text-[#7a3f06]">Connexion au serveur perdue : {erreur}. Nouvel essai automatique.</p>}
         {!charge && !erreur && <p className="p-4 text-texte-2">Chargement des incidents…</p>}
-        {charge && panneau()}
+        {charge && <div key={incidentChoisi ?? tronconChoisi ?? vue} className="monte">{panneau()}</div>}
       </section>
       <div className={`relative order-1 flex-1 lg:order-none lg:min-h-0 ${vue === "historique" ? "min-h-[38svh]" : "min-h-[55svh]"}`}>
         <CarteJumeau

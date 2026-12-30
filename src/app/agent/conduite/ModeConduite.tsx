@@ -16,6 +16,7 @@ import { useConduite, ACCELERATION_SIMULATION } from "./useConduite";
 import { CarteConduite } from "./CarteConduite";
 import { AlerteEnRoute } from "./AlerteEnRoute";
 import { chargerNomsDeRues } from "./nomsDeRues";
+import { ChiffreAnime } from "@/composants/mouvement/ChiffreAnime";
 
 const fleches: Record<TypeManoeuvre, LucideIcon> = {
   depart: ArrowUp, "tout-droit": ArrowUp, "legere-gauche": ArrowUpLeft, "legere-droite": ArrowUpRight, gauche: CornerUpLeft, droite: CornerUpRight, "demi-tour": Undo2, arrivee: Flag,
@@ -178,7 +179,7 @@ export function ModeConduite(p: Props) {
         <footer className="relative z-20 -mt-6 flex items-center gap-3 rounded-t-[28px] bg-white px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-forte">
           <div className="min-w-0 flex-1">
             <p className="text-xs font-semibold text-texte-2">Arrivée prévue</p>
-            <p className="chiffres text-3xl leading-none font-bold">{heureDite(arrivee)}</p>
+            <p className="text-3xl leading-none font-bold"><ChiffreAnime valeur={heureDite(arrivee)} /></p>
             <p className="chiffres mt-1 truncate text-sm text-texte-2">
               {Math.round(minutesRestantes)} min · {distanceDite(nav.restantM)} · {arrets.length - arretsFaits} arrêt{arrets.length - arretsFaits > 1 ? "s" : ""} restant{arrets.length - arretsFaits > 1 ? "s" : ""}
             </p>

@@ -7,6 +7,7 @@ import { couleurGravite } from "@/client/couleurs";
 import { icones } from "@/composants/icones-categories";
 import { jourDit } from "@/client/dates";
 import { distanceDite } from "@/domaine/navigation";
+import { lancerEclat } from "@/client/eclat";
 
 export const DUREE_ALERTE_MS = 10_000;
 
@@ -37,8 +38,8 @@ export function AlerteEnRoute({ incident, distanceM, onRepondre, onIgnorer }: { 
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 px-4 pb-4">
-        <button className="bouton min-h-16 bg-marine text-lg text-white" onClick={() => onRepondre("oui")}><Check aria-hidden size={24} /> Toujours là</button>
-        <button className="bouton min-h-16 bg-marine-pale text-lg text-marine" onClick={() => onRepondre("non")}><X aria-hidden size={24} /> Plus là</button>
+        <button className="bouton min-h-16 bg-marine text-lg text-white" onClick={(e) => { lancerEclat(e); onRepondre("oui"); }}><Check aria-hidden size={24} /> Toujours là</button>
+        <button className="bouton min-h-16 bg-marine-pale text-lg text-marine" onClick={(e) => { lancerEclat(e, ["#1f9d55", "#8e8e93"]); onRepondre("non"); }}><X aria-hidden size={24} /> Plus là</button>
       </div>
       {/* Le temps qui reste avant que la question s'efface seule. */}
       <div aria-hidden className="h-1.5 bg-fond-2">

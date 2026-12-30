@@ -1,0 +1,169 @@
+/* Mouvement : une seule échelle de durées et de courbes pour tout le site.
+   Principes (skill apple-design du kit) : retour immédiat à l'appui, sortie plus rapide que l'entrée,
+   ressort sans rebond par défaut, rebond seulement après un geste. Réglages issus de transitions.dev. */
+:root {
+  --duree-appui: 80ms;
+  --duree-relache: 160ms;
+  --duree-rapide: 180ms;
+  --duree: 280ms;
+  --duree-lente: 420ms;
+  --duree-emphase: 520ms;
+  /* Sortie douce : ouverture et fermeture de volets, menus, déplacements. */
+  --courbe-douce: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Petit rebond : pastilles, éléments qui « arrivent ». */
+  --courbe-rebond: cubic-bezier(0.34, 1.36, 0.64, 1);
+  /* Ressort amorti (approximation d'un ressort sans dépassement, réponse 0,4 s). */
+  --courbe-ressort: linear(0, 0.157 4.4%, 0.497 11.3%, 0.765 18.7%, 0.902 25.4%, 0.968 32.7%, 0.993 41%, 1);
+}
+
+/* Appui : le bouton s'enfonce sous le doigt (80 ms) et revient un peu plus lentement. */
+.appui {
+  transition: scale var(--duree-relache) var(--courbe-douce), background-color 200ms ease, color 200ms ease, opacity 200ms ease;
+}
+.appui:active:not(:disabled) {
+  scale: 0.96;
+  transition-duration: var(--duree-appui), 120ms, 120ms, 120ms;
+}
+
+/* Arrivée d'un volet ou d'une carte : monte de 12 px avec un léger flou, comme une matière qui se pose. */
+@keyframes monte {
+  from { opacity: 0; translate: 0 12px; scale: 0.98; filter: blur(2px); }
+  to { opacity: 1; translate: 0 0; scale: 1; filter: blur(0); }
+}
+.monte {
+  animation: monte var(--duree-lente) var(--courbe-douce) both;
+}
+
+/* Pastille de notification : glisse puis gonfle (transitions.dev, notification badge). */
+@keyframes pastille {
+  0% { scale: 0; opacity: 0; }
+  60% { scale: 1.25; opacity: 1; }
+  100% { scale: 1; opacity: 1; }
+}
+.pastille {
+  animation: pastille var(--duree-emphase) var(--courbe-rebond) both;
+}
+
+/* Chiffre qui change : les anciens chiffres sortent vers le haut, les nouveaux montent en rebondissant
+   (transitions.dev, number pop-in). */
+@keyframes chiffre-entre {
+  0% { opacity: 0; translate: 0 0.52em; scale: 0.7; filter: blur(2px); }
+  60% { opacity: 1; translate: 0 -0.06em; scale: 1.03; filter: blur(0); }
+  100% { opacity: 1; translate: 0 0; scale: 1; }
+}
+.chiffre-entre {
+  display: inline-block;
+  animation: chiffre-entre 600ms var(--courbe-douce) both;
+}
+
+/* Éclat au clic (beUI click-burst) : petites particules qui partent du point d'appui. */
+@keyframes eclat {
+  0% { opacity: 1; translate: 0 0; scale: 1; }
+  100% { opacity: 0; translate: var(--dx) var(--dy); scale: 0.3; }
+}
+.eclat {
+  position: absolute;
+  pointer-events: none;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 999px;
+  animation: eclat 560ms var(--courbe-douce) forwards;
+}
+
+/* Rotation du bouton « Refaire » (beUI refresh-button) : recul, élan, puis atterrissage droit. */
+@keyframes elan {
+  0% { rotate: 0deg; }
+  18% { rotate: -40deg; }
+  100% { rotate: 360deg; }
+}
+.elan {
+  animation: elan 700ms var(--courbe-douce);
+}
+@keyframes tourne {
+  to { rotate: 360deg; }
+}
+.tourne {
+  animation: tourne 800ms linear infinite;
+}
+
+/* Avion en papier du bouton « Envoyer » (beUI send-button). */
+@keyframes decolle {
+  0% { translate: 0 0; rotate: 0deg; opacity: 1; }
+  25% { translate: -3px 2px; rotate: -8deg; }
+  100% { translate: 60px -34px; rotate: -12deg; opacity: 0; }
+}
+.decolle {
+  animation: decolle 620ms var(--courbe-douce) forwards;
+}
+@keyframes points {
+  0%, 80%, 100% { translate: 0 0; opacity: 0.4; }
+  40% { translate: 0 -4px; opacity: 1; }
+}
+.point-attente {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+  animation: points 900ms ease-in-out infinite;
+}
+.point-attente:nth-child(2) { animation-delay: 120ms; }
+.point-attente:nth-child(3) { animation-delay: 240ms; }
+
+/* Coche dessinée (transitions.dev, success check). */
+@keyframes trace {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.coche path {
+  stroke-dasharray: 24;
+  animation: trace 360ms var(--courbe-douce) 80ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .appui:active:not(:disabled) { scale: none; }
+  .monte, .pastille, .chiffre-entre, .elan, .decolle { animation: fondu 200ms ease both; }
+  .eclat { display: none; }
+}
+@keyframes fondu {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Arc du menu agent : les actions partent du centre du « + » et y reviennent par le même chemin.
+   Entrée en ressort avec un léger décalage entre elles, sortie plus rapide. */
+.dock-arc {
+  position: absolute;
+  left: 50%;
+  bottom: 36px;
+  width: 0;
+  height: 0;
+  z-index: 1;
+}
+.dock-action {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  translate: -50% -50%;
+  scale: 0.3;
+  opacity: 0;
+  pointer-events: none;
+  transition: translate 200ms var(--courbe-douce), scale 200ms var(--courbe-douce), opacity 140ms ease;
+}
+.dock-arc[data-ouvert] .dock-action {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+  transition: translate var(--duree-lente) var(--courbe-rebond), scale var(--duree-lente) var(--courbe-rebond), opacity 180ms ease;
+}
+.dock-arc[data-ouvert] .dock-action[data-position="gauche"] { translate: calc(-50% - 74px) calc(-50% - 92px); }
+.dock-arc[data-ouvert] .dock-action[data-position="droite"] { translate: calc(-50% + 74px) calc(-50% - 92px); transition-delay: 40ms; }
+.dock-plus {
+  transition: rotate var(--duree) var(--courbe-douce);
+}
+.dock-plus[data-ouvert] { rotate: 135deg; }

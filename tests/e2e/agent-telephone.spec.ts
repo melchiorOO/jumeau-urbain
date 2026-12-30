@@ -15,8 +15,10 @@ test("l'agent, sur téléphone, simule un trajet et répond à « Toujours là ?
   const menu = page.getByRole("navigation", { name: "Menu agent" });
   const h = await menu.getByRole("button", { name: /Autour de moi/ }).boundingBox();
   expect(h!.height).toBeGreaterThanOrEqual(44);
-  await expect(menu.getByRole("button", { name: /prendre une tournée/i })).toBeVisible();
-  await expect(menu.getByRole("button", { name: "À la main" })).toBeVisible();
+  // Le « + » ouvre en arc les deux façons de commencer.
+  await menu.getByRole("button", { name: /prendre une tournée ou à la main/i }).click();
+  await expect(menu.getByRole("button", { name: "Prendre une tournée", exact: true })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "À la main", exact: true })).toBeVisible();
 });
 
 test("sans réseau, la réponse de l'agent est gardée puis envoyée au retour du réseau", async ({ page, context }) => {

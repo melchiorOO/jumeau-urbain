@@ -58,21 +58,23 @@ export function scoreIncident(i: Incident, maintenant = new Date()) {
   });
 }
 
+/** Équipements auxquels un incident de chaque catégorie peut se rattacher (un lampadaire pour l'éclairage…). */
+const EQUIPEMENTS_PAR_CATEGORIE: Record<string, string[]> = {
+  eclairage: ["lampadaire", "gymnase", "piscine"],
+  mobilier: ["arret_bus"],
+  dechets: ["ecole", "gymnase", "arret_bus"],
+  tags: ["ecole", "gymnase", "mairie"],
+};
+
 /** Rattachements géographiques : tronçon, équipement proche si le type s'y prête, lieu sensible. */
 export function rattacher(v: VilleChargee, categorie: string, pos: Position) {
   const t = v.graphe.tronconProche(pos);
   const troncon = t ? v.graphe.troncons[t.index] : null;
   const tronconFeature = troncon ? v.tronconsParId.get(troncon.id) : undefined;
-  const typesCompatibles: Record<string, string[]> = {
-    eclairage: ["lampadaire", "gymnase", "piscine"],
-    mobilier: ["arret_bus"],
-    dechets: ["ecole", "gymnase", "arret_bus"],
-    tags: ["ecole", "gymnase", "mairie"],
-  };
   let equipementId: string | null = null;
   let dMin: number = reglagesSignalement.rattachementEquipementM;
   for (const e of [...v.equipements.features, ...v.arrets.features]) {
-    if (!(typesCompatibles[categorie] ?? []).includes(e.properties.type)) continue;
+    if (!(EQUIPEMENTS_PAR_CATEGORIE[categorie] ?? []).includes(e.properties.type)) continue;
     const d = distanceM(pos, e.geometry.coordinates as Position);
     if (d < dMin) {
       dMin = d;
@@ -129,22 +131,23 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
     return { etat: "police", message: "Cette plateforme ne traite pas ce type de demande." };
   }
 
-  const photoId = e.photoBase64 && e.mime ? nouvelId() : null;
   const analyse = await analyserPhoto({ photoBase64: e.photoBase64, mime: e.mime, texte: e.texte, exempleId: e.exempleId, floutageOk: e.floutageOk });
-  if (photoId)
-    await db.insert(schema.photos).values({ id: photoId, mime: e.mime!, donnees: e.photoBase64!, taille: Math.round((e.photoBase64!.length * 3) / 4), restreinte: !analyse.valide });
-
-  const signalementId = nouvelId();
-  const suiviCode = codeSuivi();
   const categorieIa = analyse.valide ? analyse.categorie : null;
 
-  // 24 h : même navigateur, même incident probable → pas de nouveau compte.
+  // 24 h : même navigateur, même incident probable → pas de nouveau compte, et la photo n'est pas gardée.
   if (analyse.valide && categorieIa) {
     const doublon = await doublonPour(db, v.slug, categorieIa, e.position);
     if (doublon && (await dejaSignalePar(db, doublon.id, e.navigateurId))) {
       return { etat: "deja_signale", message: "Vous avez déjà signalé ce problème aujourd'hui. Vous pourrez le refaire demain." };
     }
   }
+
+  const photoId = e.photoBase64 && e.mime ? nouvelId() : null;
+  if (photoId)
+    await db.insert(schema.photos).values({ id: photoId, mime: e.mime!, donnees: e.photoBase64!, taille: Math.round((e.photoBase64!.length * 3) / 4), restreinte: !analyse.valide });
+
+  const signalementId = nouvelId();
+  const suiviCode = codeSuivi();
 
   await db.insert(schema.signalements).values({
     id: signalementId, ville: v.slug, photoId, texte: e.texte, lon: e.position[0], lat: e.position[1], sourcePosition: e.sourcePosition,
@@ -172,7 +175,7 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
 }
 
 async function doublonPour(db: Base, slug: string, categorie: string, pos: Position) {
-  // Préfiltre grossier sur la latitude et la longitude (environ 100 m), puis distance exacte.
+  // Incidents ouverts de la même catégorie, puis distance exacte dans trouverDoublon (rayon des réglages).
   const proches = await db
     .select()
     .from(schema.incidents)
@@ -371,3 +374,29 @@ export async function evenementsDe(ids: string[]) {
   return db.select().from(schema.evenements).where(inArray(schema.evenements.incidentId, ids)).orderBy(schema.evenements.date);
 }
 
+
+/** Un nid-de-poule repéré par un capteur, vu et confirmé par un agent : il devient un incident ordinaire. */
+export async function confirmerCapteur(incidentId: string, auteur: Auteur) {
+  const db = await base();
+  const avant = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, incidentId)))[0];
+  if (!avant) throw new ErreurApi(404, "Incident introuvable.");
+  const maintenant = new Date().toISOString();
+  const maj = { statut: "nouveau", confiance: 0.8, derniereConfirmation: maintenant, majLe: maintenant };
+  await db.update(schema.incidents).set(maj).where(eq(schema.incidents.id, incidentId));
+  const apres = { ...avant, ...maj };
+  await journaliser(db, apres, "confirme", auteur, { source: "capteur confirmé par un agent" });
+  return apres;
+}
+
+/** Journal complet de la ville, colonnes courtes : il nourrit le curseur de temps de la mairie. */
+export async function evenementsVille(slug: string) {
+  const ids = (await tousIncidents(slug)).map((i) => i.id);
+  if (ids.length === 0) return [];
+  const db = await base();
+  const e = schema.evenements;
+  return db
+    .select({ i: e.incidentId, t: e.type, d: e.date, s: e.statut, g: e.gravite, n: e.nbSignalements })
+    .from(e)
+    .where(inArray(e.incidentId, ids))
+    .orderBy(e.date);
+}

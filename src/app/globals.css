@@ -3,6 +3,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
+@import "./mouvement.css";
 
 
 @theme {
@@ -71,7 +72,8 @@ html {
 }
 
 @utility bouton {
-  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,transform] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+  /* Appui : s'enfonce en 80 ms sous le doigt, revient en 160 ms (mouvement.css). */
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-3 font-semibold whitespace-nowrap transition-[background-color,color,box-shadow,scale,opacity] duration-[160ms] ease-[var(--courbe-douce)] active:scale-[0.97] active:duration-[80ms] disabled:cursor-not-allowed disabled:opacity-50;
 }
 @utility bouton-principal {
   @apply bouton bg-corail text-marine hover:bg-corail-fonce;

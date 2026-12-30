@@ -3,14 +3,16 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { Camera, ImageIcon, MapPin, Send, Check, Pencil, RotateCcw, Search, Images, UserX, ScanFace, Clock } from "lucide-react";
+import { Camera, ImageIcon, MapPin, Check, Pencil, Search, Images, UserX, ScanFace } from "lucide-react";
 import { appeler, ErreurAppel } from "@/client/api";
 import { idNavigateur } from "@/client/navigateur";
 import { canevasDepuis, chargerImage, positionExif, versJpeg } from "@/client/photo";
 import { flouterPourEnvoi } from "@/client/floutage";
 import { MasquerZone } from "./MasquerZone";
+import { BoutonEnvoyer } from "@/composants/mouvement/BoutonEnvoyer";
 import { categories } from "@/domaine/categories";
 import { exemplesPhotos } from "@/ia/exemples";
+import { PointsChaleur } from "@/composants/mouvement/PointsChaleur";
 
 const CartePosition = dynamic(() => import("@/composants/carte/CartePosition").then((m) => m.CartePosition), {
   ssr: false,
@@ -175,7 +177,6 @@ export function Signaler() {
       {etape === "photo" && (
         <section aria-labelledby="t-photo" className="space-y-4">
           <h1 id="t-photo" className="text-2xl">Signaler un problème</h1>
-          <p className="text-texte-2">Prenez en photo ce qui ne va pas : trou, poubelle, lampadaire, banc…</p>
           <input ref={inputCamera} type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => choisirFichier(e.target.files?.[0])} aria-label="Prendre une photo" />
           <input ref={inputGalerie} type="file" accept="image/*" className="sr-only" onChange={(e) => choisirFichier(e.target.files?.[0])} aria-label="Choisir une photo" />
           <button className="bouton-principal w-full py-5 text-xl" onClick={() => inputCamera.current?.click()} disabled={occupe}>
@@ -204,7 +205,6 @@ export function Signaler() {
           <ul className="mt-2 space-y-3 border-t border-bordure pt-5 text-base text-texte-2" aria-label="Bon à savoir">
             <li className="flex gap-3"><UserX aria-hidden size={22} className="shrink-0 text-marine" /> Sans compte : on ne vous demande pas qui vous êtes.</li>
             <li className="flex gap-3"><ScanFace aria-hidden size={22} className="shrink-0 text-marine" /> Les visages sont floutés sur votre téléphone, avant l&apos;envoi.</li>
-            <li className="flex gap-3"><Clock aria-hidden size={22} className="shrink-0 text-marine" /> Trois étapes, moins d&apos;une minute.</li>
           </ul>
         </section>
       )}
@@ -213,8 +213,11 @@ export function Signaler() {
         <section aria-labelledby="t-detail" className="space-y-4">
           <h1 id="t-detail" className="text-2xl">Où est-ce ?</h1>
           {b.apercu && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={b.apercu} alt="Votre photo" className="max-h-48 w-full rounded-[12px] object-cover" />
+            <div className="relative overflow-hidden rounded-[12px]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={b.apercu} alt="Votre photo" className={`max-h-48 w-full object-cover transition-[filter,opacity] duration-500 ${occupe ? "opacity-40 blur-[3px]" : ""}`} />
+              {occupe && <PointsChaleur className="monte absolute inset-0 h-full w-full" />}
+            </div>
           )}
           {b.photo && !b.exempleId && (
             <div className="flex flex-wrap items-center gap-2 text-sm text-texte-2">
@@ -244,9 +247,7 @@ export function Signaler() {
             {b.position && <CartePosition position={b.position} onChange={(p) => garder({ ...b, position: p, source: "manuelle" })} />}
             <RechercheAdresse onChoix={(p) => garder({ ...b, position: p, source: "manuelle" })} proche={b.position ?? CENTRE_PAR_DEFAUT} />
           </div>
-          <button className="bouton-principal w-full py-4 text-xl" onClick={envoyer} disabled={occupe || !b.position}>
-            {message ? <RotateCcw aria-hidden /> : <Send aria-hidden />} {occupe ? "Envoi…" : message ? "Réessayer" : "Envoyer"}
-          </button>
+          <BoutonEnvoyer envoi={occupe} reessayer={!!message} disabled={!b.position} onClick={envoyer} />
           <button className="bouton-discret w-full text-base" onClick={() => { localStorage.removeItem(CLE_BROUILLON); setB(vide); setMessage(null); setEtape("photo"); }}>
             Recommencer avec une autre photo
           </button>
@@ -265,10 +266,10 @@ export function Signaler() {
 function Progression({ etape }: { etape: Etape }) {
   const n = { photo: 1, detail: 2, confirmation: 3, merci: 3 }[etape];
   return (
-    <p className="mb-5 text-base font-semibold text-texte-2" aria-live="polite">
-      Étape {n} sur 3
-      <span className="mt-1.5 block h-2 w-full overflow-hidden rounded-full bg-marine-pale">
-        <span className="block h-2 w-full origin-left rounded-full bg-marine transition-transform duration-500 ease-out" style={{ transform: `scaleX(${n / 3})` }} />
+    <p className="mb-5" aria-live="polite">
+      <span className="sr-only">Étape {n} sur 3</span>
+      <span className="block h-1.5 w-full overflow-hidden rounded-full bg-marine-pale">
+        <span className="block h-1.5 w-full origin-left rounded-full bg-corail transition-transform duration-500 ease-[var(--courbe-douce)]" style={{ transform: `scaleX(${n / 3})` }} />
       </span>
     </p>
   );

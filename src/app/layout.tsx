@@ -5,6 +5,7 @@ import "@fontsource/plus-jakarta-sans/700.css";
 import "./globals.css";
 import { NOM_PRODUIT } from "@/config/produit";
 import { EnregistrementServiceWorker } from "@/composants/EnregistrementServiceWorker";
+import { ActivationAppui } from "@/composants/ActivationAppui";
 import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
@@ -26,8 +27,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="fr" className="h-full antialiased">
       <body className="min-h-full flex flex-col">
         {children}
-        <Toaster position="bottom-center" toastOptions={{ className: "!font-sans !text-base !shadow-forte" }} />
+        <Toaster position="top-center" visibleToasts={3} gap={10} toastOptions={{ className: "!font-sans !text-base !font-semibold !shadow-forte" }} />
         <EnregistrementServiceWorker />
+        <ActivationAppui />
       </body>
     </html>
   );

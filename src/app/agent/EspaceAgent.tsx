@@ -2,7 +2,7 @@
 // Espace agent (téléphone et iPad) : la carte en plein écran, un menu fixe en bas, un volet qui monte.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
-import { LocateFixed, Map as IconeCarte, Footprints, Square, Navigation, Plus, Hand, X } from "lucide-react";
+import { Square, Navigation, X } from "lucide-react";
 import { AccesProtege } from "@/composants/AccesProtege";
 import { EnTete } from "@/composants/EnTete";
 import { BadgeDemo } from "@/composants/BadgeDemo";
@@ -21,6 +21,7 @@ import { AutourDeMoi } from "./AutourDeMoi";
 import { ToujoursLa } from "./ToujoursLa";
 import { AlaMain } from "./AlaMain";
 import { ModeConduite } from "./conduite/ModeConduite";
+import { DockAgent } from "./DockAgent";
 
 const CarteJumeau = dynamic(() => import("@/composants/carte/CarteJumeau").then((m) => m.CarteJumeau), { ssr: false });
 const CLE_SERVICE = "ju_service_agent";
@@ -117,7 +118,7 @@ function Agent() {
 
       {/* Volet : monte du bas sur téléphone, flotte à gauche sur iPad et ordinateur. */}
       {volet && charge && (
-        <section aria-label={titres[volet]} className="apparait absolute inset-x-2 bottom-[6.6rem] z-20 flex max-h-[64%] flex-col rounded-[28px] bg-white shadow-forte md:inset-x-auto md:top-3 md:bottom-28 md:left-3 md:max-h-none md:w-[420px]">
+        <section aria-label={titres[volet]} key={volet} className="monte absolute inset-x-2 bottom-[6.6rem] z-20 flex max-h-[64%] flex-col rounded-[28px] bg-white shadow-forte md:inset-x-auto md:top-3 md:bottom-28 md:left-3 md:max-h-none md:w-[420px]">
           <div className="flex shrink-0 items-center justify-between px-4 pt-2 pb-1">
             <span aria-hidden className="absolute top-2 left-1/2 h-1.5 w-10 -translate-x-1/2 rounded-full bg-bordure md:hidden" />
             <span />
@@ -132,24 +133,15 @@ function Agent() {
       )}
       {!charge && <p className="verre absolute top-24 left-1/2 z-20 -translate-x-1/2 rounded-full px-4 py-2">Chargement…</p>}
 
-      {/* Menu fixe du bas, façon dock. */}
-      <nav aria-label="Menu agent" className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex w-full max-w-[520px] items-end justify-between rounded-[28px] bg-dock px-2 pt-2 pb-2 shadow-forte">
-          <BoutonDock libelle="Carte" icone={IconeCarte} actif={volet === null} onClick={() => setVolet(null)} />
-          <BoutonDock libelle="Autour de moi" icone={LocateFixed} actif={volet === "autour"} onClick={() => setVolet(volet === "autour" ? null : "autour")} />
-          <button
-            className={`-mt-7 flex shrink-0 flex-col items-center gap-1 text-[11px] font-semibold ${volet === "tournee" ? "text-white" : "text-white/70"}`}
-            onClick={() => setVolet(volet === "tournee" ? null : "tournee")}
-            aria-label="Ma tournée : prendre une tournée"
-            aria-current={volet === "tournee" ? "page" : undefined}
-          >
-            <span className="flex h-16 w-16 items-center justify-center rounded-full bg-corail text-marine shadow-lueur ring-4 ring-dock transition-transform active:scale-95"><Plus aria-hidden size={30} strokeWidth={2.6} /></span>
-            Prendre une tournée
-          </button>
-          <BoutonDock libelle="À la main" icone={Hand} actif={volet === "main"} onClick={() => setVolet(volet === "main" ? null : "main")} />
-          <BoutonDock libelle={pos.mode === "simulation" ? "En route…" : "Simuler un trajet"} icone={Footprints} actif={pos.mode === "simulation"} onClick={pos.mode === "simulation" ? pos.arreter : simuler} disabled={!charge} />
-        </div>
-      </nav>
+      <DockAgent
+        actif={volet === null ? "carte" : volet}
+        simulation={{ enCours: pos.mode === "simulation", progression: pos.progression, possible: charge }}
+        tourneePrete={tournee?.statut === "validee" && volet !== "tournee"}
+        onOnglet={(o) => setVolet(o === "carte" || volet === o ? null : o)}
+        onPrendreTournee={() => setVolet("tournee")}
+        onAlaMain={() => setVolet("main")}
+        onSimuler={pos.mode === "simulation" ? pos.arreter : simuler}
+      />
 
       {choisi && (
         <div className="fixed inset-0 z-[60] overflow-y-auto bg-white md:inset-y-3 md:right-3 md:left-auto md:w-[460px] md:rounded-[28px] md:shadow-forte" role="dialog" aria-label="Fiche incident">
@@ -159,19 +151,5 @@ function Agent() {
       {conduite && tournee && <ModeConduite tournee={tournee} incidents={incidents} session={session} source={conduite} onQuitter={() => setConduite(null)} onIncident={setChoisi} onChange={rafraichir} />}
       {!choisi && !conduite && <ToujoursLa incidents={incidents} etat={pos.etat} session={session} onPause={pos.mettreEnPause} onChange={rafraichir} />}
     </main>
-  );
-}
-
-function BoutonDock({ libelle, icone: Icone, actif, onClick, disabled }: { libelle: string; icone: typeof Plus; actif: boolean; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      className={`flex min-h-14 flex-1 flex-col items-center justify-center gap-1 rounded-[18px] px-1 text-center text-[11px] leading-tight font-semibold transition-colors disabled:opacity-40 ${actif ? "text-white" : "text-white/55 hover:text-white"}`}
-      onClick={onClick}
-      disabled={disabled}
-      aria-current={actif ? "page" : undefined}
-    >
-      <Icone aria-hidden size={22} className={actif ? "text-corail" : ""} />
-      {libelle}
-    </button>
   );
 }

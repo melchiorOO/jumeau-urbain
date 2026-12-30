@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jumeau urbain (nom provisoire)
 
-## Getting Started
+Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un habitant photographie un incident, l'IA le classe et le place sur la carte des agents, la mairie reçoit une tournée proposée. **L'agent décide.** Preuve de concept : Aix-en-Provence.
 
-First, run the development server:
+## Lancer
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000, données de démo chargées au premier lancement
+npm run v1           # version de démonstration (build + serveur), sans IA réelle par défaut
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Trois adresses, sans code d'accès en local :
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Adresse | Pour qui |
+|---|---|
+| `/signaler` (et `/`) | l'habitant : photo, position, confirmation |
+| `/agent` | l'agent sur téléphone ou iPad : carte, tournée, navigation, « Toujours là ? » |
+| `/mairie` | la mairie : jumeau, tournées, historique |
+| `/dev` | liens et clé d'IA, seulement depuis ce PC |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Vérifier
 
-## Learn More
+```bash
+npm run verifier     # types, lint, tests unitaires, build
+npm run test:e2e     # parcours dans un vrai navigateur (Playwright, port 3100)
+```
 
-To learn more about Next.js, take a look at the following resources:
+## Où lire la suite
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- `docs/ARCHITECTURE.md` : la carte du code, les règles de rangement, comment ajouter quelque chose.
+- `docs/DECISIONS.md` : chaque choix et sa raison, numéroté.
+- `docs/A_REPRENDRE.md` : ce qui n'a pas pu être fait et la solution de repli.
+- `.env.example` : les réglages (clé d'IA, fond de carte). La clé ne va jamais dans le code ni dans le navigateur.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Toute donnée inventée porte `origine: "synthetique"` et un badge « Données de démonstration » à l'écran.

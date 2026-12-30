@@ -77,3 +77,17 @@ export async function propositions(maintenant = new Date()) {
   const decisions = await db.select().from(schema.decisions).orderBy(desc(schema.decisions.date)).limit(50);
   return { alertes, semaine, annee, decisions, couts };
 }
+
+export interface Decision {
+  objetType: "tournee" | "alerte" | "aggravation" | "refection" | "energie";
+  objetId: string;
+  choix: "accepte" | "modifie" | "refuse";
+  raison: string | null;
+  proposition?: unknown;
+}
+
+/** La décision humaine sur une proposition est gardée telle quelle, avec son auteur. */
+export async function enregistrerDecision(d: Decision, auteur: string) {
+  const db = await base();
+  await db.insert(schema.decisions).values({ objetType: d.objetType, objetId: d.objetId, choix: d.choix, raison: d.raison, proposition: d.proposition ?? null, auteur });
+}
