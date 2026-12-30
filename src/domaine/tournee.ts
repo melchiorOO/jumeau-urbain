@@ -148,9 +148,9 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   for (const k of mineurs) ajouterSiSurLeChemin(k, "mineur");
   for (const k of aReverifier) ajouterSiSurLeChemin(k, "reverif");
 
-  // 3. L'ordre final : le meilleur compromis entre conduite et attente des dangers, s'il tient dans la durée.
+  // 3. L'ordre final : le meilleur compromis entre conduite et attente des dangers ; s'il déborde, le plus rapide (il tient toujours).
   const compromis = ranger(ordre, reglagesTournee.poidsAttenteDanger);
-  if (evaluer(compromis, cands, m).temps <= e.dureeDisponibleMin) ordre = compromis;
+  ordre = evaluer(compromis, cands, m).temps <= e.dureeDisponibleMin ? compromis : ranger(ordre, 0);
 
   return resultat(ordre, cands, m, e, raisons, nonRetenus, alertesAstreinte);
 }

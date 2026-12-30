@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { coutOrdre, meilleurOrdre, optimiserPartage } from "../../src/domaine/optimisation";
-import { construireTournee, type CandidatTournee } from "../../src/domaine/tournee";
-import { Graphe, type TronconGraphe } from "../../src/domaine/graphe";
+import { construireTournee, dureeArret, type CandidatTournee } from "../../src/domaine/tournee";
+import { Graphe, matriceDistances, type TronconGraphe } from "../../src/domaine/graphe";
 import { generateur } from "../../src/domaine/alea";
 import type { Position } from "../../src/domaine/geo";
 
@@ -77,5 +77,24 @@ describe("chemin le plus rapide", () => {
     const g = new Graphe([rue("r", "A", "B", [A, B], 800, "residential")]);
     const r = construireTournee({ depot: A, heureDebut: "08:00", dureeDisponibleMin: 200, sansLimiteDetour: true, candidats: [cand("mineur", [5.4449, 43.52], 2), cand("danger", B, 4)] }, g);
     expect(r.arrets.map((a) => a.incidentId)).toEqual(["danger", "mineur"]);
+  });
+  test("tournée presque trop longue : l'ordre gardé est le plus rapide de tous", () => {
+    let serres = 0;
+    for (let graine = 1; graine <= 60; graine++) {
+      const h = generateur(graine);
+      const cands = Array.from({ length: 5 }, (_, i) => cand(`c${i}`, [5.44 + h.nombre() * 0.03, 43.52 + h.nombre() * 0.02], h.nombre() < 0.4 ? 4 : 2));
+      const e = { depot: A, heureDebut: "08:00", sansLimiteDetour: true, candidats: cands };
+      const m = matriceDistances([A, ...cands.map((c) => c.position)], null);
+      const conduite = (o: number[]) => coutOrdre(o, m, cands.map(() => 0).concat(0), [], 0);
+      const service = cands.reduce((s, c) => s + dureeArret(c), 0);
+      const rapide = Math.min(...permutations([1, 2, 3, 4, 5]).map(conduite)) + service;
+      const libre = construireTournee({ ...e, dureeDisponibleMin: 999 }, null);
+      const ordre = (r: typeof libre) => r.arrets.map((a) => cands.findIndex((c) => c.id === a.incidentId) + 1);
+      if (conduite(ordre(libre)) + service < rapide + 0.5) continue; // le compromis est déjà le plus rapide
+      serres++;
+      const r = construireTournee({ ...e, dureeDisponibleMin: rapide + 0.4 }, null);
+      if (r.arrets.length === 5) expect(conduite(ordre(r)) + service).toBeCloseTo(rapide, 6);
+    }
+    expect(serres).toBeGreaterThan(5);
   });
 });
