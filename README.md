@@ -14,6 +14,8 @@ Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un 
 
 L'identité (logo, couleurs, police, ton) est dans [docs/DIRECTION_ARTISTIQUE.md](docs/DIRECTION_ARTISTIQUE.md).
 
+Pour préparer l'oral : [docs/PRESENTATION.md](docs/PRESENTATION.md).
+
 ## Participer
 
 Le projet est découpé en zones indépendantes. Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md). `npm run equipe` montre qui travaille sur quoi. Les agents IA suivent [AGENTS.md](AGENTS.md).
