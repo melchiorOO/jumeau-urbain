@@ -2,7 +2,8 @@
 // Carte de conduite : inclinée, tournée dans le sens de la marche, qui suit le véhicule.
 // L'itinéraire déjà parcouru passe en gris, le reste en bleu ; arrêts numérotés et incidents sur la route.
 import { useEffect, useRef, useState } from "react";
-import { chargerMaplibre, styleDeFond, ATTRIBUTION, adoucirFond, type CarteMapLibre } from "@/composants/carte/maplibre";
+import { chargerMaplibre, styleDeFond, ATTRIBUTION, type CarteMapLibre } from "@/composants/carte/maplibre";
+import { peindreTheme, themeActif } from "@/composants/carte/themes";
 import { ajouterEpingles, idEpingle, niveauDeGravite } from "@/composants/carte/epingles";
 import { pointA, type Itineraire } from "@/domaine/navigation";
 import type { Position } from "@/domaine/geo";
@@ -53,18 +54,20 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
       c.once("load", () => conteneur.current?.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show"));
       c.on("load", async () => {
         if (annule) return;
-        adoucirFond(c);
+        const theme = themeActif();
+        peindreTheme(c, theme);
+        if (c.getLayer("building-3d")) c.setPaintProperty("building-3d", "fill-extrusion-opacity", 0.6);
         // Bâtiments en volume, discrets : on voit la rue comme depuis le pare-brise.
         const sources = c.getStyle().sources ?? {};
         const tuiles = Object.keys(sources).find((k) => sources[k].type === "vector");
         if (tuiles && !c.getStyle().layers?.some((l) => l.type === "fill-extrusion")) {
-          c.addLayer({ id: "volumes", type: "fill-extrusion", source: tuiles, "source-layer": "building", minzoom: 15, paint: { "fill-extrusion-color": "#efebe4", "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.55 } });
+          c.addLayer({ id: "volumes", type: "fill-extrusion", source: tuiles, "source-layer": "building", minzoom: 15, paint: { "fill-extrusion-color": theme.batiment3d, "fill-extrusion-height": ["coalesce", ["get", "render_height"], 8], "fill-extrusion-base": ["coalesce", ["get", "render_min_height"], 0], "fill-extrusion-opacity": 0.55 } });
         }
         await ajouterEpingles(c);
         c.addSource("faite", { type: "geojson", data: ligne([it.trace[0]]) });
         c.addSource("restante", { type: "geojson", data: ligne(it.trace) });
-        c.addLayer({ id: "faite", type: "line", source: "faite", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#b8b8c0", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
-        c.addLayer({ id: "restante-lisere", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 9, 18, 24] } });
+        c.addLayer({ id: "faite", type: "line", source: "faite", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#4a505c" : "#b8b8c0", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
+        c.addLayer({ id: "restante-lisere", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": theme.sombre ? "#0d0f14" : "#ffffff", "line-width": ["interpolate", ["linear"], ["zoom"], 14, 9, 18, 24] } });
         c.addLayer({ id: "restante", type: "line", source: "restante", layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": ETAT.route, "line-width": ["interpolate", ["linear"], ["zoom"], 14, 6, 18, 16] } });
         c.addSource("incidents", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
         c.addLayer({ id: "incidents", type: "symbol", source: "incidents", layout: { "icon-image": ["get", "epingle"], "icon-size": 0.85, "icon-allow-overlap": true, "icon-pitch-alignment": "viewport" } });
@@ -121,7 +124,7 @@ export function CarteConduite({ it, s, cap, position, arrets, arretsFaits, incid
 
   // MapLibre impose « position: relative » à son conteneur : il vit donc dans un cadre absolu.
   return (
-    <div className="absolute inset-0 bg-[#f5f3ee]">
+    <div className="absolute inset-0 bg-fond-2">
       <div ref={conteneur} className="h-full w-full" />
     </div>
   );

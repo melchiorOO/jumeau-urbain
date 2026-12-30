@@ -8,7 +8,9 @@ test("navigation : la tournée validée se conduit en vue véhicule, d'arrêt en
   await page.getByRole("button", { name: /Ma tournée/ }).click();
   // Une tournée validée, sinon on la propose puis on la valide.
   await expect(page.getByRole("button", { name: /Proposer ma tournée|Simuler la conduite|Valider/ }).first()).toBeVisible({ timeout: 30_000 });
-  if (await page.getByRole("button", { name: /Proposer ma tournée/ }).isVisible()) await page.getByRole("button", { name: /Proposer ma tournée/ }).click();
+  // Le bouton « Proposer » peut s'afficher un instant avant que la tournée déjà validée n'arrive : clic tenté, sans insister.
+  const proposer = page.getByRole("button", { name: /Proposer ma tournée/ });
+  if (await proposer.isVisible()) await proposer.click({ timeout: 5_000 }).catch(() => undefined);
   const valider = page.getByRole("button", { name: "Valider" });
   if (await valider.waitFor({ timeout: 15_000 }).then(() => true, () => false)) await valider.click();
   await expect(page.getByRole("button", { name: "Simuler la conduite" })).toBeVisible({ timeout: 30_000 });

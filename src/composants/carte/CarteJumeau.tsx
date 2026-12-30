@@ -4,7 +4,8 @@
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as CarteML, MapLayerMouseEvent } from "maplibre-gl";
-import { chargerMaplibre, styleDeFond, ATTRIBUTION, adoucirFond, elargir, voileHorsCommune } from "./maplibre";
+import { chargerMaplibre, styleDeFond, ATTRIBUTION, elargir, voileHorsCommune } from "./maplibre";
+import { peindreTheme, themeActif } from "./themes";
 import { ajouterEpingles, idEpingle, niveauDeGravite } from "./epingles";
 import { poidsDanger } from "@/domaine/hexagones";
 import { classeSante, type SanteTroncon } from "@/domaine/jumeau";
@@ -103,17 +104,18 @@ export function CarteJumeau(p: PropsCarte) {
         c.addControl(new m.ScaleControl({ unit: "metric" }), "bottom-left");
         c.on("load", async () => {
           if (annule) return;
-          // Fond doux façon Plans ; les bâtiments 3D éventuels restent discrets.
-          adoucirFond(c);
+          // Palette de la carte (themes.ts) ; les bâtiments 3D éventuels restent discrets.
+          const theme = themeActif();
+          peindreTheme(c, theme);
           for (const l of c.getStyle().layers ?? []) if (l.type === "fill-extrusion") c.setPaintProperty(l.id, "fill-extrusion-opacity", 0.35);
           if (infos?.emprise) {
             // Au-delà de la commune, la carte passe au second plan par anneaux, sans coupure nette.
             c.addSource("voile", { type: "geojson", data: voileHorsCommune(infos.emprise) });
-            c.addLayer({ id: "voile", type: "fill", source: "voile", paint: { "fill-color": "#f5f3ee", "fill-opacity": ["case", ["==", ["get", "km"], 10], 0.82, 0.09], "fill-antialias": false } });
+            c.addLayer({ id: "voile", type: "fill", source: "voile", paint: { "fill-color": theme.fond, "fill-opacity": ["case", ["==", ["get", "km"], 10], 0.82, 0.09], "fill-antialias": false } });
           }
           if (contour) {
             c.addSource("contour", { type: "geojson", data: contour });
-            c.addLayer({ id: "contour", type: "line", source: "contour", paint: { "line-color": "#1c1c24", "line-opacity": 0.28, "line-width": 1.5, "line-dasharray": [3, 2] } });
+            c.addLayer({ id: "contour", type: "line", source: "contour", paint: { "line-color": theme.encre, "line-opacity": 0.35, "line-width": 1.5, "line-dasharray": [3, 2] } });
           }
 
           c.addSource("troncons", { type: "geojson", data: troncons, promoteId: "id" });
@@ -185,7 +187,7 @@ export function CarteJumeau(p: PropsCarte) {
                 13.5, ["case", ["boolean", ["feature-state", "choisi"], false], 22, ["==", ["get", "aVerifier"], true], 13, 0],
                 16, ["case", ["boolean", ["feature-state", "choisi"], false], 26, ["==", ["get", "aVerifier"], true], 17, 0]],
               "circle-color": "rgba(0,0,0,0)",
-              "circle-stroke-color": ["case", ["boolean", ["feature-state", "choisi"], false], "#1c1c24", ETAT.attention],
+              "circle-stroke-color": ["case", ["boolean", ["feature-state", "choisi"], false], theme.encre, ETAT.attention],
               "circle-stroke-width": ["case", ["boolean", ["feature-state", "choisi"], false], 3.5, 1.8],
               "circle-stroke-opacity": ["case", ["boolean", ["feature-state", "choisi"], false], 1, 0.75],
               "circle-translate": [0, -1],

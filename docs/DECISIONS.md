@@ -45,3 +45,8 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Vue véhicule : carte inclinée qui tourne dans le sens de la marche, bâtiments en volume, trajet restant en bleu, fait en gris.
 - Consignes calculées sur le tracé de la tournée (virages à plus de 35°, regard 20 m avant et après), noms de rue lus dans le fichier ville. Pas de recalcul si l'agent sort du tracé : bandeau « Hors itinéraire ».
 - « Toujours là ? » façon Waze sur chaque incident ouvert à moins de 30 m du tracé, 150 m avant, deux boutons, s'efface en 10 s. Posé en roulant : `reglagesPassage.conduite` (rayon 250 m, 90 km/h) ; `autorisee: false` revient à la règle de la mission (rien au-dessus de 10 km/h).
+
+## 24. Couleurs de la carte (30 déc. 2026)
+- Fond OpenFreeMap « liberty » (parcs, bois, écoles, hôpitaux, terrains de sport distincts) à la place de « positron », recoloré par `src/composants/carte/themes.ts`.
+- Trois palettes : « vif » (par défaut : verts francs, eau bleue, grands axes jaune et orange), « nuit » (sombre), « contraste » (blanc net, autoroutes corail). Aperçu par `?theme=nuit` dans l'adresse, mémorisé sur l'appareil.
+- Les points d'intérêt du fond (commerces, arrêts) sont masqués : ils couvraient les incidents.
