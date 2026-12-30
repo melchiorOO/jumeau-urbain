@@ -20,6 +20,7 @@ import { MaTournee } from "./MaTournee";
 import { AutourDeMoi } from "./AutourDeMoi";
 import { ToujoursLa } from "./ToujoursLa";
 import { AlaMain } from "./AlaMain";
+import { ModeConduite } from "./conduite/ModeConduite";
 
 const CarteJumeau = dynamic(() => import("@/composants/carte/CarteJumeau").then((m) => m.CarteJumeau), { ssr: false });
 const CLE_SERVICE = "ju_service_agent";
@@ -37,6 +38,7 @@ export function EspaceAgent() {
 
 function Agent() {
   const [volet, setVolet] = useState<Volet>(null);
+  const [conduite, setConduite] = useState<"gps" | "simulation" | null>(null);
   const { incidents, nouveaux, erreur, charge, rafraichir } = useJumeau();
   const pos = usePosition();
   const [choisi, setChoisi] = useState<string | null>(null);
@@ -122,7 +124,7 @@ function Agent() {
             <button className="mt-2 flex h-11 w-11 items-center justify-center rounded-full bg-fond-2" onClick={() => setVolet(null)} aria-label="Fermer le volet"><X aria-hidden size={20} /></button>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-            {volet === "tournee" && <MaTournee tournee={tournee} incidents={incidents} service={service} onIncident={setChoisi} onChange={(t) => { setTournee(t); rafraichir(); }} />}
+            {volet === "tournee" && <MaTournee tournee={tournee} incidents={incidents} service={service} onIncident={setChoisi} onChange={(t) => { setTournee(t); rafraichir(); }} onDemarrer={(source) => { pos.arreter(); setConduite(source); }} />}
             {volet === "autour" && <AutourDeMoi incidents={visibles} position={pos.etat?.position ?? null} onIncident={setChoisi} />}
             {volet === "main" && <AlaMain incidents={visibles} position={pos.etat?.position ?? null} centre={centreVille} onIncident={setChoisi} onCree={(t) => { setTournee(t); setVolet("tournee"); rafraichir(); }} />}
           </div>
@@ -150,11 +152,12 @@ function Agent() {
       </nav>
 
       {choisi && (
-        <div className="fixed inset-0 z-40 overflow-y-auto bg-white md:inset-y-3 md:right-3 md:left-auto md:w-[460px] md:rounded-[28px] md:shadow-forte" role="dialog" aria-label="Fiche incident">
+        <div className="fixed inset-0 z-[60] overflow-y-auto bg-white md:inset-y-3 md:right-3 md:left-auto md:w-[460px] md:rounded-[28px] md:shadow-forte" role="dialog" aria-label="Fiche incident">
           <FicheIncident key={choisi} id={choisi} grand onFermer={() => setChoisi(null)} onChange={() => { rafraichir(); chargerTournee().catch(() => undefined); }} />
         </div>
       )}
-      {!choisi && <ToujoursLa incidents={incidents} etat={pos.etat} session={session} onPause={pos.mettreEnPause} onChange={rafraichir} />}
+      {conduite && tournee && <ModeConduite tournee={tournee} incidents={incidents} session={session} source={conduite} onQuitter={() => setConduite(null)} onIncident={setChoisi} onChange={rafraichir} />}
+      {!choisi && !conduite && <ToujoursLa incidents={incidents} etat={pos.etat} session={session} onPause={pos.mettreEnPause} onChange={rafraichir} />}
     </main>
   );
 }

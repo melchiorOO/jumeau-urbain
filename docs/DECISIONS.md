@@ -39,3 +39,9 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Mairie : menu Jumeau, Tournées, Historique. Les autres panneaux restent ouverts par l'adresse (`#impact`, `#decider`…), hors menu, en attendant la décision de l'équipe.
 - Tournées : 6 arrêts et 2 h 30 au plus par défaut. Aperçu : seuls les arrêts restent sur la carte.
 - Agent : carte en accueil, menu fixe en bas (Carte, Autour de moi, Prendre une tournée, À la main, Simuler un trajet), volet qui monte ; « Toujours là ? » en notification empilée.
+
+## 23. Navigation de l'agent façon Waze (30-31 déc. 2026, nuit 3)
+- Sur une tournée validée : « Démarrer » (GPS du téléphone) ou « Simuler la conduite » (démo, 30 km/h affichés, accélérée ×3, arrêt automatique à chaque arrêt).
+- Vue véhicule : carte inclinée qui tourne dans le sens de la marche, bâtiments en volume, trajet restant en bleu, fait en gris.
+- Consignes calculées sur le tracé de la tournée (virages à plus de 35°, regard 20 m avant et après), noms de rue lus dans le fichier ville. Pas de recalcul si l'agent sort du tracé : bandeau « Hors itinéraire ».
+- « Toujours là ? » façon Waze sur chaque incident ouvert à moins de 30 m du tracé, 150 m avant, deux boutons, s'efface en 10 s. Posé en roulant : `reglagesPassage.conduite` (rayon 250 m, 90 km/h) ; `autorisee: false` revient à la règle de la mission (rien au-dessus de 10 km/h).

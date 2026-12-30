@@ -13,6 +13,7 @@ export const POST = route(async (request) => {
       position: z.tuple([z.number().min(-180).max(180), z.number().min(-90).max(90)]),
       vitesseKmh: z.number().min(0).max(400).nullable(),
       sessionAgent: z.string().min(1).max(60),
+      conduite: z.boolean().optional(),
     }),
   );
   limiter(`passage:${d.sessionAgent}`, 120, 3_600_000);

@@ -33,6 +33,12 @@ export const reglagesPassage = {
   rayonQuestionM: 60,
   vitesseMaxKmh: 10,
   delaiEntreQuestionsH: 24,
+  /**
+   * Mode navigation (demande du 30 déc. 2026, « le même pop-up que dans Waze ») : la question est posée en roulant,
+   * une seule touche, et disparaît seule. Mettre `autorisee: false` revient à la règle de la mission
+   * (rien au-dessus de 10 km/h : la question attend l'arrêt).
+   */
+  conduite: { autorisee: true, rayonQuestionM: 250, vitesseMaxKmh: 90 },
 };
 
 /** Temps d'intervention par catégorie, en minutes. Hypothèses à remplacer par celles des services. */

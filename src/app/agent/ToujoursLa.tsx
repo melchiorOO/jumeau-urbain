@@ -7,17 +7,7 @@ import { distanceM } from "@/domaine/geo";
 import { peutDemander, type ReponsePassage } from "@/domaine/passages";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { EtatPosition } from "@/client/usePosition";
-
-const CLE = "ju_passages_demandes";
-
-function lireDemandes(): Record<string, string> {
-  if (typeof window === "undefined") return {};
-  try {
-    return JSON.parse(localStorage.getItem(CLE) ?? "{}");
-  } catch {
-    return {};
-  }
-}
+import { lireDemandes, noterDemande } from "@/client/questions-passage";
 
 const effets: Record<string, string> = {
   confirme: "Merci : incident confirmé.",
@@ -49,13 +39,7 @@ export function ToujoursLa({ incidents, etat, session, onPause, onChange }: { in
   }, [candidat, onPause]);
 
   function noter(id: string) {
-    const n = { ...demandes, [id]: new Date().toISOString() };
-    setDemandes(n);
-    try {
-      localStorage.setItem(CLE, JSON.stringify(n));
-    } catch {
-      /* stockage plein : la limite de 24 h reste vérifiée par le serveur */
-    }
+    setDemandes((d) => noterDemande(d, id));
   }
 
   async function repondre(reponse: ReponsePassage) {

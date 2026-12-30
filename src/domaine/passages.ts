@@ -6,9 +6,12 @@ const HEURE = 3_600_000;
 export type ReponsePassage = "oui" | "non" | "pas_vu";
 
 /** On ne pose la question qu'à pied ou à l'arrêt (pas en conduisant), près de l'incident, et pas deux fois en 24 h. */
-export function peutDemander(p: { distanceM: number; vitesseKmh: number | null; derniereQuestion: string | null; maintenant: Date }, r = reglagesPassage) {
-  if (p.distanceM > r.rayonQuestionM) return { ok: false as const, raison: "trop loin" };
-  if (p.vitesseKmh !== null && p.vitesseKmh > r.vitesseMaxKmh) return { ok: false as const, raison: "en mouvement rapide (pas de question au volant)" };
+export function peutDemander(p: { distanceM: number; vitesseKmh: number | null; derniereQuestion: string | null; maintenant: Date; conduite?: boolean }, r = reglagesPassage) {
+  const enConduite = !!p.conduite && r.conduite.autorisee;
+  const rayon = enConduite ? r.conduite.rayonQuestionM : r.rayonQuestionM;
+  const vitesseMax = enConduite ? r.conduite.vitesseMaxKmh : r.vitesseMaxKmh;
+  if (p.distanceM > rayon) return { ok: false as const, raison: "trop loin" };
+  if (p.vitesseKmh !== null && p.vitesseKmh > vitesseMax) return { ok: false as const, raison: "en mouvement rapide (pas de question au volant)" };
   if (p.derniereQuestion && p.maintenant.getTime() - new Date(p.derniereQuestion).getTime() < r.delaiEntreQuestionsH * HEURE) return { ok: false as const, raison: "déjà demandé il y a moins de 24 h" };
   return { ok: true as const };
 }

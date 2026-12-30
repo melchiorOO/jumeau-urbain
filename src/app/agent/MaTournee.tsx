@@ -1,12 +1,12 @@
 "use client";
 // Ma tournée : la tournée validée par la mairie, ou une proposition que l'agent peut garder, modifier ou refaire.
 import { useState } from "react";
-import { Route as IconeRoute } from "lucide-react";
+import { Route as IconeRoute, Navigation, Car } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, type Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 
-export function MaTournee({ tournee, incidents, service, onIncident, onChange }: { tournee: Tournee | null; incidents: IncidentVueAgent[]; service: string; onIncident: (id: string) => void; onChange: (t: Tournee) => void }) {
+export function MaTournee({ tournee, incidents, service, onIncident, onChange, onDemarrer }: { tournee: Tournee | null; incidents: IncidentVueAgent[]; service: string; onIncident: (id: string) => void; onChange: (t: Tournee) => void; onDemarrer: (source: "gps" | "simulation") => void }) {
   const [occupe, setOccupe] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   async function proposer() {
@@ -26,6 +26,12 @@ export function MaTournee({ tournee, incidents, service, onIncident, onChange }:
       {tournee ? (
         <>
           <h1 className="text-xl">{tournee.statut === "validee" ? "Tournée du jour" : "Tournée proposée"}</h1>
+          {tournee.statut === "validee" && tournee.actuelle.trace.length > 1 && (
+            <div className="space-y-2">
+              <button className="bouton-principal min-h-14 w-full text-lg" onClick={() => onDemarrer("gps")}><Navigation aria-hidden size={20} /> Démarrer</button>
+              <button className="bouton-secondaire min-h-12 w-full" onClick={() => onDemarrer("simulation")}><Car aria-hidden size={20} /> Simuler la conduite</button>
+            </div>
+          )}
           <EditeurTournee tournee={tournee} incidents={incidents} onChange={onChange} onIncident={onIncident} grand />
           <button className="bouton-discret w-full py-3" onClick={proposer} disabled={occupe}><IconeRoute aria-hidden /> Refaire une proposition</button>
         </>

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { effetPassage, peutDemander, vitesseKmh } from "../../src/domaine/passages";
+import { reglagesPassage } from "../../src/config/reglages";
 
 const maintenant = new Date("2027-01-10T10:00:00Z");
 
@@ -16,6 +17,15 @@ describe("peutDemander", () => {
   test("refuse une deuxième question dans les 24 h", () => {
     expect(peutDemander({ distanceM: 10, vitesseKmh: 0, derniereQuestion: "2027-01-09T12:00:00Z", maintenant }).ok).toBe(false);
     expect(peutDemander({ distanceM: 10, vitesseKmh: 0, derniereQuestion: "2027-01-09T09:00:00Z", maintenant }).ok).toBe(true);
+  });
+  test("en mode navigation, accepte en roulant et un peu plus loin, mais garde les 24 h", () => {
+    expect(peutDemander({ distanceM: 180, vitesseKmh: 30, derniereQuestion: null, maintenant, conduite: true }).ok).toBe(true);
+    expect(peutDemander({ distanceM: 300, vitesseKmh: 30, derniereQuestion: null, maintenant, conduite: true }).ok).toBe(false);
+    expect(peutDemander({ distanceM: 10, vitesseKmh: 30, derniereQuestion: "2027-01-09T12:00:00Z", maintenant, conduite: true }).ok).toBe(false);
+  });
+  test("le réglage coupé revient à la règle de la mission (rien au volant)", () => {
+    const sansConduite = { ...reglagesPassage, conduite: { ...reglagesPassage.conduite, autorisee: false } };
+    expect(peutDemander({ distanceM: 10, vitesseKmh: 30, derniereQuestion: null, maintenant, conduite: true }, sansConduite).ok).toBe(false);
   });
 });
 

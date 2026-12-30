@@ -7,14 +7,14 @@ import { transitionAutorisee, type Statut } from "../domaine/statuts";
 import { ErreurApi } from "./erreurs";
 import { changerStatut, journaliser } from "./incidents";
 
-export async function enregistrerPassage(e: { incidentId: string; reponse: ReponsePassage; position: Position; vitesseKmh: number | null; sessionAgent: string }, maintenant = new Date()) {
+export async function enregistrerPassage(e: { incidentId: string; reponse: ReponsePassage; position: Position; vitesseKmh: number | null; sessionAgent: string; conduite?: boolean }, maintenant = new Date()) {
   const db = await base();
   const inc = (await db.select().from(schema.incidents).where(eq(schema.incidents.id, e.incidentId)))[0];
   if (!inc) throw new ErreurApi(404, "Incident introuvable.");
   if (inc.statut === "resolu" || inc.statut === "rejete") throw new ErreurApi(409, "Cet incident est déjà clos.");
   const precedents = await db.select().from(schema.passages).where(eq(schema.passages.incidentId, inc.id)).orderBy(asc(schema.passages.date));
   const dernier = (await db.select({ date: schema.passages.date }).from(schema.passages).where(eq(schema.passages.incidentId, inc.id)).orderBy(desc(schema.passages.date)).limit(1))[0];
-  const controle = peutDemander({ distanceM: distanceM(e.position, [inc.lon, inc.lat]), vitesseKmh: e.vitesseKmh, derniereQuestion: dernier?.date ?? null, maintenant });
+  const controle = peutDemander({ distanceM: distanceM(e.position, [inc.lon, inc.lat]), vitesseKmh: e.vitesseKmh, derniereQuestion: dernier?.date ?? null, maintenant, conduite: e.conduite });
   if (!controle.ok) throw new ErreurApi(409, `Question non posée : ${controle.raison}.`);
 
   await db.insert(schema.passages).values({ incidentId: inc.id, reponse: e.reponse, sessionAgent: e.sessionAgent, date: maintenant.toISOString() });
