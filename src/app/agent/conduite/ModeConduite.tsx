@@ -7,7 +7,7 @@ import type { LucideIcon } from "lucide-react";
 import type { Tournee } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
 import type { Position } from "@/domaine/geo";
-import { abscissesArrets, consigne, distanceDite, etatNavigation, itineraire, manoeuvres, projeter, type Manoeuvre, type TypeManoeuvre } from "@/domaine/navigation";
+import { abscissesArrets, arriveA, consigne, distanceDite, etatNavigation, itineraire, manoeuvres, projeter, type Manoeuvre, type TypeManoeuvre } from "@/domaine/navigation";
 import { missionDe } from "@/domaine/types-incident";
 import { estOuvert } from "@/domaine/statuts";
 import { terminerTournee, validerTache } from "@/client/tournee";
@@ -28,7 +28,6 @@ const fleches: Record<TypeManoeuvre, LucideIcon> = {
 };
 const ECART_ROUTE_M = 30; // un incident à moins de 30 m de l'itinéraire est « sur la route »
 const ALERTE_AVANT_M = 150; // la question apparaît 150 m avant
-const ARRIVEE_M = 25;
 const DUREE_QUESTION_MS = 10_000;
 
 interface Props {
@@ -76,7 +75,7 @@ export function ModeConduite(p: Props) {
   useEffect(() => {
     const r = recalcul.current;
     if (p.source !== "gps" || etat.horsTrace < reglagesRecalcul.positionsHorsTrace || r.enCours) return;
-    if ((objectif ?? it.longueur) - etat.s < ARRIVEE_M) return; // garé à un arrêt : l'agent marche, il n'est pas perdu
+    if (arriveA(objectif ?? it.longueur, etat.s, etat.ecartM)) return; // garé à un arrêt : l'agent marche, il n'est pas perdu
     if (Date.now() - r.dernier < reglagesRecalcul.delaiEntreRecalculsS * 1000) return;
     r.enCours = true;
     r.dernier = Date.now();
@@ -90,7 +89,7 @@ export function ModeConduite(p: Props) {
       .finally(() => {
         r.enCours = false;
       });
-  }, [etat.horsTrace, etat.position, etat.capMarche, etat.s, objectif, it.longueur, p.source, p.tournee.id, arrets, arretsFaits, recommencer]);
+  }, [etat.horsTrace, etat.position, etat.capMarche, etat.s, etat.ecartM, objectif, it.longueur, p.source, p.tournee.id, arrets, arretsFaits, recommencer]);
 
   // Incidents ouverts le long de la route (hors arrêts de la tournée), avec leur place sur l'itinéraire.
   const surLaRoute = useMemo(() => {
@@ -129,9 +128,9 @@ export function ModeConduite(p: Props) {
     }
   }
 
-  // Arrivée à un arrêt : en simulation le véhicule s'y arrête ; en GPS, à moins de 25 m.
-  const arretIci = objectif !== null && (p.source === "simulation" ? etat.enPause && objectif - etat.s < 1 : objectif - etat.s < ARRIVEE_M) ? arrets[arretsFaits] : null;
-  const fini = objectif === null && nav.restantM < ARRIVEE_M;
+  // Arrivée à un arrêt : en simulation le véhicule s'y arrête ; en GPS, à moins de 25 m sur le tracé.
+  const arretIci = objectif !== null && (p.source === "simulation" ? etat.enPause && objectif - etat.s < 1 : arriveA(objectif, etat.s, etat.ecartM)) ? arrets[arretsFaits] : null;
+  const fini = objectif === null && arriveA(it.longueur, etat.s, etat.ecartM);
   function arretSuivant() {
     const k = arretsFaits + 1;
     setArretsFaits(k);

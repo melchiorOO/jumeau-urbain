@@ -39,6 +39,9 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
   const pauseRef = useRef(false);
   const objectifRef = useRef(objectif);
   const trajet = useRef<PointTrajet[]>([]);
+  // Entre deux itinéraires, une position serait mesurée sur l'ancien tracé : on l'ignore.
+  const [depart, setDepart] = useState(0);
+  const changement = useRef(false);
   useEffect(() => {
     objectifRef.current = objectif;
   }, [objectif]);
@@ -74,12 +77,14 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
   // GPS : la position réelle est ramenée sur l'itinéraire, sans revenir en arrière.
   useEffect(() => {
     if (source !== "gps") return;
+    changement.current = false;
     if (!("geolocation" in navigator)) {
       const t = setTimeout(() => setEtat((e) => ({ ...e, erreurGps: "Ce téléphone ne donne pas sa position." })), 0);
       return () => clearTimeout(t);
     }
     const id = navigator.geolocation.watchPosition(
       (g) => {
+        if (changement.current) return;
         const p: Position = [g.coords.longitude, g.coords.latitude];
         const precis = g.coords.accuracy <= PRECISION_MAX_M;
         // Jamais au-delà de l'arrêt suivant : sinon une rue empruntée deux fois ferait sauter des arrêts.
@@ -99,7 +104,7 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
       navigator.geolocation.clearWatch(id);
       envoyerTrajet();
     };
-  }, [it, source, envoyerTrajet]);
+  }, [it, source, depart, envoyerTrajet]);
 
   const pause = useCallback(() => {
     pauseRef.current = true;
@@ -115,6 +120,8 @@ export function useConduite(it: Itineraire, objectif: number | null, source: "si
   /** Nouvel itinéraire calculé depuis la position actuelle : on repart de son début. */
   const recommencer = useCallback(() => {
     sRef.current = 0;
+    changement.current = true;
+    setDepart((n) => n + 1);
     setEtat((e) => ({ ...e, s: 0, ecartM: 0, horsTrace: 0 }));
   }, []);
 
