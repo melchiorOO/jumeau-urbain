@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "tsx scripts/preparer.ts && next dev",
+    "equipe": "node scripts/equipe.mjs",
+    "dev": "tsx scripts/preparer.ts && tsx scripts/demo.ts charger --premier-lancement && next dev",
     "build": "tsx scripts/preparer.ts && next build",
     "start": "next start",
     "v1": "tsx scripts/v1.ts",

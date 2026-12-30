@@ -1,0 +1,35 @@
+# Vérifie chaque pull request : types, lint, tests, construction du site. Aucune clé, aucun déploiement.
+name: verifier
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: verifier-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Zones touchées
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          echo "## Zones touchées" >> "$GITHUB_STEP_SUMMARY"
+          node scripts/equipe.mjs zones-touchees "$BASE" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx tsc --noEmit
+      - run: npx eslint
+      - run: npx vitest run

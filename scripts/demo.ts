@@ -1,9 +1,12 @@
 // npm run demo:charger | npm run demo:reinitialiser [-- --terrain]
 // PGlite n'accepte qu'un processus : si le site tourne, on passe par lui (route protégée par le code mairie).
+// --premier-lancement (npm run dev) : charge la démo seulement si la base n'existe pas encore ; ne touche jamais à une base existante.
+import { existsSync } from "node:fs";
 import { preparerEnv } from "./preparer";
 
 const PORT = process.env.PORT ?? "3000";
 const action = process.argv[2] === "reinitialiser" ? "reinitialiser" : "charger";
+const premierLancement = process.argv.includes("--premier-lancement");
 const aussiTerrain = process.argv.includes("--terrain");
 
 async function parLeServeur(env: Record<string, string>): Promise<boolean> {
@@ -24,8 +27,9 @@ async function parLeServeur(env: Record<string, string>): Promise<boolean> {
 async function principal() {
   const env = preparerEnv();
   Object.assign(process.env, env);
-  if (await parLeServeur(env)) return;
-  const { base, fermerBase } = await import("../src/donnees/db");
+  const { base, fermerBase, DOSSIER_PGLITE } = await import("../src/donnees/db");
+  if (premierLancement && (process.env.DATABASE_URL || existsSync(DOSSIER_PGLITE))) return;
+  if (!premierLancement && (await parLeServeur(env))) return;
   const { ville } = await import("../src/serveur/ville");
   const { chargerDemo, viderDemo, nombreIncidents } = await import("../src/donnees/demo");
   const db = await base();

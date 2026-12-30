@@ -2,6 +2,10 @@
 
 Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un habitant photographie un incident, l'IA le classe et le place sur la carte des agents, la mairie reçoit une tournée proposée. **L'agent décide.** Preuve de concept : Aix-en-Provence.
 
+## Participer
+
+Le projet est découpé en zones indépendantes. Tout est expliqué dans [CONTRIBUTING.md](CONTRIBUTING.md). `npm run equipe` montre qui travaille sur quoi. Les agents IA suivent [AGENTS.md](AGENTS.md).
+
 ## Lancer
 
 ```bash
@@ -34,3 +38,7 @@ npm run test:e2e     # parcours dans un vrai navigateur (Playwright, port 3100)
 - `.env.example` : les réglages (clé d'IA, fond de carte). La clé ne va jamais dans le code ni dans le navigateur.
 
 Toute donnée inventée porte `origine: "synthetique"` et un badge « Données de démonstration » à l'écran.
+
+## Licence
+
+Code sous licence [MIT](LICENSE). Les données de `villes/` gardent leurs licences : ODbL (© les contributeurs d'OpenStreetMap) et Licence Ouverte 2.0, détail dans `villes/aix-en-provence/LISEZMOI.md`.
