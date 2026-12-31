@@ -3,6 +3,7 @@
 Démo pas à pas, sources, confidentialité, « et après », README et documentation.
 
 ## Les fichiers importants
+- `src/app/page.tsx` et `src/app/accueil/` : la page d'accueil du site (plan redessiné par `scripts/accueil/carte.ts`)
 - `src/app/demo/page.tsx` : le scénario de démonstration
 - `src/app/sources/page.tsx` : données et licences
 - `src/app/confidentialite/page.tsx` : vie privée

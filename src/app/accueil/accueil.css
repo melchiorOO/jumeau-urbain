@@ -1,0 +1,13 @@
+/* Accueil : les repères se posent sur le plan, puis la tournée les relie. Une seule fois, à l'ouverture. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes repere-pose {
+    from { opacity: 0; translate: 0 -46px; }
+    to { opacity: 1; translate: 0 0; }
+  }
+  .repere-pose { animation: repere-pose var(--duree-emphase) var(--courbe-rebond) both; }
+  @keyframes trajet-trace {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+  .trajet-trace { stroke-dasharray: 1; animation: trajet-trace 2.4s cubic-bezier(0.6, 0, 0.3, 1) 1.1s both; }
+}

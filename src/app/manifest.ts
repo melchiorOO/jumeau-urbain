@@ -6,7 +6,9 @@ export default function manifest(): MetadataRoute.Manifest {
     name: NOM_PRODUIT,
     short_name: NOM_PRODUIT,
     description: "Signaler un problème dans la rue, suivre l'état de la ville.",
-    start_url: "/",
+    // id garde l'identité des installations déjà faites ; l'icône ouvre le signalement, qui marche aussi hors ligne.
+    id: "/",
+    start_url: "/signaler",
     display: "standalone",
     background_color: "#f7ebcb",
     theme_color: "#f7ebcb",

@@ -47,7 +47,8 @@ interface Reponse {
 
 const vide: Brouillon = { photo: null, apercu: null, exempleId: null, texte: "", position: null, source: "navigateur", floutageOk: false };
 
-export function Signaler() {
+/** integre : posé dans l'accueil du site, qui a déjà sa balise main et du contenu en dessous. */
+export function Signaler({ integre = false }: { integre?: boolean }) {
   const [etape, setEtape] = useState<Etape>("photo");
   const [b, setB] = useState<Brouillon>(vide);
   const [message, setMessage] = useState<string | null>(null);
@@ -58,6 +59,14 @@ export function Signaler() {
   const [masquer, setMasquer] = useState(false);
   const inputCamera = useRef<HTMLInputElement>(null);
   const inputGalerie = useRef<HTMLInputElement>(null);
+
+  // Dans l'accueil, l'écran suivant peut être plus court : on revient en haut de la feuille.
+  const haut = useRef<HTMLDivElement>(null);
+  const etapeVue = useRef<Etape>("photo");
+  useEffect(() => {
+    if (integre && etapeVue.current !== etape) haut.current?.scrollIntoView({ block: "start" });
+    etapeVue.current = etape;
+  }, [etape, integre]);
 
   // Un brouillon resté après une coupure de réseau est repris.
   useEffect(() => {
@@ -167,8 +176,9 @@ export function Signaler() {
     }
   }
 
+  const Cadre = integre ? "div" : "main";
   return (
-    <main className="mx-auto w-full max-w-lg flex-1 px-4 py-6 text-lg">
+    <Cadre ref={haut} className="mx-auto w-full max-w-lg flex-1 scroll-mt-4 px-4 py-6 text-lg">
       <Progression etape={etape} />
       {message && (
         <p role="alert" className="mb-4 rounded-[12px] border border-attention bg-[#fdf3ea] p-3 text-base text-[#7a3f06]">
@@ -261,7 +271,7 @@ export function Signaler() {
       )}
 
       {etape === "merci" && reponse && <Merci reponse={reponse} onNouveau={() => { setB(vide); setReponse(null); setEtape("photo"); }} />}
-    </main>
+    </Cadre>
   );
 }
 
