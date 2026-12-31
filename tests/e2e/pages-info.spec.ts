@@ -1,8 +1,35 @@
 import { test, expect } from "@playwright/test";
 
-test("l'adresse principale ouvre l'habitant ; /dev donne les trois liens ; pages sans 404", async ({ page, request }) => {
+test("l'accueil mène aux trois espaces et au suivi, sans défilement horizontal", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/signaler$/);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("On répare.");
+  const contenu = page.getByRole("main");
+  for (const [nom, lien] of [["Signaler un problème", "/signaler"], [/^Agent/, "/agent"], [/^Mairie/, "/mairie"]] as const) await expect(contenu.getByRole("link", { name: nom })).toHaveAttribute("href", lien);
+  for (const largeur of [360, 1440]) {
+    await page.setViewportSize({ width: largeur, height: 800 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), String(largeur)).toBeLessThanOrEqual(0);
+  }
+  await page.getByLabel("Code de suivi").fill("abc");
+  await page.getByRole("button", { name: "Voir le suivi" }).click();
+  await expect(page.getByText(/8 lettres et chiffres/)).toBeVisible();
+  await page.getByLabel("Code de suivi").fill("abcd 2345");
+  await page.getByRole("button", { name: "Voir le suivi" }).click();
+  await expect(page).toHaveURL(/\/suivi\/ABCD2345$/);
+  await expect(page.getByText("Code de suivi inconnu.")).toBeVisible();
+});
+
+test("hors ligne, l'accueil et le signalement s'ouvrent après une première visite", async ({ page, context }) => {
+  await page.goto("/");
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await context.setOffline(true);
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("On répare.");
+  await page.goto("/signaler");
+  await expect(page.getByRole("heading", { name: "Signaler un problème" })).toBeVisible();
+});
+
+test("/dev donne les trois liens ; pages sans 404", async ({ page, request }) => {
   await page.goto("/dev");
   for (const r of ["Habitant", "Agent municipal", "Mairie"]) await expect(page.getByRole("link", { name: new RegExp(r) }).first()).toBeVisible();
   for (const u of ["/demo", "/sources", "/confidentialite", "/et-apres"]) expect((await request.get(u)).status(), u).toBe(200);

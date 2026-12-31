@@ -44,7 +44,7 @@ export function AccesProtege({ role, children }: { role: Role; children: (sessio
           <Lock aria-hidden size={22} />
           <h1 className="text-xl">Espace {role === "agent" ? "agent municipal" : "mairie"}</h1>
         </div>
-        <p className="text-texte-2">Saisissez le code de démonstration affiché dans le terminal au lancement (<code>npm run v1</code>).</p>
+        <p className="text-texte-2">Saisissez le code de démonstration donné par l&apos;équipe. Sur votre ordinateur, il s&apos;affiche dans le terminal au lancement (<code>npm run v1</code>).</p>
         <label className="block">
           <span className="mb-1 block font-semibold">Code d&apos;accès</span>
           <input className="champ text-lg tracking-widest" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} required />

@@ -111,3 +111,9 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Toute écriture envoyée par la page d'un autre site est refusée (`refuserAutreSite`, dans l'enveloppe commune des routes).
 - Codes faux : 50 par 10 minutes, toutes adresses confondues, en plus de 10 essais par minute et par adresse. Au-delà, personne ne peut se connecter pendant quelques minutes ; les sessions ouvertes continuent.
 - L'adresse du visiteur vient seulement de l'en-tête de l'hébergeur en place.
+
+## Une page d'accueil pour le site (31 déc. 2026)
+- Demande de Gabriel : un site utilisable sans installer d'application. `/` ne renvoie plus vers `/signaler` : c'est une page de présentation avec signalement, suivi par code, et entrées agent et mairie. Remplace « sans choix de rôle » de la section 22 ; les adresses `/signaler`, `/agent` et `/mairie` ne changent pas.
+- L'installation reste facultative et l'icône installée ouvre `/signaler`. Hors ligne, l'accueil s'ouvre aussi : avant, la redirection de `/` échouait.
+- Couleurs du dossier : encre et blé en haut, lavande pâle, puis aplat de blé.
+- Le plan montre les vraies rues d'Aix (OpenStreetMap), aux couleurs des cartes « crème » et « nuit » ; incidents et tournée y sont fictifs, et c'est écrit dessus.
