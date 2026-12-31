@@ -1,16 +1,7 @@
 // Une tournée : modifier l'ordre (recalcul), valider, refuser, cocher une tâche, terminer. Chaque geste humain est gardé.
 import { z } from "zod";
 import { corpsValide, exiger, ok, route } from "@/serveur/api";
-import { ErreurApi } from "@/serveur/erreurs";
-import { lireTournee, modifier, refuser, terminer, valider, validerTache, vueTournee } from "@/serveur/tournees";
-import type { Session } from "@/serveur/session";
-
-/** Un agent n'agit que sur sa propre tournée ; la mairie, sur toutes. */
-async function tourneeAutorisee(s: Session, id: string) {
-  const t = await lireTournee(id);
-  if (s.role === "agent" && t.agentId !== s.agentId) throw new ErreurApi(403, "Cette tournée n'est pas la vôtre.");
-  return t;
-}
+import { modifier, refuser, terminer, tourneeAutorisee, valider, validerTache, vueTournee } from "@/serveur/tournees";
 
 export const GET = route(async (request, { params }) => {
   const s = exiger(request, "agent");

@@ -44,6 +44,8 @@ export default function Sources() {
       <Suspense fallback={<p>Chargement…</p>}><Liste /></Suspense>
       <h2>Fond de carte</h2>
       <p>© les contributeurs d&apos;<a href="https://www.openstreetmap.org/copyright" rel="noreferrer" target="_blank">OpenStreetMap</a>, licence ODbL.</p>
+      <h2>Rejeu de la page « Preuves »</h2>
+      <p>Une semaine de demandes du jeu <a href="https://opendata.paris.fr/explore/dataset/dans-ma-rue/" rel="noreferrer" target="_blank">Dans Ma Rue</a>, Ville de Paris, licence ODbL. Le site ne garde que des totaux par arrondissement. La gravité est estimée par l&apos;équipe d&apos;après le type de problème.</p>
       <h2>Données de démonstration</h2>
       <p>Une partie des incidents est inventée pour remplir la carte. Ils portent l&apos;origine « synthétique » et sont marqués « Données de démonstration » à l&apos;écran. Ils ne comptent pas dans la mesure de fiabilité de l&apos;IA.</p>
       <h2>Logiciels</h2>

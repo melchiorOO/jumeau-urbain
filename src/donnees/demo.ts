@@ -1,12 +1,12 @@
-// Données de démonstration (section 10) : cinq incidents ouverts, posés sur de vraies rues,
+// Données de démonstration (section 10) : cinq incidents ouverts et une rue rebouchée quatre fois, posés sur de vraies rues,
 // situations fictives. Tout porte origine « synthetique ». Graine fixe : mêmes données à chaque chargement.
 // On n'accuse personne : aucun nom de commerce, d'école ou d'équipement dans les textes.
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { schema, type Base } from "./db";
 import { generateur, type Generateur } from "../domaine/alea";
 import type { CodeCategorie } from "../domaine/categories";
 import { distanceM, pointSurLigne, dansEmprise, type Position } from "../domaine/geo";
-import { nouvelId, rattacherSignalement } from "../serveur/incidents";
+import { journaliser, nouvelId, rattacherSignalement } from "../serveur/incidents";
 import type { VilleChargee } from "../serveur/ville";
 
 export const GRAINE_DEMO = 20270113;
@@ -21,6 +21,8 @@ const incidentsDemo: { categorie: CodeCategorie; texte: string; gravite: number;
   { categorie: "voirie", texte: "Trottoir défoncé", gravite: 3, ageJours: 20, signalements: 2 },
   { categorie: "mobilier", texte: "Banc cassé", gravite: 2, ageJours: 1, signalements: 1 },
 ];
+/** Une rue fictivement rebouchée quatre fois : elle nourrit « À refaire ». Jours écoulés depuis chaque réparation. */
+const rebouchages = [150, 110, 65, 25];
 /** Assez loin les uns des autres pour rester lisibles sur la carte, assez près pour une tournée courte. */
 const ECART_MIN_M = 250;
 
@@ -60,22 +62,31 @@ export async function chargerDemo(db: Base, v: VilleChargee, graine = GRAINE_DEM
     const debut = maintenant - d.ageJours * JOUR;
     for (let k = 0; k < d.signalements; k++) await signaler(c, d.categorie, position, debut + k * 60_000, d.texte, d.gravite);
   }
+  let rue = pointSurTroncon(c.rng, c.rng.choix(rues));
+  for (let essai = 0; essai < 200 && poses.some((p) => distanceM(p, rue) < ECART_MIN_M); essai++) rue = pointSurTroncon(c.rng, c.rng.choix(rues));
+  for (const jours of rebouchages) {
+    const inc = await signaler(c, "voirie", rue, maintenant - (jours + 4) * JOUR, "Nid-de-poule", 3);
+    const resoluLe = new Date(maintenant - jours * JOUR).toISOString();
+    await db.update(schema.incidents).set({ statut: "resolu", resoluLe, majLe: resoluLe }).where(eq(schema.incidents.id, inc.id));
+    await journaliser(db, { ...inc, statut: "resolu" }, "repare", "agent", { note: "donnée de démonstration" }, resoluLe);
+  }
   return incidentsDemo.length;
 }
 
 /** Supprime les données synthétiques (et ce qui en dépend), sans toucher aux signalements « terrain » sauf demande explicite. */
 export async function viderDemo(db: Base, aussiTerrain = false) {
-  const origines = aussiTerrain ? ["synthetique", "terrain", "capteur", "dansmarue"] : ["synthetique", "capteur"];
+  const origines = aussiTerrain ? ["synthetique", "terrain", "import", "capteur"] : ["synthetique", "capteur"];
   let ids = (await db.select({ id: schema.incidents.id }).from(schema.incidents).where(inArray(schema.incidents.origine, origines))).map((x) => x.id);
   if (!aussiTerrain && ids.length) {
     // Un incident synthétique qui a reçu un vrai signalement est gardé et passe en origine « terrain ».
     const gardes = new Set(
-      (await db.select({ id: schema.signalements.incidentId }).from(schema.signalements).where(and(eq(schema.signalements.origine, "terrain"), inArray(schema.signalements.incidentId, ids)))).map((x) => x.id!),
+      (await db.select({ id: schema.signalements.incidentId }).from(schema.signalements).where(and(inArray(schema.signalements.origine, ["terrain", "import"]), inArray(schema.signalements.incidentId, ids)))).map((x) => x.id!),
     );
     if (gardes.size) await db.update(schema.incidents).set({ origine: "terrain" }).where(inArray(schema.incidents.id, [...gardes]));
     ids = ids.filter((id) => !gardes.has(id));
   }
   const sigs = await db.select({ id: schema.signalements.id, photo: schema.signalements.photoId }).from(schema.signalements).where(inArray(schema.signalements.origine, origines));
+  const reparations = ids.length ? await db.select({ photo: schema.incidents.photoReparationId }).from(schema.incidents).where(inArray(schema.incidents.id, ids)) : [];
   if (ids.length) {
     await db.delete(schema.evenements).where(inArray(schema.evenements.incidentId, ids));
     await db.delete(schema.passages).where(inArray(schema.passages.incidentId, ids));
@@ -87,6 +98,14 @@ export async function viderDemo(db: Base, aussiTerrain = false) {
     if (codes.length) await db.delete(schema.notifications).where(inArray(schema.notifications.suiviCode, codes));
     await db.delete(schema.suivis).where(inArray(schema.suivis.signalementId, sigIds));
     await db.delete(schema.signalements).where(inArray(schema.signalements.id, sigIds));
+  }
+  // Une photo part avec son signalement, sauf si un incident gardé la montre encore.
+  const photos = [...sigs, ...reparations].map((x) => x.photo).filter((x) => x !== null);
+  if (photos.length) {
+    const i = schema.incidents;
+    const gardees = (await db.select({ a: i.photoId, b: i.photoReparationId }).from(i).where(or(inArray(i.photoId, photos), inArray(i.photoReparationId, photos)))).flatMap((x) => [x.a, x.b]);
+    const aEffacer = photos.filter((p) => !gardees.includes(p));
+    if (aEffacer.length) await db.delete(schema.photos).where(inArray(schema.photos.id, aEffacer));
   }
   // Tournées, décisions et sessions capteur de démonstration : recréées à la demande.
   await db.delete(schema.tournees);

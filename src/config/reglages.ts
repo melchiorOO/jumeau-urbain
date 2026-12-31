@@ -68,10 +68,14 @@ export const reglagesTournee = {
   // Tournées courtes, à la demande de l'utilisateur (30 déc. 2026) : 2 h 30 et 6 arrêts au plus.
   dureeParDefautMin: 150,
   arretsMax: 6,
+  candidatsMax: 60, // incidents comparés pour une tournée, les plus prioritaires d'abord
   heureDebutParDefaut: "08:00",
   /** Une minute d'attente d'un danger élevé (gravité 4) « coûte » autant que 0,3 minute de conduite. */
   poidsAttenteDanger: 0.3,
 };
+
+/** La liste du matin : une journée de travail. Jusqu'à 10 arrêts, le meilleur ordre est garanti (domaine/optimisation.ts). */
+export const reglagesMatin = { arretsMax: 10, dureeMin: 420 };
 
 /**
  * Vitesses utiles en km/h par type de voie (feux et carrefours compris). HYPOTHÈSES de départ, pas des mesures :
@@ -139,12 +143,4 @@ export const reglagesCapteur = {
 export const coutsHypotheses = {
   rebouchageEuros: null as number | null,
   refectionTronconEuros: null as number | null,
-  prixKwhEuros: null as number | null,
-};
-
-/** Puissances utilisées pour estimer l'énergie gaspillée. Hypothèses. */
-export const puissancesHypotheses = {
-  lampadaireW: 100,
-  gymnaseEclairageW: 6000,
-  vitrineW: 500,
 };

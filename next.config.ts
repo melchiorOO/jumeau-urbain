@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Aucune image du site ne passe par l'optimiseur : fermé, il ne peut pas servir une photo réservée.
+  images: { unoptimized: true },
   cacheComponents: true,
   partialPrefetching: true,
   // PGlite embarque son propre moteur WebAssembly : on le laisse hors du bundle serveur.

@@ -21,9 +21,9 @@ test("/dev : la clé ne s'écrit pas sans accès local, ni depuis un autre site"
   expect(r.status()).toBe(403);
 });
 
-test("démo : 13 étapes, et la réinitialisation est refusée sans code mairie", async ({ page }) => {
+test("démo : 10 étapes, et la réinitialisation est refusée sans code mairie", async ({ page }) => {
   await page.goto("/demo");
-  await expect(page.locator("ol > li")).toHaveCount(13);
+  await expect(page.locator("ol > li")).toHaveCount(10);
   await page.getByRole("button", { name: /Réinitialiser/ }).click();
   await expect(page.getByText(/Réservé à la mairie/)).toBeVisible();
 });

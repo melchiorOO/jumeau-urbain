@@ -92,8 +92,11 @@ export function appliquerMotsSecurite(gravite: number, texte: string): { gravite
 /** Demandes relevant de la police, que la plateforme ne traite pas. */
 const motsPolice = ["tapage", "bruit de voisin", "voisin bruyant", "agression", "vol", "voleur", "deal", "drogue", "bagarre", "cambriolage", "stationnement genant", "voiture mal garee", "squat", "violence", "menace"];
 
+/** « Une branche menace de tomber » est un danger, pas une menace. « Menace de mort » reste pour la police. */
+const objetQuiMenace = /\bmenace(nt)? (ruine|(de |d )?(se |s )?(tomber|effondrer|ecrouler|ceder|rompre|casser|decrocher|detacher|basculer|chuter))\b/g;
+
 export function relevePolice(texte: string): boolean {
-  const t = normaliser(texte);
+  const t = normaliser(texte).replace(objetQuiMenace, " ");
   return motsPolice.some((m) => contient(t, m));
 }
 

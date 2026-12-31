@@ -5,20 +5,65 @@ test.beforeEach(({ request }) => demoNeuve(request));
 
 const menu = (page: Page) => page.getByRole("navigation", { name: /Sections de l'espace mairie/ });
 
-test("le menu a cinq onglets, l'historique en dernier ; le jumeau : statistiques et filtres", async ({ page }) => {
+test("ce matin : la liste ordonnée avec ses raisons ; l'historique en dernier ; filtres dans les demandes", async ({ page }) => {
   await page.goto("/mairie");
   await connecterParCode(page, "mairie");
-  await expect(menu(page).getByRole("button")).toHaveText([/Jumeau/, /Catégories/, /Agents/, /Tournées/, /Historique/]);
-  const ouverts = page.locator("dl > div").filter({ hasText: "Ouverts" });
-  await expect(ouverts).toContainText("5");
+  await expect(menu(page).getByRole("button")).toHaveText([/Ce matin/, /Demandes/, /Tournées/, /À refaire/, /Preuves/, /Historique/]);
+  await expect(page.locator("dl > div").filter({ hasText: "Problèmes" })).toContainText("5");
+  const liste = page.getByRole("list", { name: "Liste du matin" }).getByRole("listitem");
+  await expect(liste.filter({ hasText: "Grosse branche tombée" })).toContainText(/Danger élevé/);
+  await expect(page.getByRole("region", { name: "Danger, mais pas pour vos agents" })).toContainText(/fuite d.eau.*Transmis \(simulé\)/);
+  await menu(page).getByRole("button", { name: "Demandes" }).click();
   const filtres = page.getByRole("radiogroup", { name: "Incidents affichés" });
   await expect(filtres.getByRole("radio")).toHaveText(["Ouverts", "À vérifier", "Tous"]);
   const zoom = (await page.locator(".maplibregl-ctrl-zoom-out").boundingBox())!;
   expect((await filtres.boundingBox())!.y).toBeGreaterThan(zoom.y + zoom.height);
-  await filtres.getByRole("radio", { name: "À vérifier" }).click();
-  await expect(page.getByRole("heading", { name: /Par catégorie/ })).toContainText("à vérifier");
   await menu(page).getByRole("button", { name: "Historique" }).click();
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
+});
+
+test("import : aperçu et rejeu, puis ajout, puis la liste du matin change ; un second import n'ajoute rien", async ({ page }) => {
+  await page.goto("/mairie#demandes");
+  await connecter(page, "mairie");
+  const importer = async () => {
+    await page.getByRole("button", { name: /Essayer avec un exemple/ }).click();
+    await expect(page.getByText("Exemple inventé, dans de vraies rues")).toBeVisible();
+    await expect(page.getByRole("row", { name: /Place moyenne d'un danger/ })).toBeVisible();
+    await page.getByRole("button", { name: "Ajouter", exact: true }).click();
+  };
+  await importer();
+  await expect(page.getByText(/^\d+ demandes ajoutées\.$/)).toBeVisible({ timeout: 60_000 });
+  await importer();
+  await expect(page.getByText(/^0 demande ajoutée, \d+ déjà connues\.$/)).toBeVisible({ timeout: 60_000 });
+  await menu(page).getByRole("button", { name: "Ce matin" }).click();
+  const liste = page.getByRole("list", { name: "Liste du matin" }).getByRole("listitem");
+  await expect(liste).toHaveCount(10, { timeout: 30_000 });
+  await expect(liste.first()).toContainText("Danger");
+});
+
+test("import : courriels collés, l'expéditeur n'est pas gardé, une rue inconnue est dite", async ({ page }) => {
+  await page.goto("/mairie#demandes");
+  await connecter(page, "mairie");
+  await page.getByText("Ou coller des courriels").click();
+  await page.getByLabel("Courriels ou demandes").fill("De : Zoé Test <zoe@test.example>\nObjet : Trou\nUn trou au 12 cours Mirabeau\n\nDe : Zoé Test <zoe@test.example>\nObjet : Tag\nUn tag rue Qui N'Existe Pas");
+  await page.getByRole("button", { name: "Lire ces demandes" }).click();
+  await expect(page.getByRole("heading", { name: "2 demandes lues" })).toBeVisible();
+  await page.getByText(/1 sans rue reconnue/).click();
+  await expect(page.getByText(/Qui N'Existe Pas/).last()).toBeVisible();
+  await expect(page.getByText(/Zoé/)).toHaveCount(0);
+});
+
+test("à refaire : la rue rebouchée quatre fois, les coûts de la mairie, puis sa décision", async ({ page }) => {
+  await page.goto("/mairie#refaire");
+  await connecter(page, "mairie");
+  await expect(page.getByText("4 réparations du même type")).toBeVisible();
+  await page.getByText("Vos coûts, pour comparer").click();
+  await page.getByLabel("Une réparation (€)").fill("300");
+  await page.getByLabel("Une réfection de rue (€)").fill("1000");
+  await page.getByRole("button", { name: "Comparer" }).click();
+  await expect(page.getByText(/Déjà 1200 € dépensés/)).toBeVisible();
+  await page.getByRole("button", { name: "Étudier" }).click();
+  await expect(page.getByText("Réfection à étudier")).toBeVisible();
 });
 
 test("agents : six branches sans carte, la mairie ajoute une activité ponctuelle puis la retire", async ({ page }) => {
@@ -80,27 +125,8 @@ test("tâches : seules les validées sont faites, les autres restent ouvertes et
   expect(suite.distribues).toBe(ids.length - 1);
 });
 
-test("assistant : répond avec les données, ouvre l'incident, et dit quand il ne sait pas", async ({ page }) => {
-  await page.goto("/mairie");
-  await connecter(page, "mairie");
-  await page.getByRole("button", { name: "Assistant" }).click();
-  const a = page.getByRole("dialog", { name: "Assistant" });
-  await expect(a.getByText(/Simulé/)).toBeVisible();
-  const demander = async (q: string) => {
-    await a.getByLabel("Votre question").fill(q);
-    await a.getByRole("button", { name: "Envoyer la question" }).click();
-  };
-  await demander("Qui est disponible samedi matin ?");
-  await expect(a.getByText(/agents? disponibles?/)).toBeVisible();
-  await demander("Quel est le budget voirie ?");
-  await expect(a.getByText(/Je n'ai pas cette information/)).toBeVisible();
-  await demander("Quels nids-de-poule sont encore ouverts ?");
-  await a.getByRole("button", { name: /Nid-de-poule,/ }).click();
-  await expect(page.getByRole("heading", { name: "Nid-de-poule" })).toBeVisible();
-});
-
 test("catégories puis fiche : gravité, priorité expliquée, source de l'analyse, historique repliés", async ({ page }) => {
-  await page.goto("/mairie#categories");
+  await page.goto("/mairie#demandes");
   await connecter(page, "mairie");
   await page.getByRole("region", { name: "Nid-de-poule" }).getByRole("button").first().click();
   await expect(page.getByText("Priorité", { exact: true })).toBeVisible();
@@ -111,9 +137,11 @@ test("catégories puis fiche : gravité, priorité expliquée, source de l'analy
   await expect(page.getByRole("heading", { name: "Historique" })).toBeVisible();
 });
 
-test("impact : mode de l'IA, garde-fous et fiabilité mesurée sur le terrain seulement", async ({ page }) => {
-  await page.goto("/mairie#impact");
+test("preuves : rejeu de Paris et ses limites, mode de l'IA, garde-fous et fiabilité mesurée sur le terrain seulement", async ({ page }) => {
+  await page.goto("/mairie#preuves");
   await connecter(page, "mairie");
+  await expect(page.getByText(/vraies demandes d.habitants de Paris/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ce que ce calcul ne prouve pas" })).toBeVisible();
   await expect(page.getByText(/Mode\s: Simulation/)).toBeVisible();
   await expect(page.getByText(/Garde-fous/)).toBeVisible();
   await expect(page.getByText(/Bien classés du premier coup/)).toBeVisible();

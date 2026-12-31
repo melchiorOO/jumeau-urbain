@@ -38,8 +38,10 @@ export function pixelliser(c: HTMLCanvasElement, z: Zone, marge = 0.2) {
   if (l <= 0 || h <= 0) return;
   const ctx = c.getContext("2d")!;
   const petit = document.createElement("canvas");
-  petit.width = Math.max(1, Math.round(l / 14));
-  petit.height = Math.max(1, Math.round(h / 14));
+  // Toujours peu de carreaux : un grand visage ou une plaque de près restent illisibles.
+  const carreau = Math.max(14, Math.max(l, h) / 8);
+  petit.width = Math.max(1, Math.round(l / carreau));
+  petit.height = Math.max(1, Math.round(h / carreau));
   petit.getContext("2d")!.drawImage(c, x, y, l, h, 0, 0, petit.width, petit.height);
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(petit, 0, 0, petit.width, petit.height, x, y, l, h);

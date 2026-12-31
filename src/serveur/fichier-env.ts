@@ -1,5 +1,5 @@
 // Écrit des réglages dans .env sans toucher au reste du fichier (commentaires, autres clés).
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 /** Remplace ou ajoute des lignes CLE=valeur. Les commentaires en fin de ligne sont retirés de la ligne modifiée. */
@@ -23,9 +23,23 @@ export function masquer(cle: string | undefined | null): string | null {
   return cle.length <= 4 ? "••••" : `••••${cle.slice(-4)}`;
 }
 
-export async function ecrireEnv(valeurs: Record<string, string>) {
+let derniereEcriture: Promise<unknown> = Promise.resolve();
+
+/** Une écriture à la fois, par un fichier provisoire : une coupure ou deux demandes ensemble n'effacent aucun secret. */
+export function ecrireEnv(valeurs: Record<string, string>): Promise<void> {
+  const ecriture = derniereEcriture.then(() => ecrire(valeurs));
+  derniereEcriture = ecriture.catch(() => {});
+  return ecriture;
+}
+
+async function ecrire(valeurs: Record<string, string>) {
   const fichier = path.join(process.cwd(), ".env");
-  const actuel = await readFile(fichier, "utf8").catch(() => "");
-  await writeFile(fichier, majEnv(actuel, valeurs), "utf8");
+  const actuel = await readFile(fichier, "utf8").catch((e: NodeJS.ErrnoException) => {
+    if (e.code === "ENOENT") return "";
+    throw e;
+  });
+  const provisoire = `${fichier}.nouveau`; // ignoré par Git, comme tout .env*
+  await writeFile(provisoire, majEnv(actuel, valeurs), "utf8");
+  await rename(provisoire, fichier);
   for (const [k, v] of Object.entries(valeurs)) process.env[k] = v;
 }

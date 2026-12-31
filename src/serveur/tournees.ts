@@ -13,6 +13,7 @@ import { lireReglagesTournees } from "./reglages-tournees";
 import { dateIso } from "../domaine/emploi-du-temps";
 import { estOuvert } from "../domaine/statuts";
 import type { Position } from "../domaine/geo";
+import type { Session } from "./session";
 
 export interface DemandeTournee {
   equipe: string;
@@ -93,6 +94,13 @@ export async function lireTournee(id: string, tx?: Base) {
   return t;
 }
 
+/** Un agent n'agit que sur sa propre tournée ; la mairie, sur toutes. */
+export async function tourneeAutorisee(s: Session, id: string) {
+  const t = await lireTournee(id);
+  if (s.role === "agent" && t.agentId !== s.agentId) throw new ErreurApi(403, "Cette tournée n'est pas la vôtre.");
+  return t;
+}
+
 /** Décision sur une tournée : une à la fois dans la ville, tout ou rien, à partir de son état du moment. */
 async function decider<T>(id: string, fn: (tx: Base, t: typeof schema.tournees.$inferSelect) => Promise<T>): Promise<T> {
   const { ville: slug } = await lireTournee(id);
@@ -131,6 +139,11 @@ export async function modifier(id: string, ordreIds: string[], auteur: string) {
   r.nonRetenus = proposition.nonRetenus.filter((n) => !ordreIds.includes(n.incidentId));
   return decider(id, async (tx, avant) => {
     if (avant.statut !== t.statut) throw new ErreurApi(409, "Cette tournée vient de changer. Rechargez-la.");
+    if (avant.statut === "validee") {
+      const reserves = await incidentsReserves(avant.agentId, tx);
+      const deja = idsArrets(avant.actuelle);
+      if (ordreIds.some((x) => reserves.has(x) && !deja.includes(x))) throw new ErreurApi(409, "Cet arrêt est déjà confié à un autre agent.");
+    }
     await tx.update(schema.tournees).set({ actuelle: r, entree }).where(eq(schema.tournees.id, id));
     await tx.insert(schema.decisions).values({ objetType: "tournee", objetId: id, proposition: { ordre: idsArrets(proposition) }, choix: "modifie", raison: `Ordre choisi : ${ordreIds.length} arrêts`, auteur });
     if (avant.statut === "validee") {
@@ -204,8 +217,9 @@ export async function listeTournees() {
 export async function tourneeDuJour(agentId?: string) {
   const db = await base();
   const t = schema.tournees;
-  const toutes = await db.select().from(t).where(and(eq(t.statut, "validee"), or(isNull(t.jour), lte(t.jour, dateIso(new Date()))))).orderBy(desc(t.creeLe)).limit(50);
-  return (agentId ? toutes.find((x) => x.agentId === agentId) : toutes[0]) ?? null;
+  const deLAgent = agentId ? eq(t.agentId, agentId) : undefined;
+  const [derniere] = await db.select().from(t).where(and(eq(t.statut, "validee"), deLAgent, or(isNull(t.jour), lte(t.jour, dateIso(new Date()))))).orderBy(desc(t.creeLe)).limit(1);
+  return derniere ?? null;
 }
 
 export const DUREE_PAR_DEFAUT = reglagesTournee.dureeParDefautMin;

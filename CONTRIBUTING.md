@@ -47,9 +47,8 @@ GitHub vérifie chaque pull request tout seul. Quand c'est vert, on fusionne.
 | [`agent`](equipe/zones/agent.md) | Agent : service, tournée, tâches |
 | [`conduite`](equipe/zones/conduite.md) | Conduite : navigation façon Waze |
 | [`fiche`](equipe/zones/fiche.md) | Fiche incident, correction, réparation |
-| [`mairie`](equipe/zones/mairie.md) | Mairie : jumeau, catégories, historique |
+| [`mairie`](equipe/zones/mairie.md) | Mairie : ce matin, demandes, à refaire, preuves |
 | [`tournees`](equipe/zones/tournees.md) | Mairie : agents, emplois du temps, tournées |
-| [`assistant`](equipe/zones/assistant.md) | Mairie : assistant de discussion |
 | [`cartes`](equipe/zones/cartes.md) | Cartes : fond, couleurs, épingles |
 | [`design`](equipe/zones/design.md) | Design : couleurs, boutons, animations |
 | [`ia`](equipe/zones/ia.md) | IA : analyse des photos |

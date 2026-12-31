@@ -1,9 +1,10 @@
-// Cette semaine et cette année (section 7.3) : aggravations, pannes répétées, coûts, énergie.
+// Cette semaine et cette année (section 7.3) : aggravations, pannes répétées, coûts.
 // Toujours des estimations, présentées comme telles.
 import { distanceM, type Position } from "./geo";
-import { puissancesHypotheses } from "../config/reglages";
 
 const JOUR = 86_400_000;
+const HORIZON_MAX_JOURS = 5 * 365;
+const ECART_MIN_JOURS = 7;
 
 export interface Observation {
   date: string;
@@ -35,6 +36,8 @@ export function estimerAggravation(obs: Observation[], maintenant: Date, seuil =
   const xAuj = (maintenant.getTime() - t0) / JOUR;
   const yAuj = my + pente * (xAuj - mx);
   const jours = Math.max(0, (seuil - Math.max(yAuj, actuelle)) / pente);
+  // Pente presque nulle : une date dans des siècles ne veut rien dire (et n'existe pas pour le calendrier).
+  if (jours > HORIZON_MAX_JOURS) return { assez: true, observations: obs.length, penteParJour: pente, graviteActuelle: actuelle, joursAvantSeuil: null, dateSeuil: null, texte: "Pas d'aggravation mesurée." };
   const date = new Date(maintenant.getTime() + jours * JOUR);
   return {
     assez: true,
@@ -57,15 +60,17 @@ export interface Reparation {
 
 /** Au moins 3 réparations du même type en 6 mois sur un tronçon ou dans un rayon de 50 m : « Étudier une réfection ». */
 export function pannesRepetees(reps: Reparation[], maintenant: Date, minimum = 3, fenetreJours = 182, rayonM = 50) {
-  const recentes = reps.filter((r) => (maintenant.getTime() - new Date(r.resoluLe).getTime()) / JOUR <= fenetreJours);
+  const recentes = [...reps].sort((a, b) => a.resoluLe.localeCompare(b.resoluLe)).filter((r) => (maintenant.getTime() - new Date(r.resoluLe).getTime()) / JOUR <= fenetreJours);
   const groupes: Reparation[][] = [];
   const pris = new Set<string>();
   for (const r of recentes) {
     if (pris.has(r.id)) continue;
-    const g = recentes.filter((x) => !pris.has(x.id) && x.categorie === r.categorie && ((r.tronconId && x.tronconId === r.tronconId) || distanceM(x.position, r.position) <= rayonM));
+    const proches = recentes.filter((x) => !pris.has(x.id) && x.categorie === r.categorie && ((r.tronconId && x.tronconId === r.tronconId) || distanceM(x.position, r.position) <= rayonM));
+    // Plusieurs demandes closes la même semaine : une seule réparation, pas une panne qui revient.
+    const g = proches.reduce<Reparation[]>((l, x) => (l.length && (new Date(x.resoluLe).getTime() - new Date(l[l.length - 1].resoluLe).getTime()) / JOUR < ECART_MIN_JOURS ? l : [...l, x]), []);
     if (g.length >= minimum) {
-      g.forEach((x) => pris.add(x.id));
-      groupes.push(g.sort((a, b) => a.resoluLe.localeCompare(b.resoluLe)));
+      proches.forEach((x) => pris.add(x.id));
+      groupes.push(g);
     }
   }
   return groupes.map((g) => ({
@@ -89,17 +94,4 @@ export function comparerCouts(nombreReparations: number, coutReparation: number 
     refection: coutRefection,
     texte: cumul >= coutRefection ? `Déjà ${cumul} € dépensés en réparations, plus que la réfection (${coutRefection} €).` : `${cumul} € dépensés ; la réfection (${coutRefection} €) devient rentable après ${Math.ceil(coutRefection / coutReparation)} réparations.`,
   };
-}
-
-export interface CasEnergie {
-  type: string;
-  puissance_cle: keyof typeof puissancesHypotheses;
-  heures_par_jour: number;
-}
-
-/** Énergie = puissance × heures. Valeurs modifiables, marquées « hypothèse ». */
-export function energieGaspillee(cas: CasEnergie, puissances = puissancesHypotheses) {
-  const w = puissances[cas.puissance_cle] ?? 0;
-  const kwhJour = (w * cas.heures_par_jour) / 1000;
-  return { puissanceW: w, kwhJour, kwhAn: Math.round(kwhJour * 365) };
 }

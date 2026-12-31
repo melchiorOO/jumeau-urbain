@@ -9,7 +9,8 @@ const pistes = [
   ["Photos de rue ouvertes", "Croiser avec les photos libres de Panoramax pour voir l'état d'une rue sans s'y déplacer."],
   ["Éclairage la nuit", "Mesurer la lumière pendant les tournées de nuit pour repérer les lampadaires éteints ou allumés pour rien."],
   ["Orientation des photos", "Utiliser la boussole du téléphone pour savoir dans quelle direction la photo a été prise."],
-  ["Logiciels des mairies", "Envoyer les incidents dans les outils que les services utilisent déjà, plutôt que d'en ajouter un."],
+  ["Connexion directe aux logiciels", "Aujourd'hui la mairie importe un tableau. Demain, lire et écrire dans l'outil qu'elle utilise déjà."],
+  ["Une intercommunalité entière", "Réunir les demandes de plusieurs communes et les confier au bon service."],
 ];
 
 export default function EtApres() {

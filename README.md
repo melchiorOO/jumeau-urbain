@@ -2,7 +2,7 @@
 
 ![MiCiud : vous signalez, on répare](src/app/opengraph-image.png)
 
-Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un habitant photographie un incident, l'IA le classe et le place sur la carte des agents, la mairie reçoit une tournée proposée. **L'agent décide.** Preuve de concept : Aix-en-Provence.
+Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». **La liste du matin des services techniques : quoi réparer d'abord, dans quel ordre, et pourquoi.** Elle part des demandes que la mairie reçoit déjà (tableau, courriels) et des photos des habitants. L'agent décide. Preuve de concept : Aix-en-Provence.
 
 ![Le projet : l'habitant signale, l'IA analyse la photo, la carte se met à jour, la mairie décide, l'agent répare](docs/dessins/01-vue-ensemble.png)
 
@@ -34,7 +34,7 @@ Trois adresses, sans code d'accès en local :
 |---|---|
 | `/signaler` (et `/`) | l'habitant : photo, position, confirmation |
 | `/agent` | l'agent sur téléphone ou iPad : « Start My Shift », tournée, brief, navigation, réparation |
-| `/mairie` | la mairie : jumeau, catégories, agents, tournées, historique, assistant (simulé) |
+| `/mairie` | la mairie : ce matin, demandes, tournées, à refaire, preuves, historique |
 | `/dev` | liens et clé d'IA, seulement depuis ce PC |
 
 ## Vérifier
