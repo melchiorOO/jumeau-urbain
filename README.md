@@ -32,7 +32,8 @@ Trois adresses, sans code d'accès en local :
 
 | Adresse | Pour qui |
 |---|---|
-| `/` | l'accueil du site |
+| `/` | l'accueil du site : on y signale directement |
+| `/connexion` | agents et mairie : le code ouvre le bon espace |
 | `/signaler` | l'habitant : photo, position, confirmation |
 | `/agent` | l'agent sur téléphone ou iPad : « Start My Shift », tournée, brief, navigation, réparation |
 | `/mairie` | la mairie : jumeau, catégories, agents, tournées, historique, assistant (simulé) |

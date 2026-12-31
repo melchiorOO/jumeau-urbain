@@ -113,7 +113,8 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - L'adresse du visiteur vient seulement de l'en-tête de l'hébergeur en place.
 
 ## Une page d'accueil pour le site (31 déc. 2026)
-- Demande de Gabriel : un site utilisable sans installer d'application. `/` ne renvoie plus vers `/signaler` : c'est une page de présentation avec signalement, suivi par code, et entrées agent et mairie. Remplace « sans choix de rôle » de la section 22 ; les adresses `/signaler`, `/agent` et `/mairie` ne changent pas.
-- L'installation reste facultative et l'icône installée ouvre `/signaler`. Hors ligne, l'accueil s'ouvre aussi : avant, la redirection de `/` échouait.
+- Demande de Gabriel : un site utilisable sans installer d'application, où l'on entre directement en habitant, sans choix de rôle. `/` ne renvoie plus vers `/signaler` : le signalement commence sur la page d'accueil, avec le suivi par code en dessous. `/signaler` reste l'écran seul, ouvert par l'icône installée.
+- Agents et mairie : un seul lien « Se connecter » (`/connexion`). Le code dit lui-même quel espace il ouvre. Les adresses directes `/agent` et `/mairie` ne changent pas.
+- L'installation reste facultative. Hors ligne, l'accueil s'ouvre aussi : avant, la redirection de `/` échouait.
 - Couleurs du dossier : encre et blé en haut, lavande pâle, puis aplat de blé.
 - Le plan montre les vraies rues d'Aix (OpenStreetMap), aux couleurs des cartes « crème » et « nuit » ; incidents et tournée y sont fictifs, et c'est écrit dessus.

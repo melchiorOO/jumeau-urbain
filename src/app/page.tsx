@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Camera, Check } from "lucide-react";
-import { Logo } from "@/composants/Logo";
+import { ArrowRight, Check, LogIn } from "lucide-react";
 import { PiedDePage } from "@/composants/PiedDePage";
+import { EnTetePublic } from "./accueil/EnTetePublic";
+import { Signaler } from "./signaler/Signaler";
 import { PlanAix } from "./accueil/PlanAix";
 import { FormulaireSuivi } from "./accueil/FormulaireSuivi";
 import { Installer } from "./accueil/Installer";
@@ -14,24 +15,22 @@ export const metadata: Metadata = {
   description: "Une photo suffit pour signaler un problème dans la rue, depuis le navigateur, sans compte ni application.",
 };
 
-// Page d'accueil du site. Les espaces gardent leur adresse directe : /signaler, /agent, /mairie.
+// Page d'accueil du site : on entre directement en habitant. Agents et mairie passent par /connexion.
 export default function Accueil() {
   return (
     <>
-      <header className="bg-[#261c52] px-4 py-3 sm:px-6"><Logo titre={NOM_PRODUIT} surFond="sombre" className="h-8" /></header>
+      <EnTetePublic sombre />
       <main className="flex-1">
-        <section className="relative overflow-hidden bg-[#261c52] lg:min-h-[min(720px,calc(100svh-66px))]">
-          <div className="relative z-10 mx-auto flex max-w-[75rem] flex-col px-4 pt-10 pb-8 sm:px-6 sm:pt-16 lg:min-h-[inherit] lg:justify-center lg:py-20">
-            <h1 className="text-creme text-[2.6rem] leading-[1.02] tracking-[-0.02em] sm:text-6xl lg:text-7xl">
+        <section className="relative overflow-hidden bg-[#261c52] lg:min-h-[min(780px,calc(100svh-60px))]">
+          <div className="relative z-10 mx-auto flex max-w-[75rem] flex-col px-4 pt-5 pb-8 sm:px-6 sm:pt-10 lg:min-h-[inherit] lg:justify-center lg:py-10">
+            <p className="text-creme text-[2.3rem] font-semibold leading-[1.02] tracking-[-0.02em] sm:text-6xl">
               <span className="block">Vous signalez.</span> <span className="block text-corail">On répare.</span>
-            </h1>
-            <p className="mt-5 max-w-[34ch] text-lg text-creme/85 sm:text-xl">Un problème dans la rue ? Une photo suffit, depuis votre navigateur, sans compte et sans rien installer.</p>
-            <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-              <Link href="/signaler" className="bouton bg-corail text-texte hover:bg-[#edb63f] focus-visible:outline-creme px-7 py-4 text-lg"><Camera aria-hidden size={22} /> Signaler un problème</Link>
-              <a href="#suivre" className="bouton bg-dock-2 px-7 py-4 text-lg text-white hover:bg-marine focus-visible:outline-creme">Suivre un signalement</a>
-            </div>
+            </p>
+            {/* On entre directement côté habitant : le signalement commence ici. */}
+            <div className="mt-6 w-full max-w-[27rem] rounded-[18px] bg-white shadow-moyenne"><Signaler integre /></div>
+            <a href="#suivre" className="mt-3 inline-flex min-h-11 items-center gap-2 self-start font-semibold text-creme underline-offset-4 hover:underline focus-visible:outline-creme">Suivre un signalement <ArrowRight aria-hidden size={18} /></a>
           </div>
-          <div className="relative h-[430px] sm:h-[520px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[66%]">
+          <div className="relative h-[430px] sm:h-[480px] lg:absolute lg:inset-y-0 lg:right-0 lg:h-auto lg:w-[66%]">
             <PlanAix cadre={[620, 90, 760, 860]} repere={72} trajet anime nuit className="h-full w-full lg:hidden" />
             <PlanAix cadre={[380, 0, 1100, 1000]} repere={62} trajet anime nuit className="hidden h-full w-full lg:block" />
             <div aria-hidden className="absolute inset-0 bg-linear-to-b from-[#261c52] to-transparent to-25% lg:bg-linear-to-r lg:to-32%" />
@@ -88,18 +87,13 @@ export default function Accueil() {
           </div>
         </section>
 
-        <section id="ville" className="scroll-mt-4 bg-corail px-4 py-16 sm:px-6 sm:py-24">
-          <div className="mx-auto max-w-6xl">
-            <h2 className="text-3xl tracking-[-0.01em] sm:text-4xl">Côté ville</h2>
-            <p className="mt-3 max-w-[50ch] text-lg text-texte">Les mêmes signalements arrivent sur la carte des agents et de la mairie. Accès par code.</p>
-            <div className="mt-10 grid gap-5 md:grid-cols-2">
-              <Espace lien="/agent" titre="Agent" texte="Sa tournée du jour, le guidage, puis la photo une fois réparé.">
-                <PlanAix cadre={[560, 70, 900, 506]} repere={62} arrets={3} trajet className="h-full w-full" />
-              </Espace>
-              <Espace lien="/mairie" titre="Mairie" texte="Quoi réparer d'abord, dans quel ordre, et pourquoi.">
-                <PlanAix cadre={[0, 62, 1600, 900]} repere={104} className="h-full w-full" />
-              </Espace>
+        <section id="ville" className="bg-corail px-4 py-14 sm:px-6 sm:py-16">
+          <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-center md:justify-between">
+            <div>
+              <h2 className="text-3xl tracking-[-0.01em]">Vous travaillez pour la ville ?</h2>
+              <p className="mt-2 max-w-[50ch] text-lg text-texte">Agents et mairie se connectent avec leur code.</p>
             </div>
+            <Link href="/connexion" className="bouton bg-dock px-7 py-4 text-lg text-white hover:bg-dock-2"><LogIn aria-hidden size={20} /> Se connecter</Link>
           </div>
         </section>
       </main>
@@ -115,20 +109,5 @@ function Etape({ titre, texte, children }: { titre: string; texte: string; child
       <h3 className="mt-5 text-xl">{titre}</h3>
       <p className="mt-1.5 max-w-[38ch] text-texte-2">{texte}</p>
     </li>
-  );
-}
-
-function Espace({ lien, titre, texte, children }: { lien: string; titre: string; texte: string; children: React.ReactNode }) {
-  return (
-    <Link href={lien} className="group block overflow-hidden rounded-[18px] bg-dock">
-      <div className="aspect-[16/9] overflow-hidden">{children}</div>
-      <div className="flex items-center justify-between gap-4 p-5 sm:p-6">
-        <div>
-          <h3 className="text-xl text-white">{titre}</h3>
-          <p className="mt-1 text-white/75">{texte}</p>
-        </div>
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-corail text-marine-fonce transition-transform duration-300 ease-[var(--courbe-douce)] group-hover:translate-x-1"><ArrowRight aria-hidden size={20} /></span>
-      </div>
-    </Link>
   );
 }
