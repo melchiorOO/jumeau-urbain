@@ -1,0 +1,40 @@
+# Publie la version de main sur https://miciud.netlify.app. Seulement à la main : chaque publication coûte 15 crédits sur 300 par mois.
+# Clés dans l'environnement GitHub « site » (docs/MISE_EN_LIGNE.md), jamais dans le dépôt.
+name: Publier le site
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publier
+  cancel-in-progress: false
+jobs:
+  publier:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: site
+      url: https://miciud.netlify.app
+    steps:
+      - name: Clés présentes
+        env:
+          CLE: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          SITE: ${{ secrets.NETLIFY_SITE_ID }}
+        run: |
+          if [ -z "$CLE" ] || [ -z "$SITE" ]; then
+            echo "::error::Clés Netlify absentes : voir docs/MISE_EN_LIGNE.md, « Publier avec le bouton »."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx vitest run
+      - name: Construire et publier
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes netlify-cli@27.33.0 deploy --prod --message "main ${GITHUB_SHA::7}, par ${GITHUB_ACTOR}"

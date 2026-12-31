@@ -11,6 +11,7 @@ import { distanceM, type Position } from "../domaine/geo";
 import { joursEntre } from "../domaine/jumeau";
 import { reglagesSignalement } from "../config/reglages";
 import { analyserPhoto, type ResultatAnalyse } from "../ia/analyse";
+import { reserverAnalyse } from "./limite-ia";
 import { ville, type VilleChargee } from "./ville";
 import { ErreurApi } from "./erreurs";
 
@@ -152,7 +153,7 @@ export async function recevoirSignalement(e: EntreeSignalement): Promise<Reponse
   if (connue && connue !== "pris_par_un_autre") return connue;
 
   // L'IA peut prendre plusieurs secondes : elle passe avant la transaction, pour ne faire attendre personne.
-  const analyse = await analyserPhoto({ photoBase64: e.photoBase64, mime: e.mime, texte: e.texte, exempleId: e.exempleId, floutageOk: e.floutageOk });
+  const analyse = await analyserPhoto({ photoBase64: e.photoBase64, mime: e.mime, texte: e.texte, exempleId: e.exempleId, floutageOk: e.floutageOk }, reserverAnalyse);
   return enTransaction(db, async (tx) => {
     await verrouillerVille(tx, v.slug);
     return enregistrerSignalement(tx, v, e, analyse);
