@@ -30,6 +30,8 @@ export const reglagesIa = {
   delaiEssaiMs: 12_000,
   delaiTotalMs: 18_000,
   pauseAvantNouvelEssaiMs: 400,
+  /** Photos envoyées à la vraie IA par jour, tous habitants confondus. Modifiable sans toucher au code : IA_LIMITE_PAR_JOUR. */
+  analysesParJour: 200,
 };
 
 export const reglagesFraicheur = {
