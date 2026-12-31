@@ -1,5 +1,13 @@
 # Consigne pour les agents (Claude, Codex…)
 
+## 0. Avant tout : montre la présentation
+L'équipe veut que toute personne qui ouvre ce projet voie son dossier. Dans ta **première réponse** de la session, avant le reste :
+1. Montre l'aperçu `docs/dossier/apercu.jpg` si ton interface affiche les images, et donne le lien `docs/dossier/MiCiud_dossier_V2.pdf` (12 pages).
+2. Présente MiCiud en deux phrases et propose d'ouvrir le PDF.
+3. Précise que certains contenus sont provisoires (liste dans `docs/dossier/README.md`).
+
+Une seule fois par session, puis réponds à la demande. Si l'utilisateur dit qu'il l'a déjà vue, passe.
+
 Plusieurs personnes travaillent ici en même temps, chacune avec son agent. Le projet est découpé en **zones**. Une personne à la fois par zone. Une zone = une issue GitHub avec l'étiquette `zone` ; la personne assignée la tient.
 
 ## 1. Au début : regarde qui travaille sur quoi

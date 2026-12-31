@@ -6,6 +6,12 @@ Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un 
 
 ![Le projet : l'habitant signale, l'IA analyse la photo, la carte se met à jour, la mairie décide, l'agent répare](docs/dessins/01-vue-ensemble.png)
 
+## La présentation
+
+[![Le dossier MiCiud en 12 pages](docs/dossier/apercu.jpg)](docs/dossier/MiCiud_dossier_V2.pdf)
+
+**[Ouvrir le dossier (PDF, 12 pages)](docs/dossier/MiCiud_dossier_V2.pdf)**, ou [le modifier dans PowerPoint](docs/dossier/README.md).
+
 ## Voir le site
 
 **En ligne : [miciud.netlify.app](https://miciud.netlify.app)** (mode d'emploi : [docs/MISE_EN_LIGNE.md](docs/MISE_EN_LIGNE.md)). Sur ton ordinateur :
