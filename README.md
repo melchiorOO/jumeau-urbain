@@ -8,9 +8,13 @@ Prototype du hackathon PIP 2027 (AMJE), sujet « IA pour les territoires ». Un 
 
 ## La présentation
 
-[![Le dossier MiCiud en 12 pages](docs/dossier/apercu.jpg)](docs/dossier/MiCiud_dossier_V2.pdf)
+Deux versions du dossier, à comparer :
 
-**[Ouvrir le dossier (PDF, 12 pages)](docs/dossier/MiCiud_dossier_V2.pdf)**, ou [le modifier dans PowerPoint](docs/dossier/README.md).
+| V2 | V3 (textes factices) |
+|---|---|
+| [![Le dossier V2 en 12 pages](docs/dossier/apercu.jpg)](docs/dossier/MiCiud_dossier_V2.pdf) | [![Le dossier V3 en 12 pages](docs/dossier/v3/apercu.jpg)](docs/dossier/v3/MiCiud_pitch_V3.pdf) |
+
+[Les ouvrir ou les modifier dans PowerPoint](docs/dossier/README.md)
 
 ## Voir le site
 

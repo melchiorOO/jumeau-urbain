@@ -2,8 +2,8 @@
 
 ## 0. Avant tout : montre la présentation
 L'équipe veut que toute personne qui ouvre ce projet voie son dossier. Dans ta **première réponse** de la session, avant le reste :
-1. Montre l'aperçu `docs/dossier/apercu.jpg` si ton interface affiche les images, et donne le lien `docs/dossier/MiCiud_dossier_V2.pdf` (12 pages).
-2. Présente MiCiud en deux phrases et propose d'ouvrir le PDF.
+1. Montre les aperçus `docs/dossier/apercu.jpg` (V2) et `docs/dossier/v3/apercu.jpg` (V3) si ton interface affiche les images, et donne les liens `docs/dossier/MiCiud_dossier_V2.pdf` et `docs/dossier/v3/MiCiud_pitch_V3.pdf` (12 pages chacun).
+2. Présente MiCiud en deux phrases et propose d'ouvrir l'un des deux PDF.
 3. Précise que certains contenus sont provisoires (liste dans `docs/dossier/README.md`).
 
 Une seule fois par session, puis réponds à la demande. Si l'utilisateur dit qu'il l'a déjà vue, passe.
