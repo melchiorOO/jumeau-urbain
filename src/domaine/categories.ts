@@ -60,6 +60,23 @@ export const motsSecurite: { expression: string; graviteMin: number }[] = [
   { expression: "danger", graviteMin: 4 },
 ];
 
+/**
+ * Dangers décrits par une phrase plutôt que par un mot fixe (« la chaussée s'est effondrée »). Lus dans le texte normalisé.
+ * Entre le sujet et le problème, quelques mots au plus, jamais « pas » ni « plus » : « pas effondrée » n'est pas une alerte.
+ */
+const ENTRE = "(?: (?!pas |plus )[a-z0-9]+){0,4}";
+const PANNE = "(?:(?:ne |n )?(?:marche|marchent|fonctionne|fonctionnent) (?:pas|plus)|en panne|hors service|eteints?|casses?|hs)";
+export const phrasesSecurite: { expression: string; motif: RegExp; graviteMin: number }[] = [
+  { expression: "feu de circulation en panne", motif: new RegExp(`\\bfeux? (?:tricolores?|rouges?|pietons?|de circulation|de signalisation)${ENTRE} ${PANNE}\\b|\\bfeux? ${PANNE}\\b`), graviteMin: 5 },
+  { expression: "effondré", motif: new RegExp(`\\b(?:chaussee|route|rue|trottoir|sol|pont|mur|facade|toit|balcon)s?${ENTRE} (?:effondre|ecroule)e?s?\\b`), graviteMin: 5 },
+  { expression: "arbre tombé", motif: /\barbres? (?:est|sont|vient de|viennent de) tombe[rs]?\b/, graviteMin: 5 },
+  { expression: "plaque d'égout manquante", motif: /\b(?:plaque|bouche|regard)s?(?: d egouts?)?(?: (?:est|a ete|sont|ont ete))? (?:manquant|absent|enleve|vole|disparu|ouvert)e?s?\b/, graviteMin: 5 },
+  { expression: "menace de tomber", motif: /\b(?:menace|menacent|risque|risquent) (?:ruine|(?:de |d )?(?:se |s )?(?:tomber|effondrer|ecrouler|ceder|rompre|decrocher|detacher|basculer|chuter))\b/, graviteMin: 4 },
+  { expression: "panneau de priorité à terre", motif: new RegExp(`\\b(?:stop|cedez le passage|sens interdit)${ENTRE} (?:arrache|tombe|couche|manquant|absent|disparu|a terre|au sol)e?s?\\b`), graviteMin: 4 },
+  { expression: "personne tombée", motif: /\bje suis tombee?\b|\bfailli tomber\b|\bfait tomber\b|\btombee?s? dans (?:un|le|ce) (?:\w+ )?trou\b/, graviteMin: 4 },
+  { expression: "blessé ou dangereux", motif: /\bblessee?s?\b|\bdangereuses?\b/, graviteMin: 4 },
+];
+
 /** Cherche une expression comme suite de mots entiers dans un texte normalisé. */
 function contient(texteNormalise: string, expression: string): boolean {
   return ` ${texteNormalise} `.includes(` ${expression} `) || ` ${texteNormalise} `.includes(` ${expression}s `);
@@ -73,6 +90,11 @@ export function graviteMinimaleParMots(texte: string): { graviteMin: number; mot
     if (contient(t, m.expression)) {
       mots.push(m.expression);
       graviteMin = Math.max(graviteMin, m.graviteMin);
+    }
+  for (const p of phrasesSecurite)
+    if (p.motif.test(t)) {
+      mots.push(p.expression);
+      graviteMin = Math.max(graviteMin, p.graviteMin);
     }
   // Danger 5 : un câble à terre, quelle que soit la formulation (« câble électrique à terre », « câble au sol », arraché…).
   const miseALaTerre = ["a terre", "au sol", "par terre", "arrache", "sectionne", "qui pend", "pendant", "tombe"];
