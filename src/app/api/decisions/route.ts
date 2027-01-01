@@ -1,10 +1,10 @@
-// Décider : propositions à trois échelles de temps, et décision humaine (accepter, modifier, refuser).
+// À refaire : rues réparées sans cesse, et décision humaine (accepter, modifier, refuser).
 import { z } from "zod";
 import { corpsValide, exiger, ok, route } from "@/serveur/api";
 import { enregistrerDecision, propositions } from "@/serveur/propositions";
 
 const schemaDecision = z.object({
-  objetType: z.enum(["tournee", "alerte", "aggravation", "refection", "energie"]),
+  objetType: z.enum(["tournee", "aggravation", "refection"]),
   objetId: z.string().min(1).max(200),
   choix: z.enum(["accepte", "modifie", "refuse"]),
   raison: z.string().max(300).nullable().default(null),

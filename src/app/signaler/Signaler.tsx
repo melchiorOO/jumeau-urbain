@@ -50,7 +50,12 @@ const vide: Brouillon = { photo: null, apercu: null, exempleId: null, texte: "",
 /** integre : posé dans l'accueil du site, qui a déjà sa balise main et du contenu en dessous. */
 export function Signaler({ integre = false }: { integre?: boolean }) {
   const [etape, setEtape] = useState<Etape>("photo");
-  const [b, setB] = useState<Brouillon>(vide);
+  const [b, setEtatB] = useState<Brouillon>(vide);
+  const courant = useRef<Brouillon>(vide); // le brouillon du moment, lisible par une réponse tardive
+  function setB(d: Brouillon) {
+    courant.current = d;
+    setEtatB(d);
+  }
   const [message, setMessage] = useState<string | null>(null);
   const [occupe, setOccupe] = useState(false);
   const [positionInfo, setPositionInfo] = useState<string | null>(null);
@@ -98,6 +103,14 @@ export function Signaler({ integre = false }: { integre?: boolean }) {
     }
   }
 
+  /** La position arrive tard : elle s'ajoute au brouillon du moment (photo masquée entre-temps comprise), ou est ignorée. */
+  function ajouterPosition(base: Brouillon, position: Brouillon["position"], source: Brouillon["source"]) {
+    const actuel = courant.current;
+    if (actuel.envoiId !== base.envoiId || actuel.position !== base.position) return false; // envoyé, recommencé, ou repère déjà placé
+    garder({ ...actuel, position, source });
+    return true;
+  }
+
   function demanderPosition(base: Brouillon) {
     // Hors https (lien téléphone en http://192.168.…), le téléphone ne donne jamais la position.
     if (!("geolocation" in navigator) || !window.isSecureContext) {
@@ -108,12 +121,11 @@ export function Signaler({ integre = false }: { integre?: boolean }) {
     setPositionInfo("Recherche de votre position…");
     navigator.geolocation.getCurrentPosition(
       (p) => {
-        garder({ ...base, position: [p.coords.longitude, p.coords.latitude], source: "navigateur" });
-        setPositionInfo("Déplacez le repère si besoin.");
+        if (ajouterPosition(base, [p.coords.longitude, p.coords.latitude], "navigateur")) setPositionInfo("Déplacez le repère si besoin.");
       },
       () => {
-        garder({ ...base, position: base.position ?? CENTRE_PAR_DEFAUT, source: base.position ? base.source : "manuelle" });
-        setPositionInfo(base.position ? "Position lue dans la photo. Déplacez le repère si besoin." : "Position refusée : touchez la carte pour placer le repère, ou cherchez une adresse.");
+        if (ajouterPosition(base, base.position ?? CENTRE_PAR_DEFAUT, base.position ? base.source : "manuelle"))
+          setPositionInfo(base.position ? "Position lue dans la photo. Déplacez le repère si besoin." : "Position refusée : touchez la carte pour placer le repère, ou cherchez une adresse.");
       },
       { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
     );
@@ -166,6 +178,7 @@ export function Signaler({ integre = false }: { integre?: boolean }) {
         method: "POST",
         json: { envoiId: b.envoiId ?? null, photo: b.photo, exempleId: b.exempleId, texte: b.texte, position: b.position, sourcePosition: b.source, navigateurId: idNavigateur(), contact: null, floutageOk: b.floutageOk },
       });
+      courant.current = vide; // une position qui arriverait encore ne recrée pas le brouillon
       localStorage.removeItem(CLE_BROUILLON);
       setReponse(r);
       setEtape(r.etat === "enregistre" && r.signalementId && r.suiviCode ? "confirmation" : "merci");

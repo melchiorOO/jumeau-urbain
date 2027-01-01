@@ -53,7 +53,7 @@ Fonds de carte : © les contributeurs d'OpenStreetMap, OpenFreeMap, OpenMapTiles
 ### Mairie et agent
 ![Tournée : problèmes à traiter, tournées proposées, validation, agent guidé, réparation en photo](docs/dessins/04-tournee.png)
 
-**Ce qui est simulé** : sans clé, l'IA qui lit la photo est simulée. L'assistant de la mairie, la correction décrite par l'agent fonctionnent par des règles, sans IA. Les tournées sont optimisées par calcul ; les vitesses de conduite sont des hypothèses, corrigées par les trajets GPS des agents. Les 5 incidents et les 6 agents de départ sont fictifs.
+**Ce qui est simulé** : sans clé, l'IA qui lit la photo est simulée. Le tri des demandes importées et la correction décrite par l'agent fonctionnent par des règles, sans IA. Les tournées sont optimisées par calcul ; les vitesses de conduite sont des hypothèses, corrigées par les trajets GPS des agents. Les 5 incidents et les 6 agents de départ sont fictifs.
 
 ## Si ça bloque
 | Problème | Solution |

@@ -7,7 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 export const metadata: Metadata = {
   title: { default: NOM_PRODUIT, template: `%s · ${NOM_PRODUIT}` },
-  description: "Prototype de jumeau numérique de l'état des rues et des équipements d'une ville : les habitants signalent, les agents confirment, la mairie décide.",
+  description: "La liste du matin des services techniques : quoi réparer d'abord, dans quel ordre, et pourquoi. Prototype étudiant.",
   openGraph: { type: "website", locale: "fr_FR", siteName: NOM_PRODUIT },
   icons: { icon: "/icone.svg", apple: "/icone-192.png" },
   robots: { index: false, follow: false },

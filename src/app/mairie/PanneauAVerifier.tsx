@@ -7,15 +7,14 @@ import type { IncidentVueAgent } from "@/client/useJumeau";
 
 interface Rejete { id: string; texte: string | null; creeLe: string; traitement: string; motif: string | null; photo: string | null }
 
-export function PanneauAVerifier({ incidents, onIncident, onChange }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void; onChange: () => void }) {
+export function PanneauAVerifier({ incidents, onIncident }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void }) {
   const [rejetes, setRejetes] = useState<Rejete[] | null>(null);
   useEffect(() => {
     appeler<Rejete[]>("/api/rejetes").then(setRejetes).catch(() => setRejetes([]));
   }, []);
   const douteux = incidents.filter((i) => i.statut === "a_verifier" || i.statut === "peut_etre_repare").sort((a, b) => b.score - a.score);
   return (
-    <div className="space-y-5 p-4">
-      <h1 className="text-xl">À vérifier</h1>
+    <div className="space-y-5">
       <section>
         <h2 className="mb-2 text-base">Cas douteux ({douteux.length})</h2>
         <ul className="divide-y divide-bordure text-sm">
@@ -48,7 +47,6 @@ export function PanneauAVerifier({ incidents, onIncident, onChange }: { incident
           ))}
         </ul>
       </section>
-      <button className="bouton-discret" onClick={onChange}>Actualiser</button>
     </div>
   );
 }

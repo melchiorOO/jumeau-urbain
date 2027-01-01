@@ -19,6 +19,10 @@ describe("accès sans code", () => {
     expect(sessionDeRequete(req("abc-def.trycloudflare.com"))).toBeNull();
   });
 
+  test("fermé à un nom de domaine qui ressemble à une adresse locale", () => {
+    for (const h of ["10.pirate.example", "127.0.0.1.pirate.example", "192.168.1.20.pirate.example"]) expect(accesLibre(req(`${h}:3000`))).toBe(false);
+  });
+
   test("ACCES_LIBRE=0 remet les codes partout", () => {
     vi.stubEnv("ACCES_LIBRE", "0");
     expect(accesLibre(req("localhost:3000"))).toBe(false);

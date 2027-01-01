@@ -1,4 +1,5 @@
 // Droits contrôlés côté serveur (section 4). Cookie signé, sans compte : un code de démo par rôle.
+import { isIPv4 } from "node:net";
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
 export type Role = "agent" | "mairie";
@@ -104,7 +105,10 @@ export function accesLibre(request: Request): boolean {
   if (process.env.ACCES_LIBRE === "0") return false;
   if (request.headers.get("cf-connecting-ip") || request.headers.get("cf-ray")) return false;
   const hote = (request.headers.get("host") ?? new URL(request.url).host).replace(/:\d+$/, "").replace(/^\[|\]$/g, "");
-  return hote === "localhost" || hote === "::1" || /^127\./.test(hote) || /^192\.168\./.test(hote) || /^10\./.test(hote) || /^172\.(1[6-9]|2\d|3[01])\./.test(hote);
+  if (hote === "localhost" || hote === "::1") return true;
+  // Une vraie adresse, pas un nom de domaine qui commence comme elle (10.exemple.com).
+  if (!isIPv4(hote)) return false;
+  return /^127\./.test(hote) || /^192\.168\./.test(hote) || /^10\./.test(hote) || /^172\.(1[6-9]|2\d|3[01])\./.test(hote);
 }
 
 const SESSION_LIBRE: Session = { role: "mairie", id: "libre", exp: Number.MAX_SAFE_INTEGER };

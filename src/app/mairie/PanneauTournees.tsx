@@ -1,7 +1,7 @@
 "use client";
 // Tournées : choisir le jour et les agents, proposer une tournée à chacun, suivre tout ce qui est distribué.
 import { useCallback, useEffect, useState } from "react";
-import { ChevronLeft, MapPin, Route as IconeRoute } from "lucide-react";
+import { ChevronLeft, MapPin, Route as IconeRoute, Users } from "lucide-react";
 import { appeler } from "@/client/api";
 import { EditeurTournee, type Tournee, type traceDe } from "@/composants/EditeurTournee";
 import type { IncidentVueAgent } from "@/client/useJumeau";
@@ -13,7 +13,7 @@ import { TableauTournees } from "./TableauTournees";
 
 interface Bilan { nbTournees: number; distribues: number; nonDistribues: number; disponibles: string[]; indisponibles: { nom: string; raison: string }[] }
 
-export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void; onTrace: (t: (ReturnType<typeof traceDe> & { depot: Tournee["depot"] }) | null) => void }) {
+export function PanneauTournees({ incidents, onIncident, onTrace, onAgents }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void; onTrace: (t: (ReturnType<typeof traceDe> & { depot: Tournee["depot"] }) | null) => void; onAgents: () => void }) {
   const [liste, setListe] = useState<Tournee[]>([]);
   const [agents, setAgents] = useState<NomAgent[]>([]);
   const [exclus, setExclus] = useState<string[]>([]);
@@ -62,7 +62,10 @@ export function PanneauTournees({ incidents, onIncident, onTrace }: { incidents:
 
   return (
     <div className="space-y-6 p-4">
-      <h1 className="text-2xl">Tournées</h1>
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl">Tournées</h1>
+        <button className="bouton-secondaire px-4 py-2.5" onClick={onAgents}><Users aria-hidden size={18} /> Agents et horaires</button>
+      </div>
       <section aria-label="Distribuer" className="space-y-4">
         {reglages && (
           <p className="flex items-start gap-2"><MapPin aria-hidden size={20} className="mt-0.5 shrink-0" /><span>Départ : <strong>{reglages.depot.nom}</strong>{reglages.depot.provisoire && ", adresse à définir (centre-ville en attendant)"}</span></p>

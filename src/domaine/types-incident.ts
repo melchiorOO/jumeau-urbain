@@ -1,6 +1,6 @@
 // Type précis d'un incident (« Nid-de-poule », « Petite fuite d'eau »…) lu dans ses mots, et la mission
 // qui va avec : une phrase à l'infinitif, sans liste de matériel (l'agent s'adapte).
-import { categorie, normaliser } from "./categories";
+import { categorie, categorieParMots, normaliser } from "./categories";
 
 interface TypeIncident {
   libelle: string;
@@ -52,8 +52,11 @@ export function missionDe(i: { description: string; categorie: string }): string
   return trouver(i.description, i.categorie)?.mission ?? missionsParCategorie[i.categorie] ?? "Vérifier sur place";
 }
 
-/** Type cité dans une question (« quels nids-de-poule sont ouverts ? »), s'il y en a un. */
-export function typeCite(question: string): string | null {
-  const t = normaliser(question);
-  return types.find((x) => x.motif.test(t))?.libelle ?? null;
+/** Classe une demande écrite : le type précis d'abord, sinon les mots de la catégorie. null : rien de reconnu. */
+export function classerTexte(texte: string): { categorie: string; libelle: string } | null {
+  const t = normaliser(texte);
+  const precis = types.find((x) => x.motif.test(t));
+  if (precis) return { categorie: precis.categorie, libelle: precis.libelle };
+  const devine = categorieParMots(texte);
+  return devine && { categorie: devine.code, libelle: categorie(devine.code)!.libelle };
 }

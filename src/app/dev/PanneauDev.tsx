@@ -16,7 +16,7 @@ interface Test { dureeMs: number; resultat: { fournisseur: string; simulee: bool
 const espaces = [
   { chemin: "/signaler", titre: "Habitant", texte: "Signaler un incident en photo", icone: Camera },
   { chemin: "/agent", titre: "Agent municipal", texte: "Carte, tournée, « Toujours là ? »", icone: HardHat },
-  { chemin: "/mairie", titre: "Mairie", texte: "Jumeau, tournées, historique", icone: Landmark },
+  { chemin: "/mairie", titre: "Mairie", texte: "Ce matin, demandes, tournées", icone: Landmark },
 ];
 
 /** Image de test dessinée : une chaussée grise et un trou sombre. Aucune personne, aucune plaque. */

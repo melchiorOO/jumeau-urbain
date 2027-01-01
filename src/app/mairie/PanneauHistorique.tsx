@@ -2,7 +2,7 @@
 // Historique : la carte se réduit, la liste des actions réalisées s'affiche, jour par jour.
 import { heureDite, jourDit } from "@/client/dates";
 import { useEffect, useMemo, useState } from "react";
-import { Wrench, Hand, Send, CalendarCheck, XCircle, Pencil, RotateCcw, Eye, EyeOff, BellRing, CircleHelp, Repeat2 } from "lucide-react";
+import { Wrench, Hand, Send, CalendarCheck, XCircle, Pencil, RotateCcw, Eye, EyeOff, BellRing, CircleHelp } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { appeler } from "@/client/api";
 import { libellesEvenement } from "@/domaine/evenements";
@@ -13,7 +13,6 @@ import { CalendrierChaleur, jourLocal } from "./CalendrierChaleur";
 import { Segments } from "@/composants/mouvement/Segments";
 
 interface Action { id: number; date: string; type: string; auteur: string; incidentId: string; description: string; categorie: string; gravite: number; origine: string }
-interface Prop { id: string; incidentId: string; titre: string; raison: string }
 
 const iconesAction: Record<string, LucideIcon> = {
   repare: Wrench, peut_etre_repare: CircleHelp, pris_en_charge: Hand, transmis: Send, planifie: CalendarCheck, rejete: XCircle,
@@ -29,14 +28,12 @@ const auteurs: Record<string, string> = { agent: "agent", mairie: "mairie", syst
 
 export function PanneauHistorique({ incidents, onIncident }: { incidents: IncidentVueAgent[]; onIncident: (id: string) => void }) {
   const [actions, setActions] = useState<Action[] | null>(null);
-  const [repetees, setRepetees] = useState<Prop[]>([]);
   const [famille, setFamille] = useState<(typeof familles)[number]["id"]>("tout");
   const [erreur, setErreur] = useState<string | null>(null);
   const [jour, setJour] = useState<string | null>(null);
   const [maintenant] = useState(() => new Date());
   useEffect(() => {
     appeler<Action[]>("/api/actions").then(setActions).catch((e) => setErreur(e.message));
-    appeler<{ annee: Prop[] }>("/api/decisions").then((d) => setRepetees(d.annee.filter((p) => p.id.startsWith("refection")))).catch(() => setRepetees([]));
   }, []);
   const resolus = incidents.filter((i) => i.statut === "resolu").length;
 
@@ -67,18 +64,6 @@ export function PanneauHistorique({ incidents, onIncident }: { incidents: Incide
       </div>
 
       {actions && <CalendrierChaleur dates={datesFamille} choisi={jour} onChoix={setJour} maintenant={maintenant} />}
-
-      {repetees.length > 0 && (
-        <section aria-labelledby="t-rep" className="mt-5 rounded-[18px] border border-attention/30 bg-[#fff6e8] p-3">
-          <h2 id="t-rep" className="flex items-center gap-2 text-base"><Repeat2 aria-hidden size={18} className="text-attention" /> Pannes répétées : étudier une réfection</h2>
-          <ul className="mt-1 space-y-1 text-sm">
-            {repetees.map((p) => (
-              <li key={p.id}><button className="font-semibold hover:underline" onClick={() => onIncident(p.incidentId)}>{p.titre.replace(/^Étudier une réfection\s*:\s*/, "")}</button> <span className="text-texte-2">· {p.raison.match(/\d+ réparations/)?.[0] ?? p.raison.split(/\.\s*Coûts/)[0]}</span></li>
-            ))}
-          </ul>
-          <p className="mt-2 text-xs text-texte-2">Coûts à renseigner : hypothèses de l&apos;équipe, à remplacer par les chiffres de la mairie.</p>
-        </section>
-      )}
 
       {erreur && <p role="alert" className="mt-4 text-danger">{erreur}</p>}
       {!actions && !erreur && <p className="mt-4 text-texte-2">Chargement…</p>}

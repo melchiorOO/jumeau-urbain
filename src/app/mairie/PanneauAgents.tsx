@@ -2,11 +2,12 @@
 // Agents : un arbre (la mairie, une branche par agent). Un clic ouvre la branche : missions récurrentes,
 // semaine à venir, et saisie de l'emploi du temps.
 import { useCallback, useEffect, useState } from "react";
+import { ChevronLeft } from "lucide-react";
 import { appeler } from "@/client/api";
 import type { AgentAvecActivites } from "@/domaine/emploi-du-temps";
 import { FicheAgent } from "./FicheAgent";
 
-export function PanneauAgents() {
+export function PanneauAgents({ onRetour }: { onRetour: () => void }) {
   const [agents, setAgents] = useState<AgentAvecActivites[] | null>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -18,6 +19,7 @@ export function PanneauAgents() {
 
   return (
     <div className="mx-auto w-full max-w-[1200px] p-4 lg:p-8 lg:pb-28">
+      <button className="bouton-discret -ml-2 px-2" onClick={onRetour}><ChevronLeft aria-hidden size={18} /> Tournées</button>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl">Agents</h1>
         {agents?.some((a) => a.origine === "synthetique") && <span className="etiquette bg-corail-pale text-marine">Agents fictifs (démo)</span>}

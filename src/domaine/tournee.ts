@@ -89,7 +89,10 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
     .filter((c) => c.gravite >= 5)
     .map((c) => ({ incidentId: c.id, raison: "Danger immédiat : hors tournée, alerte envoyée à l'astreinte (simulée)." }));
   // Triés par identifiant : à égalité parfaite entre deux ordres, le résultat ne dépend pas de l'ordre d'arrivée.
-  const cands = e.candidats.filter((c) => c.gravite < 5).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const parPriorite = e.candidats.filter((c) => c.gravite < 5).sort((a, b) => Number(b.gravite === 4) - Number(a.gravite === 4) || b.score - a.score || (a.id < b.id ? -1 : 1));
+  // Chaque candidat coûte un calcul d'itinéraire : au-delà, les moins prioritaires attendent la prochaine tournée.
+  const cands = parPriorite.slice(0, reglagesTournee.candidatsMax).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const enTrop = parPriorite.slice(reglagesTournee.candidatsMax);
   if (cands.length === 0) return vide(e, alertesAstreinte);
 
   const m = matriceDistances([e.depot, ...cands.map((c) => c.position)], graphe);
@@ -106,7 +109,7 @@ export function construireTournee(e: EntreeTournee, graphe: Graphe | null): Resu
   };
   const complet = (ordre: number[]) => ordre.length >= arretsMax;
   const raisons = new Map<number, string>();
-  const nonRetenus: ResultatTournee["nonRetenus"] = [];
+  const nonRetenus: ResultatTournee["nonRetenus"] = enTrop.map((c) => ({ incidentId: c.id, raison: "Trop d'incidents ouverts : à prévoir dans une prochaine tournée." }));
   let ordre: number[] = [];
 
   const index = cands.map((_, i) => i + 1);

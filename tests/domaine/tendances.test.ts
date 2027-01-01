@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { estimerAggravation, pannesRepetees, comparerCouts, energieGaspillee } from "../../src/domaine/tendances";
+import { estimerAggravation, pannesRepetees, comparerCouts } from "../../src/domaine/tendances";
 
 const J = 86_400_000;
 const maintenant = new Date("2027-01-10T08:00:00Z");
@@ -36,17 +36,12 @@ describe("pannesRepetees", () => {
   });
 });
 
-describe("coûts et énergie", () => {
+describe("coûts", () => {
   test("sans chiffres de la mairie, aucun calcul", () => {
     expect(comparerCouts(3, null, 10000).calculable).toBe(false);
   });
   test("compare le cumul à la réfection", () => {
     const c = comparerCouts(4, 300, 1000);
     expect(c.calculable && c.cumul).toBe(1200);
-  });
-  test("énergie = puissance × heures", () => {
-    const e = energieGaspillee({ type: "lampadaire", puissance_cle: "lampadaireW", heures_par_jour: 10 }, { lampadaireW: 100, gymnaseEclairageW: 0, vitrineW: 0 });
-    expect(e.kwhJour).toBe(1);
-    expect(e.kwhAn).toBe(365);
   });
 });

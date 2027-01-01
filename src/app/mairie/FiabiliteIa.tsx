@@ -1,5 +1,5 @@
 "use client";
-// Impact : pour l'instant, l'IA (mode, garde-fous, fiabilité mesurée). Le reste du lot 7 viendra ici.
+// L'IA des photos : mode, garde-fous, fiabilité mesurée sur le terrain.
 import { useEffect, useState } from "react";
 import { Bot, ShieldCheck } from "lucide-react";
 import { appeler } from "@/client/api";
@@ -19,16 +19,14 @@ interface EtatIa {
 const pct = (x: number | null) => (x === null ? "—" : `${Math.round(x * 100)} %`);
 const noms: Record<string, string> = { simulation: "Simulation (sans IA)", gemini: "Gemini", mistral: "Mistral" };
 
-export function PanneauImpact(props: Record<string, unknown>) {
-  void props;
+export function FiabiliteIa() {
   const [e, setE] = useState<EtatIa | null>(null);
   const [erreur, setErreur] = useState<string | null>(null);
   useEffect(() => {
     appeler<EtatIa>("/api/ia").then(setE).catch((x) => setErreur(x.message));
   }, []);
   return (
-    <div className="space-y-5 p-4">
-      <h1 className="text-xl">Impact</h1>
+    <div>
       <section aria-labelledby="t-ia" className="space-y-3">
         <h2 id="t-ia" className="flex items-center gap-2 text-lg"><Bot aria-hidden size={20} /> Analyse des photos</h2>
         {erreur && <p role="alert" className="text-danger">{erreur}</p>}
@@ -71,7 +69,6 @@ export function PanneauImpact(props: Record<string, unknown>) {
           </>
         )}
       </section>
-      <p className="text-sm text-texte-2">Les autres indicateurs (délais, trajets évités, énergie) arrivent dans cette page.</p>
     </div>
   );
 }

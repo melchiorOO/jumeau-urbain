@@ -46,7 +46,7 @@ export const incidents = pgTable(
     statut: text("statut").notNull(),
     lon: real("lon").notNull(),
     lat: real("lat").notNull(),
-    origine: text("origine").notNull(), // terrain, synthetique, capteur, dansmarue
+    origine: text("origine").notNull(), // terrain, import (demandes de la mairie), synthetique, capteur
     analyseSimulee: boolean("analyse_simulee").notNull().default(true),
     photoId: text("photo_id"),
     photoReparationId: text("photo_reparation_id"),
@@ -68,7 +68,7 @@ export const signalements = pgTable("signalements", {
   texte: text("texte"),
   lon: real("lon").notNull(),
   lat: real("lat").notNull(),
-  sourcePosition: text("source_position").notNull(), // navigateur, exif, manuelle
+  sourcePosition: text("source_position").notNull(), // navigateur, exif, manuelle, import
   navigateurId: text("navigateur_id").notNull(),
   categorieIa: text("categorie_ia"),
   categorieConfirmee: text("categorie_confirmee"),

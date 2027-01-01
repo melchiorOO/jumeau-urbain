@@ -3,7 +3,6 @@ import { analyserDescription } from "../../src/domaine/description-terrain";
 import { missionDe, typePrecis } from "../../src/domaine/types-incident";
 import { creneauxLibres, premierCreneau, raisonIndisponible, type AgentAvecActivites } from "../../src/domaine/emploi-du-temps";
 import { repartir } from "../../src/domaine/distribution";
-import { repondre, type Donnees } from "../../src/domaine/assistant";
 import type { CandidatTournee } from "../../src/domaine/tournee";
 
 const SAMEDI = "2027-01-02";
@@ -63,35 +62,5 @@ describe("répartition entre agents", () => {
   });
   test("le nombre d'arrêts par agent est plafonné", () => {
     expect(repartir([c("1", 9), c("2", 8)], [agent(1)], "equilibre", 1).restants.map((x) => x.id)).toEqual(["2"]);
-  });
-});
-
-describe("assistant de la mairie (simulé)", () => {
-  const inc = (id: string, description: string, statut: string, score = 50) => ({ id, description, categorie: "voirie", gravite: 3, score, statut, aReverifier: false, creeLe: "2026-12-01", resoluLe: null, rue: "Rue Mirabeau" });
-  const d: Donnees = {
-    maintenant: new Date("2026-12-30T10:00:00"),
-    incidents: [inc("1", "Nid-de-poule", "nouveau"), inc("2", "Nid-de-poule", "resolu"), inc("3", "Trottoir défoncé", "nouveau", 70)],
-    agents: [agent(1, { activites: [marche] }), agent(2, { horaires: { jours: [1, 2, 3, 4, 5], debut: "08:00", fin: "16:00" } })],
-    tournees: [{ id: "t", equipe: "Agent 1", statut: "validee", date: null, arrets: ["1", "2"] }],
-    actions: [{ date: "2026-12-29T10:00:00", type: "repare", libelle: "Réparé", description: "Nid-de-poule", incidentId: "2" }],
-  };
-  test("« Qui est disponible samedi matin ? »", () => {
-    const r = repondre("Qui est disponible samedi matin ?", d);
-    expect(r.texte).toMatch(/^1 agent disponible/);
-    expect(r.lignes[0].libelle).toBe("Agent 1 : 8 h à 12 h");
-    expect(r.lignes[1].libelle).toContain("ne travaille pas le samedi");
-  });
-  test("« Quels nids-de-poule sont encore ouverts ? » ne compte que les ouverts de ce type", () => {
-    const r = repondre("Quels nids-de-poule sont encore ouverts ?", d);
-    expect(r.lignes.map((l) => l.incidentId)).toEqual(["1"]);
-  });
-  test("tournées, historique et emploi du temps d'un agent", () => {
-    expect(repondre("Où en sont les tournées ?", d).lignes[0].libelle).toBe("Agent 1, en cours : 1 sur 2 arrêts");
-    expect(repondre("Combien de réparations cette semaine ?", d).texte).toBe("1 réparation sur 7 jours.");
-    expect(repondre("Que fait l'agent 1 samedi ?", d).lignes.some((l) => l.libelle.includes("Nettoyage après le marché"))).toBe(true);
-  });
-  test("il dit quand il n'a pas l'information", () => {
-    for (const q of ["Combien coûte la réparation du nid-de-poule ?", "Quelle est la météo demain ?", "Qui a réparé le nid-de-poule ?", "Un trou avenue Inconnue ?", "Raconte une blague"])
-      expect(repondre(q, d).trouve, q).toBe(false);
   });
 });

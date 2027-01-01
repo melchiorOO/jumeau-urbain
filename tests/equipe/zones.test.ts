@@ -23,7 +23,7 @@ describe("découpage du projet", () => {
   test("le chemin le plus précis l'emporte, y compris avec les barres de Windows", () => {
     expect(zoneDe("src/app/agent/MaTournee.tsx").id).toBe("agent");
     expect(zoneDe("src\\app\\agent\\conduite\\ModeConduite.tsx").id).toBe("conduite");
-    expect(zoneDe("src/app/mairie/Assistant.tsx").id).toBe("assistant");
+    expect(zoneDe("src/app/mairie/PanneauTournees.tsx").id).toBe("tournees");
     expect(zoneDe("package.json").id).toBe("socle");
   });
 

@@ -37,9 +37,9 @@ test("droits : pas de carte sans code, l'agent n'a pas accès aux décisions de 
   expect((await request.get("/api/agents")).status()).toBe(401);
   await session(request, "agent");
   expect((await request.get("/api/incidents")).status()).toBe(200);
-  // L'agent voit les noms, jamais les emplois du temps des collègues ; assistant et distribution sont à la mairie.
+  // L'agent voit les noms, jamais les emplois du temps des collègues ; import et distribution sont à la mairie.
   expect(JSON.stringify(await (await request.get("/api/agents")).json())).not.toMatch(/horaires|activites/);
-  expect((await request.post("/api/assistant", { data: { question: "Qui est disponible ?" } })).status()).toBe(403);
+  expect((await request.post("/api/demandes", { data: { demandes: [] } })).status()).toBe(403);
   expect((await request.post("/api/tournees/distribuer", { data: { jour: "2027-01-07", agentIds: null } })).status()).toBe(403);
   expect((await request.get("/api/decisions")).status()).toBe(403);
   expect((await request.get("/api/rejetes")).status()).toBe(403);

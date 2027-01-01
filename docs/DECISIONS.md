@@ -111,6 +111,18 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Toute écriture envoyée par la page d'un autre site est refusée (`refuserAutreSite`, dans l'enveloppe commune des routes).
 - Codes faux : 50 par 10 minutes, toutes adresses confondues, en plus de 10 essais par minute et par adresse. Au-delà, personne ne peut se connecter pendant quelques minutes ; les sessions ouvertes continuent.
 - L'adresse du visiteur vient seulement de l'en-tête de l'hébergeur en place.
+- Accès libre à la maison : seulement `localhost` ou une vraie adresse locale, pas un nom de domaine qui y ressemble.
+- Une tournée compare au plus 60 incidents, les plus prioritaires (`candidatsMax`). Les autres sont listés « à prévoir ».
+- L'habitant ne peut plus changer le type d'un incident déjà traité par les services.
+- Effacer des signalements efface aussi leurs photos.
+
+## 32. La liste du matin (31 déc. 2026)
+- Le tri par IA et les doublons existent déjà chez d'autres. Le projet se recentre : quoi réparer d'abord, dans quel ordre, et pourquoi. Cible : intercommunalités et villes de plus de 10 000 habitants.
+- Mairie : Ce matin, Demandes, Tournées (avec les agents), À refaire, Preuves, Historique. Remplace les onglets de la section 26.
+- Import des demandes existantes : tableau CSV ou courriels collés. Tri par **règles**, sans IA ni service extérieur. Adresse placée dans la rue avec 5 m par numéro : une **hypothèse**. Courriels et téléphones retirés, noms non détectés. 500 demandes au plus par fichier.
+- Rejeu : même calcul que les tournées, sur 19 457 vraies demandes de Paris (7 au 13 septembre 2026, ODbL). Gravité **estimée** par type. `npx tsx scripts/rejeu-paris.ts` le refait. Un calcul, pas un essai en ville.
+- À refaire : 3 réparations du même type en 6 mois, espacées d'au moins 7 jours. Coûts saisis par la mairie, jamais inventés.
+- Retirés : assistant simulé, Décider, Simulateur, Organismes, Villes, énergie. Ils restent dans l'historique Git.
 
 ## Une page d'accueil pour le site (31 déc. 2026)
 - Demande de Gabriel : un site utilisable sans installer d'application, où l'on entre directement en habitant, sans choix de rôle. `/` ne renvoie plus vers `/signaler` : le signalement commence sur la page d'accueil, avec le suivi par code en dessous. `/signaler` reste l'écran seul, ouvert par l'icône installée.

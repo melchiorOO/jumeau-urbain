@@ -34,8 +34,9 @@ export function EcranReparer({ nom, onFermer, onRepare }: { nom: string; onFerme
     setPreparation(true);
     setErreur(null);
     try {
-      const { canevas } = await flouterPourEnvoi(canevasDepuis(await chargerImage(f)));
+      const { canevas, ok } = await flouterPourEnvoi(canevasDepuis(await chargerImage(f)));
       setPhoto(await versJpeg(canevas));
+      if (!ok) setErreur("Floutage impossible : vérifiez qu'aucun visage n'est visible, sinon reprenez la photo.");
     } catch {
       setErreur("Impossible de lire cette photo.");
     } finally {
@@ -71,7 +72,7 @@ export function EcranReparer({ nom, onFermer, onRepare }: { nom: string; onFerme
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`data:image/jpeg;base64,${photo}`} alt="Photo de la réparation" className="max-h-[42svh] w-full rounded-[18px] bg-fond-2 object-contain" />
-            <button className="bouton-discret self-center" onClick={() => setPhoto(null)} disabled={envoi}><RotateCcw aria-hidden size={18} /> Reprendre la photo</button>
+            <button className="bouton-discret self-center" onClick={() => { setPhoto(null); setErreur(null); }} disabled={envoi}><RotateCcw aria-hidden size={18} /> Reprendre la photo</button>
           </>
         ) : (
           <>

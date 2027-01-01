@@ -55,11 +55,31 @@ export function exiger(request: Request, role: Role): Session {
   return s;
 }
 
+// Au-dessus de la plus grosse photo acceptée (700 000 caractères).
+const CORPS_MAX_OCTETS = 1_000_000;
+
+/** Lit le corps en s'arrêtant à la limite : un envoi énorme ne remplit pas la mémoire. */
+async function lireCorps(request: Request): Promise<string> {
+  const tropGros = () => new ErreurApi(413, "Envoi trop volumineux.");
+  if (Number(request.headers.get("content-length") ?? 0) > CORPS_MAX_OCTETS) throw tropGros();
+  if (!request.body) return "";
+  const decodeur = new TextDecoder();
+  let texte = "";
+  let taille = 0;
+  for await (const morceau of request.body as unknown as AsyncIterable<Uint8Array>) {
+    taille += morceau.byteLength;
+    if (taille > CORPS_MAX_OCTETS) throw tropGros();
+    texte += decodeur.decode(morceau, { stream: true });
+  }
+  return texte + decodeur.decode();
+}
+
 export async function corpsValide<T>(request: Request, schema: z.ZodType<T>): Promise<T> {
   let brut: unknown;
   try {
-    brut = await request.json();
-  } catch {
+    brut = JSON.parse(await lireCorps(request));
+  } catch (e) {
+    if (e instanceof ErreurApi) throw e;
     throw new ErreurApi(400, "Requête illisible.");
   }
   const r = schema.safeParse(brut);
@@ -86,6 +106,8 @@ export function compter(cle: string, fenetreMs: number) {
   const maintenant = Date.now();
   // Les visiteurs partis sont oubliés : la mémoire ne grossit pas sans fin.
   if (compteurs.size > COMPTEURS_MAX) for (const [c, x] of compteurs) if (x.oubliLe < maintenant) compteurs.delete(c);
+  // Toujours trop : les plus anciens partent (une Map garde l'ordre d'arrivée).
+  if (compteurs.size > COMPTEURS_MAX) for (const c of [...compteurs.keys()].slice(0, COMPTEURS_MAX / 10)) if (c !== "code-echecs") compteurs.delete(c);
   compteurs.set(cle, { envois: [...recents(cle, fenetreMs), maintenant], oubliLe: maintenant + fenetreMs });
 }
 

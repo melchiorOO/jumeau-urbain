@@ -1,9 +1,9 @@
-// Propositions « Cette semaine » et « Cette année » à partir du jumeau. L'humain accepte, modifie ou refuse.
+// Rues à refaire (pannes répétées) et incidents qui s'aggravent. L'humain accepte, modifie ou refuse.
 import { desc, inArray } from "drizzle-orm";
 import { base, schema } from "../donnees/db";
-import { estimerAggravation, pannesRepetees, energieGaspillee, comparerCouts, type CasEnergie } from "../domaine/tendances";
+import { estimerAggravation, pannesRepetees, comparerCouts } from "../domaine/tendances";
 import { categorie as infoCategorie } from "../domaine/categories";
-import { coutsHypotheses, puissancesHypotheses } from "../config/reglages";
+import { coutsHypotheses } from "../config/reglages";
 import { tousIncidents } from "./incidents";
 import { ville } from "./ville";
 import type { Position } from "../domaine/geo";
@@ -12,6 +12,12 @@ export async function lireReglagesCouts() {
   const db = await base();
   const r = (await db.select().from(schema.reglages)).find((x) => x.cle === "couts");
   return { ...coutsHypotheses, ...((r?.valeur as object) ?? {}) } as typeof coutsHypotheses;
+}
+
+export async function ecrireCouts(valeur: typeof coutsHypotheses) {
+  const db = await base();
+  await db.insert(schema.reglages).values({ cle: "couts", valeur }).onConflictDoUpdate({ target: schema.reglages.cle, set: { valeur } });
+  return valeur;
 }
 
 const jours = (e: ReturnType<typeof estimerAggravation>) => (e.assez && e.joursAvantSeuil !== null ? e.joursAvantSeuil : 999);
@@ -55,31 +61,18 @@ export async function propositions(maintenant = new Date()) {
         action: "Étudier une réfection plutôt que reboucher",
         estimation: false,
         position: g.position,
+        dates: g.reparations.map((r) => r.resoluLe),
+        comparaison: c,
       };
     }),
-    ...ouverts
-      .filter((i) => i.energie)
-      .map((i) => {
-        const e = energieGaspillee(i.energie as CasEnergie, puissancesHypotheses);
-        const prix = couts.prixKwhEuros;
-        return {
-          id: `energie:${i.id}`,
-          incidentId: i.id,
-          titre: i.description,
-          raison: `Environ ${e.kwhAn} kWh par an (hypothèse : ${e.puissanceW} W × ${(i.energie as CasEnergie).heures_par_jour} h par jour)${prix !== null ? `, soit ${Math.round(e.kwhAn * prix)} € par an` : ""}.`,
-          action: "Régler la programmation de l'éclairage",
-          estimation: true,
-        };
-      }),
   ];
 
-  const alertes = ouverts.filter((i) => i.gravite >= 5).map((i) => ({ incidentId: i.id, titre: i.description, raison: "Danger immédiat : hors tournée, astreinte alertée (simulée)." }));
   const decisions = await db.select().from(schema.decisions).orderBy(desc(schema.decisions.date)).limit(50);
-  return { alertes, semaine, annee, decisions, couts };
+  return { semaine, annee, decisions, couts };
 }
 
 export interface Decision {
-  objetType: "tournee" | "alerte" | "aggravation" | "refection" | "energie";
+  objetType: "tournee" | "aggravation" | "refection";
   objetId: string;
   choix: "accepte" | "modifie" | "refuse";
   raison: string | null;

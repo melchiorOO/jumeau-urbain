@@ -7,7 +7,7 @@ L'analyse de la photo d'un signalement : simulation par défaut, Gemini ou Mistr
 - `src/ia/gemini.ts`, `src/ia/mistral.ts` : un fichier par fournisseur
 - `src/ia/exemples.ts` : réponses des photos d'exemple
 - `src/app/dev/PanneauDev.tsx` : coller sa clé sur `/dev`
-- `src/domaine/fiabilite.ts`, `src/app/mairie/PanneauImpact.tsx` : fiabilité mesurée
+- `src/domaine/fiabilite.ts`, `src/app/mairie/FiabiliteIa.tsx` : fiabilité mesurée
 
 La liste complète des chemins est dans `equipe/zones.json`.
 

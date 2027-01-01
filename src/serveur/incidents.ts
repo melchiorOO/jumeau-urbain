@@ -306,6 +306,9 @@ async function appliquerConfirmation(db: Base, v: VilleChargee, signalementId: s
     }
     return { ok: true, transmisA: ancien.horsMairie ? ancien.organismeNom : null };
   }
+  // Les services s'en occupent déjà : l'habitant ne défait pas leur décision.
+  if (ancien && !["nouveau", "a_verifier", "transmis"].includes(ancien.statut))
+    return { ok: false, message: "Les services s'occupent déjà de ce problème : le type ne peut plus être changé." };
   // Le navigateur a-t-il déjà signalé l'incident visé dans les 24 h ?
   const cible = await doublonPour(db, v.slug, categorie, [sig.lon, sig.lat]);
   if (cible && cible.id !== ancien?.id && (await dejaSignalePar(db, cible.id, navigateurId)))
@@ -416,6 +419,7 @@ export async function evenementsDe(ids: string[]) {
 export async function confirmerCapteur(incidentId: string, auteur: Auteur) {
   return enTransaction(await base(), async (tx) => {
     const avant = await incidentVerrouille(tx, incidentId);
+    if (avant.origine !== "capteur" || avant.statut !== "a_verifier") throw new ErreurApi(409, "Cet incident n'attend pas de confirmation.");
     const maintenant = new Date().toISOString();
     const maj = { statut: "nouveau", confiance: 0.8, derniereConfirmation: maintenant, majLe: maintenant };
     await tx.update(schema.incidents).set(maj).where(eq(schema.incidents.id, incidentId));

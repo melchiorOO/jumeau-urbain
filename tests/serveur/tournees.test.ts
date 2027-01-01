@@ -3,8 +3,9 @@ import { afterAll, beforeEach, expect, test } from "vitest";
 import { nettoyer, signalement } from "./outils";
 import { base, schema } from "../../src/donnees/db";
 import type { ResultatTournee } from "../../src/domaine/tournee";
-import { changerStatut, recevoirSignalement } from "../../src/serveur/incidents";
-import { lireTournee, modifier, proposer, refuser, terminer, valider } from "../../src/serveur/tournees";
+import { viderDemo } from "../../src/donnees/demo";
+import { changerStatut, confirmerType, recevoirSignalement } from "../../src/serveur/incidents";
+import { lireTournee, modifier, proposer, refuser, terminer, tourneeAutorisee, tourneeDuJour, valider } from "../../src/serveur/tournees";
 
 const demande = { equipe: "Équipe 1", heureDebut: "08:00", dureeMin: 150, categories: null, depot: null };
 
@@ -61,4 +62,47 @@ test("terminer remet à faire ce qui ne l'est pas, et une tournée terminée ne 
   expect(await statuts()).toEqual(["nouveau", "resolu"]);
   await expect(modifier(id, [fait], "agent")).rejects.toMatchObject({ status: 409 });
   expect((await (await base()).select().from(schema.tournees).where(eq(schema.tournees.id, id)))[0].statut).toBe("terminee");
+});
+
+const creerTournee = async (agentId: string, incidentIds: string[]) => {
+  const { id } = await proposer(demande);
+  await (await base()).update(schema.tournees).set({ agentId }).where(eq(schema.tournees.id, id));
+  await modifier(id, incidentIds, "mairie");
+  return id;
+};
+
+test("un agent n'atteint pas la tournée d'un autre, et la sienne n'est pas masquée par celles des autres", async () => {
+  const [a, b] = (await (await base()).select().from(schema.incidents)).map((i) => i.id);
+  const t1 = await creerTournee("agent-1", [a]);
+  await valider(t1, "mairie", null);
+  const t2 = await creerTournee("agent-2", [b]);
+  await valider(t2, "mairie", null);
+  const agent2 = { role: "agent" as const, agentId: "agent-2", id: "s", exp: 0 };
+  await expect(tourneeAutorisee(agent2, t1)).rejects.toMatchObject({ status: 403 });
+  expect((await tourneeAutorisee(agent2, t2)).id).toBe(t2);
+  expect((await tourneeDuJour("agent-1"))?.id).toBe(t1);
+  // L'agent 2 ne prend pas un arrêt déjà confié à l'agent 1.
+  await expect(modifier(t2, [b, a], "agent")).rejects.toMatchObject({ status: 409 });
+  expect(await arrets(t2)).toEqual([b]);
+});
+
+test("l'habitant ne change plus le type d'un problème déjà planifié", async () => {
+  const db = await base();
+  const [sig] = await db.select().from(schema.signalements);
+  await changerStatut(sig.incidentId!, "planifie", "mairie");
+  expect(await confirmerType(sig.id, sig.navigateurId, "tags")).toMatchObject({ ok: false });
+  expect(await statuts()).toEqual(["nouveau", "planifie"]);
+});
+
+test("effacer les signalements efface leurs photos, pas celles des signalements gardés", async () => {
+  const db = await base();
+  await db.delete(schema.photos);
+  const photo = { photoBase64: "AAAA", mime: "image/jpeg" };
+  await recevoirSignalement(signalement({ ...photo, position: [5.46, 43.52] }));
+  await recevoirSignalement(signalement({ ...photo, position: [5.44, 43.535], origine: "terrain" }));
+  expect(await db.select().from(schema.photos)).toHaveLength(2);
+  await viderDemo(db);
+  expect(await db.select().from(schema.photos)).toHaveLength(1);
+  await viderDemo(db, true);
+  expect(await db.select().from(schema.photos)).toHaveLength(0);
 });
