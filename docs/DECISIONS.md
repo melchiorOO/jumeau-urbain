@@ -123,3 +123,10 @@ Chaque choix pris sans l'équipe, avec la raison. À relire et à confirmer.
 - Rejeu : même calcul que les tournées, sur 19 457 vraies demandes de Paris (7 au 13 septembre 2026, ODbL). Gravité **estimée** par type. `npx tsx scripts/rejeu-paris.ts` le refait. Un calcul, pas un essai en ville.
 - À refaire : 3 réparations du même type en 6 mois, espacées d'au moins 7 jours. Coûts saisis par la mairie, jamais inventés.
 - Retirés : assistant simulé, Décider, Simulateur, Organismes, Villes, énergie. Ils restent dans l'historique Git.
+
+## Une page d'accueil pour le site (31 déc. 2026)
+- Demande de Gabriel : un site utilisable sans installer d'application, où l'on entre directement en habitant, sans choix de rôle. `/` ne renvoie plus vers `/signaler` : le signalement commence sur la page d'accueil, avec le suivi par code en dessous. `/signaler` reste l'écran seul, ouvert par l'icône installée.
+- Agents et mairie : un seul lien « Se connecter » (`/connexion`). Le code dit lui-même quel espace il ouvre. Les adresses directes `/agent` et `/mairie` ne changent pas.
+- L'installation reste facultative. Hors ligne, l'accueil s'ouvre aussi : avant, la redirection de `/` échouait.
+- Couleurs du dossier : encre et blé en haut, lavande pâle, puis aplat de blé.
+- Le plan montre les vraies rues d'Aix (OpenStreetMap), aux couleurs des cartes « crème » et « nuit » ; incidents et tournée y sont fictifs, et c'est écrit dessus.

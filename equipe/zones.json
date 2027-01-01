@@ -22,7 +22,7 @@
     { "id": "ville", "nom": "Données de la ville : rues, lieux, organismes", "essayer": "/sources",
       "chemins": ["villes/", "scripts/ville/", "src/app/api/ville/", "src/serveur/ville.ts", "src/serveur/etat-ville.ts", "src/domaine/fichier-ville.ts", "src/domaine/graphe.ts", "src/domaine/routage.ts", "tests/domaine/graphe.test.ts", "src/app/mairie/FicheTroncon.tsx"] },
     { "id": "pages", "nom": "Pages d'information et textes", "essayer": "/demo",
-      "chemins": ["src/app/demo/", "src/app/sources/", "src/app/confidentialite/", "src/app/et-apres/", "src/app/hors-ligne/", "src/app/opengraph-image.png", "src/app/opengraph-image.alt.txt", "docs/", "README.md", "LANCER.md", "LICENSE", "tests/e2e/pages-info.spec.ts"] },
+      "chemins": ["src/app/page.tsx", "src/app/accueil/", "public/accueil/", "scripts/accueil/", "src/app/demo/", "src/app/sources/", "src/app/confidentialite/", "src/app/et-apres/", "src/app/hors-ligne/", "src/app/opengraph-image.png", "src/app/opengraph-image.alt.txt", "docs/", "README.md", "LANCER.md", "LICENSE", "tests/e2e/pages-info.spec.ts"] },
     { "id": "socle", "nom": "Socle commun : base, serveur, réglages", "essayer": "/mairie", "partage": true,
       "chemins": [""] }
   ]

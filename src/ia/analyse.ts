@@ -73,8 +73,11 @@ export function analyserSimulation(e: EntreeAnalyse): ResultatAnalyse {
   };
 }
 
-/** Point d'entrée unique. Une panne de l'IA ne fait jamais perdre un signalement. */
-export async function analyserPhoto(e: EntreeAnalyse): Promise<ResultatAnalyse> {
+/**
+ * Point d'entrée unique. Une panne de l'IA ne fait jamais perdre un signalement.
+ * `reserver` est demandé juste avant un envoi payant : s'il refuse (limite du jour atteinte), rien ne part.
+ */
+export async function analyserPhoto(e: EntreeAnalyse, reserver: () => Promise<boolean> = async () => true): Promise<ResultatAnalyse> {
   const fournisseur = (process.env.IA_FOURNISSEUR || "simulation").trim().toLowerCase();
   // Les photos d'exemple de la démo restent reconnues par leur identifiant, quel que soit le mode.
   if (fournisseur === "simulation" || e.exempleId) return analyserSimulation(e);
@@ -85,6 +88,7 @@ export async function analyserPhoto(e: EntreeAnalyse): Promise<ResultatAnalyse> 
   try {
     const module_ = fournisseur === "gemini" ? await import("./gemini") : fournisseur === "mistral" ? await import("./mistral") : null;
     if (!module_) throw new Error(`Fournisseur inconnu : ${fournisseur}`);
+    if (!(await reserver())) throw new Error("limite d'analyses du jour atteinte");
     return await module_.analyser(e);
   } catch (err) {
     const repli = analyserSimulation(e);

@@ -1,6 +1,6 @@
 // Service worker minimal : le site s'ouvre même sans réseau (page de secours), l'API n'est jamais mise en cache.
-const CACHE = "miciud-v2";
-const ESSENTIEL = ["/", "/signaler", "/hors-ligne", "/icone.svg", "/manifest.webmanifest"];
+const CACHE = "miciud-v3";
+const ESSENTIEL = ["/", "/signaler", "/hors-ligne", "/icone.svg", "/accueil/plan-aix.svg", "/accueil/plan-aix-nuit.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ESSENTIEL)).catch(() => undefined));
@@ -28,7 +28,7 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/exemples/") || url.pathname.startsWith("/vendor/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/accueil/") || url.pathname.startsWith("/exemples/") || url.pathname.startsWith("/vendor/")) {
     e.respondWith(
       caches.match(e.request).then(
         (r) =>

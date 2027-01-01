@@ -61,6 +61,37 @@ describe("mots de sécurité et police", () => {
     // un câble simplement mentionné, sans mise à la terre, ne monte pas au-delà de 4
     expect(appliquerMotsSecurite(2, "cable un peu abîmé en hauteur").gravite).toBe(4);
   });
+  test.each([
+    ["Le feu tricolore ne marche plus avenue Victor Hugo", 5],
+    ["Les feux sont éteints au carrefour, feux rouges hors service", 5],
+    ["feu piéton cassé", 5],
+    ["La chaussée s'est effondrée avenue Pasteur", 5],
+    ["Le mur du parking s'est écroulé", 5],
+    ["Un arbre est tombé cette nuit", 5],
+    ["Plaque d'égout manquante cours Sextius", 5],
+    ["Un arbre menace de tomber avenue Pasteur", 4],
+    ["Balcon qui risque de s'effondrer", 4],
+    ["Panneau stop arraché avenue Pasteur", 4],
+    ["Mon fils est tombé dans un trou rue Mignet", 4],
+    ["Ma mère s'est blessée ici", 4],
+    ["Marche dangereuse", 4],
+  ])("phrase de danger : « %s » vaut au moins %i", (texte, attendue) => {
+    expect(appliquerMotsSecurite(1, texte).gravite).toBe(attendue);
+  });
+  test.each([
+    "Lampadaire éteint le soir",
+    "La chaussée n'est pas effondrée, juste une fissure",
+    "L'arbre ne menace pas de tomber, il faut le tailler",
+    "Le feu tricolore est sale",
+    "Banc cassé près de l'arrêt",
+    "Des feuilles sont tombées sur le trottoir",
+    "Panneau de rue tagué",
+    "Affiche tombée devant le mur",
+    "Plaque de rue effacée",
+    "Sacs poubelle sur le trottoir depuis lundi",
+  ])("pas de fausse alerte : « %s »", (texte) => {
+    expect(appliquerMotsSecurite(1, texte)).toEqual({ gravite: 1, mots: [] });
+  });
   test("ne baissent jamais la gravité", () => {
     expect(appliquerMotsSecurite(5, "rien de grave, une fuite minuscule").gravite).toBe(5);
     expect(appliquerMotsSecurite(3, "joli banc").gravite).toBe(3);
